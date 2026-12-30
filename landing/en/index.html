@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calvin Smith Aalbaek — Workflow Automation, E-Invoicing &amp; API/ERP Integrations</title>
+  <meta name="description" content="Project-first portfolio of Calvin Smith Aalbaek (Aarhus, Denmark): live OIOUBL/Peppol XML invoice auditor, B2B order-email to ERP draft parser, executed n8n routing workflow, and hardened Linux/Docker ops.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="alternate" hreflang="en" href="https://smithaalbaek.dk/en/">
+  <link rel="alternate" hreflang="da" href="https://smithaalbaek.dk/">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a class="brand" href="/en/">Calvin Smith Aalbaek</a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="#demos">Live Demos</a>
+        <a href="#workflow">n8n Workflow</a>
+        <a href="#capabilities">Capabilities</a>
+        <a href="#stack">Stack</a>
+        <a href="/Calvin-Smith-Aalbaek-Profile-and-Projects-EN.pdf">1-Page PDF (EN)</a>
+        <a href="#contact">Contact</a>
+        <a class="nav__lang" href="/" lang="da" hreflang="da" aria-label="Skift til dansk version">DA</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero">
+      <div class="container hero__inner">
+        <p class="eyebrow">Aarhus, Denmark (CET) · Full-Time Remote (EU) · Hybrid (Aarhus)</p>
+        <h1>Deterministic workflow automation, e-invoicing &amp; API/ERP integrations.</h1>
+        <p class="hero__lead">
+          I build, test, and operate reliable Python, FastAPI, and n8n pipelines that eliminate manual back-office work across email, OIOUBL/Peppol XML e-invoicing, webshops, and ERP systems. Judge my engineering on live deployed systems and open-source code rather than corporate titles.
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="https://faktura.smithaalbaek.dk">Open Invoice Auditor →</a>
+          <a class="btn btn--primary-soft" href="https://ordre.smithaalbaek.dk">Open Order Parser →</a>
+          <a class="btn btn--secondary" href="/Calvin-Smith-Aalbaek-Profile-and-Projects-EN.pdf">Download 1-Page PDF (EN)</a>
+        </div>
+        <ul class="trust-strip" aria-label="Engineering highlights">
+          <li>100% synthetic test data · zero input storage</li>
+          <li>Automated <code>pytest</code> CI &amp; <code>/health</code> checks</li>
+          <li>Hardened Ubuntu 24.04 + Docker + Caddy HTTPS</li>
+          <li>Open-source repo on <a href="https://github.com/Xemios/smithaalbaek-platform">GitHub</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="demos" class="section">
+      <div class="container">
+        <div class="section__head">
+          <p class="eyebrow">Live &amp; Interactive</p>
+          <h2>Two deployed back-office automation apps</h2>
+          <p class="muted">Both services run live on dedicated subdomains with 1-click sample payloads (Danish UI with synthetic data), ERP/n8n JSON export, and interactive OpenAPI docs.</p>
+        </div>
+
+        <div class="demo-grid">
+          <article class="demo-card">
+            <div class="demo-card__top">
+              <span class="tag">OIOUBL 2.02 · Peppol BIS 3.0</span>
+              <span class="status-dot">Live</span>
+            </div>
+            <h3>XML Invoice &amp; Discount Agreement Auditor</h3>
+            <p class="demo-card__url">faktura.smithaalbaek.dk</p>
+            <p>
+              Parses electronic B2B supplier XML invoices with XXE-safe <code>defusedxml</code> and validates every line against supplier discount agreements using exact <code>Decimal</code> arithmetic.
+            </p>
+            <ul class="check-list">
+              <li>Catches unit-price overbilling, missing discount %, unagreed fees, and 25% VAT mismatches</li>
+              <li>Zero floating-point drift or blind LLM math on financial amounts</li>
+              <li>Exports e-conomic draft JSON, n8n routing payloads, and dispute draft emails</li>
+            </ul>
+            <div class="demo-card__actions">
+              <a class="btn btn--primary" href="https://faktura.smithaalbaek.dk">Try live demo →</a>
+              <a class="btn btn--ghost" href="https://faktura.smithaalbaek.dk/api/docs">OpenAPI</a>
+            </div>
+          </article>
+
+          <article class="demo-card">
+            <div class="demo-card__top">
+              <span class="tag">B2B Order Email · ERP &amp; QA</span>
+              <span class="status-dot">Live</span>
+            </div>
+            <h3>Messy Order-Email → Structured ERP Draft</h3>
+            <p class="demo-card__url">ordre.smithaalbaek.dk</p>
+            <p>
+              Extracts unstructured B2B customer order emails into structured SKU, quantity, delivery-date, and address ERP drafts with transparent human-in-the-loop QA flags.
+            </p>
+            <ul class="check-list">
+              <li>Parses SKUs, aliases, pack multipliers (<em>"2 cases of 10"</em>), PO references, and week dates</li>
+              <li>Explicitly flags unknown items, missing POs, rush orders, duplicates, and special discounts</li>
+              <li>Switches cleanly between e-conomic, Business Central / Uniconta, and n8n JSON schemas</li>
+            </ul>
+            <div class="demo-card__actions">
+              <a class="btn btn--primary" href="https://ordre.smithaalbaek.dk">Try live demo →</a>
+              <a class="btn btn--ghost" href="https://ordre.smithaalbaek.dk/api/docs">OpenAPI</a>
+            </div>
+          </article>
+        </div>
+
+        <article id="workflow" class="workflow-card">
+          <div class="workflow-card__head">
+            <div>
+              <div class="demo-card__top">
+                <span class="tag">n8n · Human-in-the-loop routing</span>
+                <span class="status-dot">Executed Live</span>
+              </div>
+              <h3>2-Track n8n Webhook Router Against Both Live APIs</h3>
+              <p class="muted">
+                Importable n8n workflow executing live against <code>ordre.smithaalbaek.dk/api/parse</code> and <code>faktura.smithaalbaek.dk/api/audit</code>: clean drafts route forward automatically while flagged orders and overbilled supplier invoices halt for human review.
+              </p>
+            </div>
+            <div class="demo-card__actions">
+              <a class="btn btn--secondary" href="https://github.com/Xemios/smithaalbaek-platform/blob/main/workflows/b2b-order-and-invoice-router.json">View Workflow JSON →</a>
+              <a class="btn btn--ghost" href="/n8n-workflow-screenshot.png">Full Resolution</a>
+            </div>
+          </div>
+          <a class="workflow-card__media" href="/n8n-workflow-screenshot.png">
+            <img src="/n8n-workflow-screenshot.png" alt="Screenshot of executed 2-track n8n workflow showing green execution checks on both B2B order parsing and OIOUBL/Peppol invoice auditing with automated QA and dispute routing gates" width="1600" height="960" loading="lazy">
+          </a>
+          <p class="workflow-card__caption">
+            Captured from a live n8n execution: Track 1 parses an incoming B2B order email and branches on QA exceptions before ERP draft creation; Track 2 audits an OIOUBL XML invoice and routes overcharges to a dispute draft hold.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section id="capabilities" class="section section--alt">
+      <div class="container">
+        <div class="section__head">
+          <p class="eyebrow">Core Capabilities</p>
+          <h2>What I build and operate</h2>
+        </div>
+
+        <div class="offer-grid">
+          <article class="offer-card">
+            <h3>1. Workflow &amp; AI Automation</h3>
+            <p>
+              End-to-end Python + n8n automation pipelines with deterministic validation, clear exception queues, and human-in-the-loop approval gates — never silent auto-posting.
+            </p>
+          </article>
+
+          <article class="offer-card">
+            <h3>2. E-Invoicing, Billing &amp; ERP Glue</h3>
+            <p>
+              REST/JSON/XML integrations, OIOUBL 2.02 / Peppol BIS 3.0 invoice checks, catalog/order pipelines, and webhook orchestration across e-conomic, Uniconta, Business Central, Shopify, and WooCommerce.
+            </p>
+          </article>
+
+          <article class="offer-card">
+            <h3>3. Linux, Docker &amp; Quality Hygiene</h3>
+            <p>
+              Self-hosted hardened Ubuntu 24.04 VPS, non-root read-only Docker Compose, Caddy HTTPS (HTTP/3 + HSTS + strict CSP), encrypted off-site Restic backups, GitHub Actions CI, and WCAG 2.1 AA hygiene.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="stack" class="section">
+      <div class="container">
+        <div class="section__head">
+          <p class="eyebrow">Toolbox</p>
+          <h2>Technical stack &amp; business ecosystem</h2>
+        </div>
+
+        <div class="stack-grid">
+          <div class="stack-group">
+            <h3>Engineering &amp; Operations</h3>
+            <div class="chip-list">
+              <span class="chip">Python 3.12 / FastAPI</span>
+              <span class="chip">REST / JSON / XML</span>
+              <span class="chip">Docker &amp; Compose</span>
+              <span class="chip">Linux (Ubuntu 24.04)</span>
+              <span class="chip">Caddy HTTPS / CSP</span>
+              <span class="chip">pytest &amp; GitHub CI</span>
+              <span class="chip">Restic Off-Site Backups</span>
+              <span class="chip">WCAG 2.1 AA</span>
+            </div>
+          </div>
+
+          <div class="stack-group">
+            <h3>Automation &amp; E-Invoicing</h3>
+            <div class="chip-list">
+              <span class="chip">n8n Workflows</span>
+              <span class="chip">Webhooks &amp; OpenAPI</span>
+              <span class="chip">OIOUBL 2.02</span>
+              <span class="chip">Peppol BIS 3.0</span>
+              <span class="chip">defusedxml / Decimal</span>
+              <span class="chip">HTML / CSS / JS</span>
+            </div>
+          </div>
+
+          <div class="stack-group">
+            <h3>ERP &amp; Commerce Ecosystem</h3>
+            <div class="chip-list">
+              <span class="chip">e-conomic</span>
+              <span class="chip">Business Central</span>
+              <span class="chip">Uniconta</span>
+              <span class="chip">Minuba / Ordrestyring</span>
+              <span class="chip">Shopify / Shipmondo</span>
+              <span class="chip">WooCommerce / Magento 2</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="section section--alt">
+      <div class="container contact-box">
+        <div>
+          <p class="eyebrow">Availability</p>
+          <h2>Open to full-time remote (EU), Aarhus hybrid, or scoped projects</h2>
+          <p class="muted">
+            Based in Aarhus, Denmark (CET) and fluent in English &amp; Danish. Available for permanent full-time remote (EU/CET), hybrid roles in the Aarhus area (1–2 days/week), paid part-time, or fixed-scope automation pilots.
+          </p>
+        </div>
+        <div class="contact-actions">
+          <a class="btn btn--primary" href="mailto:aalbaekc@gmail.com">aalbaekc@gmail.com</a>
+          <a class="btn btn--secondary" href="/Calvin-Smith-Aalbaek-Profile-and-Projects-EN.pdf">1-Page PDF (EN)</a>
+          <a class="btn btn--secondary" href="https://github.com/Xemios/smithaalbaek-platform">GitHub Repository</a>
+          <a class="btn btn--secondary" href="/" lang="da" hreflang="da">Dansk version</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p>© 2026–2027 Calvin Smith Aalbaek · Zero cookies or third-party tracking.</p>
+      <p>
+        <a href="https://faktura.smithaalbaek.dk">faktura.smithaalbaek.dk</a> ·
+        <a href="https://ordre.smithaalbaek.dk">ordre.smithaalbaek.dk</a> ·
+        <a href="https://github.com/Xemios">github.com/Xemios</a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

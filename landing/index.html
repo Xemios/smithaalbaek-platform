@@ -6,6 +6,8 @@
   <title>Calvin Smith Aalbaek — Automatisering &amp; ERP-integration til danske SMV'er</title>
   <meta name="description" content="Praktisk back-office automatisering, OIOUBL/Peppol fakturakontrol, ordre-mail til ERP-kladde og teknisk software til danske SMV'er (10–80 ansatte).">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="alternate" hreflang="da" href="https://smithaalbaek.dk/">
+  <link rel="alternate" hreflang="en" href="https://smithaalbaek.dk/en/">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -16,10 +18,12 @@
       <a class="brand" href="/">Calvin Smith Aalbaek</a>
       <nav class="nav" aria-label="Hovednavigation">
         <a href="#demoer">Live demoer</a>
+        <a href="#workflow">n8n workflow</a>
         <a href="#fokus">Ydelser</a>
         <a href="#stack">Systemer</a>
         <a href="/Calvin-Smith-Aalbaek-Profil-og-Projekter.pdf">1-sides PDF</a>
         <a href="#kontakt">Kontakt</a>
+        <a class="nav__lang" href="/en/" lang="en" hreflang="en" aria-label="Switch to English version">EN</a>
       </nav>
     </div>
   </header>
@@ -97,6 +101,31 @@
             </div>
           </article>
         </div>
+
+        <article id="workflow" class="workflow-card">
+          <div class="workflow-card__head">
+            <div>
+              <div class="demo-card__top">
+                <span class="tag">n8n · Human-in-the-loop routing</span>
+                <span class="status-dot">Eksekveret live</span>
+              </div>
+              <h3>Samlet 2-spors n8n-workflow mod begge live API'er</h3>
+              <p class="muted">
+                Importerbar n8n-skabelon, der kalder både <code>ordre.smithaalbaek.dk/api/parse</code> og <code>faktura.smithaalbaek.dk/api/audit</code> og kun sender rene bilag videre — mens usikre ordrer og overfakturerede linjer automatisk standses til manuel godkendelse.
+              </p>
+            </div>
+            <div class="demo-card__actions">
+              <a class="btn btn--secondary" href="https://github.com/Xemios/smithaalbaek-platform/blob/main/workflows/b2b-order-and-invoice-router.json">Se workflow JSON →</a>
+              <a class="btn btn--ghost" href="/n8n-workflow-screenshot.png">Fuld opløsning</a>
+            </div>
+          </div>
+          <a class="workflow-card__media" href="/n8n-workflow-screenshot.png">
+            <img src="/n8n-workflow-screenshot.png" alt="Skærmbillede af eksekveret 2-spors n8n-workflow med grønne gennemkørsler for både ordre-parsing og OIOUBL-fakturakontrol samt automatiske QA- og afvigelsesporte" width="1600" height="960" loading="lazy">
+          </a>
+          <p class="workflow-card__caption">
+            Skærmbillede fra live gennemkørsel i n8n: øverste spor parser en dansk B2B-ordremail og markerer mangler før ERP-kladde; nederste spor kontrollerer en OIOUBL XML-faktura og opretter dansk reklamationskladde ved overfakturering.
+          </p>
+        </article>
       </div>
     </section>
 
@@ -129,6 +158,31 @@
             </p>
           </article>
         </div>
+
+        <article id="workflow" class="workflow-card">
+          <div class="workflow-card__head">
+            <div>
+              <div class="demo-card__top">
+                <span class="tag">n8n · Human-in-the-loop routing</span>
+                <span class="status-dot">Eksekveret live</span>
+              </div>
+              <h3>Samlet 2-spors n8n-workflow mod begge live API'er</h3>
+              <p class="muted">
+                Importerbar n8n-skabelon, der kalder både <code>ordre.smithaalbaek.dk/api/parse</code> og <code>faktura.smithaalbaek.dk/api/audit</code> og kun sender rene bilag videre — mens usikre ordrer og overfakturerede linjer automatisk standses til manuel godkendelse.
+              </p>
+            </div>
+            <div class="demo-card__actions">
+              <a class="btn btn--secondary" href="https://github.com/Xemios/smithaalbaek-platform/blob/main/workflows/b2b-order-and-invoice-router.json">Se workflow JSON →</a>
+              <a class="btn btn--ghost" href="/n8n-workflow-screenshot.png">Fuld opløsning</a>
+            </div>
+          </div>
+          <a class="workflow-card__media" href="/n8n-workflow-screenshot.png">
+            <img src="/n8n-workflow-screenshot.png" alt="Skærmbillede af eksekveret 2-spors n8n-workflow med grønne gennemkørsler for både ordre-parsing og OIOUBL-fakturakontrol samt automatiske QA- og afvigelsesporte" width="1600" height="960" loading="lazy">
+          </a>
+          <p class="workflow-card__caption">
+            Skærmbillede fra live gennemkørsel i n8n: øverste spor parser en dansk B2B-ordremail og markerer mangler før ERP-kladde; nederste spor kontrollerer en OIOUBL XML-faktura og opretter dansk reklamationskladde ved overfakturering.
+          </p>
+        </article>
       </div>
     </section>
 
@@ -192,7 +246,8 @@
         </div>
         <div class="contact-actions">
           <a class="btn btn--primary" href="mailto:aalbaekc@gmail.com">aalbaekc@gmail.com</a>
-          <a class="btn btn--secondary" href="/Calvin-Smith-Aalbaek-Profil-og-Projekter.pdf">Hent 1-sides PDF</a>
+          <a class="btn btn--secondary" href="/Calvin-Smith-Aalbaek-Profil-og-Projekter.pdf">Hent 1-sides PDF (DA)</a>
+          <a class="btn btn--secondary" href="/en/" lang="en" hreflang="en">English version &amp; PDF</a>
           <a class="btn btn--secondary" href="https://github.com/Xemios/smithaalbaek-platform">GitHub (kildekode)</a>
         </div>
       </div>
