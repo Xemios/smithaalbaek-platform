@@ -1,0 +1,87 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from .catalog import get_catalog, get_customers
+from .models import ParseOrderRequest, ParseOrderResponse
+from .parser import parse_order_email
+from .samples import SAMPLE_EMAILS
+
+APP_VERSION = "1.0.0"
+STATIC_DIR = Path(__file__).parent / "static"
+
+app = FastAPI(
+    title="Dansk B2B Ordre-mail → ERP-kladde",
+    description="Konverterer ustrukturerede danske B2B ordre-mails til struktureret ERP-kladde JSON (e-conomic / Business Central / Uniconta) med QA-afvigelsesflag.",
+    version=APP_VERSION,
+    docs_url="/api/docs",
+    redoc_url=None,
+)
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if request.url.path.startswith("/api/docs"):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "img-src 'self' data: https://fastapi.tiangolo.com; "
+            "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+        )
+    else:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self'; "
+            "img-src 'self' data:; "
+            "font-src 'self'; "
+            "connect-src 'self'; "
+            "object-src 'none'; "
+            "base-uri 'self'; "
+            "frame-ancestors 'self'"
+        )
+    return response
+
+
+@app.get("/health")
+async def health():
+    return JSONResponse(
+        status_code=200,
+        content={
+            "status": "ok",
+            "service": "ordre-parser",
+            "version": APP_VERSION,
+        },
+    )
+
+
+@app.get("/api/samples")
+async def list_samples():
+    return {
+        "samples": SAMPLE_EMAILS,
+        "catalog": [item.model_dump(mode="json") for item in get_catalog()],
+        "customers": [c.model_dump(mode="json") for c in get_customers()],
+    }
+
+
+@app.post("/api/parse", response_model=ParseOrderResponse)
+async def parse_email(payload: ParseOrderRequest):
+    return parse_order_email(payload)
+
+
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/", include_in_schema=False)
+async def index():
+    return FileResponse(STATIC_DIR / "index.html")

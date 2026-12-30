@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <title>Calvin Smith Aalbaek — Profil &amp; Projekter</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 12mm 14mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+      color: #0f172a;
+      font-size: 9.2pt;
+      line-height: 1.42;
+    }
+    a { color: #0f3d5e; text-decoration: none; font-weight: 600; }
+    header {
+      border-bottom: 2px solid #0f3d5e;
+      padding-bottom: 8px;
+      margin-bottom: 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .name {
+      font-size: 19pt;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin: 0 0 2px;
+      color: #0f172a;
+    }
+    .subtitle {
+      font-size: 9.8pt;
+      color: #0f3d5e;
+      font-weight: 600;
+      margin: 0;
+    }
+    .contact {
+      text-align: right;
+      font-size: 8.4pt;
+      line-height: 1.48;
+      color: #334155;
+    }
+    .contact div { white-space: nowrap; }
+
+    h2 {
+      font-size: 10pt;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #0f3d5e;
+      margin: 11px 0 5px;
+      padding-bottom: 2px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    p { margin: 0 0 6px; }
+
+    .intro-box {
+      background: #f4f7fa;
+      border-left: 3.5px solid #0f3d5e;
+      padding: 7px 10px;
+      margin-bottom: 8px;
+      font-size: 9pt;
+    }
+
+    .project {
+      border: 1px solid #dbe2ea;
+      border-radius: 5px;
+      padding: 8px 10px;
+      margin-bottom: 7px;
+      background: #ffffff;
+    }
+    .project__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+    .project__title { font-weight: 700; font-size: 9.6pt; color: #0f172a; }
+    .project__link { font-size: 8.3pt; font-family: "DejaVu Sans Mono", monospace; white-space: nowrap; flex-shrink: 0; }
+    .project p { margin: 0 0 4px; color: #334155; font-size: 8.7pt; }
+    ul {
+      margin: 2px 0 0;
+      padding-left: 15px;
+    }
+    li { margin-bottom: 2.5px; font-size: 8.6pt; }
+
+    .two-col {
+      display: flex;
+      gap: 12px;
+    }
+    .col { flex: 1; }
+
+    .offer-item { margin-bottom: 5px; font-size: 8.7pt; }
+    .offer-item strong { color: #0f172a; }
+
+    .stack-block { margin-bottom: 5px; font-size: 8.6pt; }
+    .stack-label { font-weight: 700; color: #0f3d5e; }
+
+    .footer-note {
+      margin-top: 9px;
+      padding-top: 6px;
+      border-top: 1px solid #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 8pt;
+      color: #475569;
+    }
+    .footer-note span { white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 class="name">Calvin Smith Aalbaek</h1>
+      <p class="subtitle">Back-office automatisering, ERP-integration &amp; praktisk software til danske SMV'er</p>
+    </div>
+    <div class="contact">
+      <div><a href="https://smithaalbaek.dk">smithaalbaek.dk</a></div>
+      <div><a href="mailto:aalbaekc@gmail.com">aalbaekc@gmail.com</a></div>
+      <div><a href="https://github.com/Xemios/smithaalbaek-platform">github.com/Xemios</a></div>
+      <div>Danmark · Remote / efter aftale</div>
+    </div>
+  </header>
+
+  <div class="intro-box">
+    <strong>Projektførst profil:</strong> Jeg bygger små, gennemtestede og vedligeholdelsesvenlige automatiseringer til danske SMV'er (10–80 ansatte), der fjerner manuelt tastearbejde mellem mails, XML-fakturaer, webshops og ERP. Frem for at sælge løfter har jeg sat to realistiske, interaktive danske SMV-værktøjer i drift, som kan testes direkte i browseren nedenfor.
+  </div>
+
+  <h2>Live projekter &amp; kørende demoer (100 % fiktive danske data)</h2>
+
+  <div class="project">
+    <div class="project__head">
+      <span class="project__title">1. Dansk OIOUBL / Peppol Faktura- &amp; Rabataftale-Revisor</span>
+      <a class="project__link" href="https://faktura.smithaalbaek.dk">https://faktura.smithaalbaek.dk</a>
+    </div>
+    <p>Kontrollerer elektroniske grossistfakturaer (OIOUBL 2.02 &amp; Peppol BIS 3.0 XML) linje for linje mod virksomhedens rabataftale (AO/BD/Solar-stil) inden bogføring.</p>
+    <ul>
+      <li><strong>Regelmotor &amp; præcision:</strong> Eksakt <code>Decimal</code>-regning afslører overfakturering, manglende rabat %, uaftalte miljø-/ekspeditionsgebyrer og fejl i 25 % dansk moms.</li>
+      <li><strong>Integration klar til drift:</strong> Eksporterer e-conomic leverandørkladde JSON, n8n webhook-payload (auto-godkend vs. tilbagehold) samt færdig dansk reklamationsmail.</li>
+      <li><strong>Sikkerhed &amp; test:</strong> XXE-sikret XML-parsing (<code>defusedxml</code>), filstørrelsesgrænser, strenge CSP/sikkerhedsheadere, <code>/health</code>-endpoint og fuld <code>pytest</code>-suite.</li>
+    </ul>
+  </div>
+
+  <div class="project">
+    <div class="project__head">
+      <span class="project__title">2. Dansk B2B Ordre-mail → ERP-kladde &amp; QA-kontrol</span>
+      <a class="project__link" href="https://ordre.smithaalbaek.dk">https://ordre.smithaalbaek.dk</a>
+    </div>
+    <p>Konverterer rodede danske bestillingsmails (f.eks. fra byggeplads og indkøb) til strukturerede ERP-ordrekladder med transparente, deterministiske QA-afvigelsesflag.</p>
+    <ul>
+      <li><strong>Dansk ekstraktion:</strong> Genkender SKU'er, aliaser, pakkemultiplikatorer (<em>"2 kasser à 10 stk"</em>), PO-/sagsnr., leveringsdatoer (<em>"på torsdag"</em>, <em>"uge 3"</em>) og byggepladsadresser.</li>
+      <li><strong>Ingen tavse fejl:</strong> Flagger ukendte varer (<em>"samme som sidst"</em>), manglende mængde/PO, hasteordrer, weekenddatoer, duplikater og nævnt særrabat før oprettelse i ERP.</li>
+      <li><strong>ERP-eksport:</strong> Skift direkte mellem e-conomic ordrekladde, Business Central / Uniconta salgsordre JSON og n8n webhook-routing.</li>
+    </ul>
+  </div>
+
+  <div class="project">
+    <div class="project__head">
+      <span class="project__title">3. Drift, infrastruktur &amp; portefølje (smithaalbaek.dk)</span>
+      <a class="project__link" href="https://github.com/Xemios/smithaalbaek-platform">github.com/Xemios/smithaalbaek-platform</a>
+    </div>
+    <p>Hærdet Ubuntu 24.04 VPS med SSH-nøglelogin uden root, UFW + Fail2ban + Tailscale, Docker Compose (non-root containere bundet lokalt), automatisk Caddy HTTPS (HTTP/3 + HSTS), GitHub Actions CI og WCAG 2.1 AA-tilgængelighed.</p>
+  </div>
+
+  <div class="two-col">
+    <div class="col">
+      <h2>Hvad jeg kan hjælpe med</h2>
+      <div class="offer-item">
+        <strong>Back-office automatisering:</strong> Tilbud, fakturering, ordre-mail → ERP-kladde og robust sammenkobling mellem webshop og ERP.
+      </div>
+      <div class="offer-item">
+        <strong>Faktura- &amp; rabataftalekontrol:</strong> Automatisk gennemgang af OIOUBL/Peppol XML-fakturaer mod grossistprisfiler til e-conomic.
+      </div>
+      <div class="offer-item">
+        <strong>D&amp;V-aflevering &amp; webhygiejne:</strong> Strukturerede drifts-/vedligeholdelsespakker samt autoriseret, defensiv sikkerheds- og Tilgængelighedsloven-gennemgang.
+      </div>
+    </div>
+
+    <div class="col">
+      <h2>Teknologi &amp; dansk SMV-fokus</h2>
+      <div class="stack-block">
+        <span class="stack-label">Kode &amp; drift:</span> Python, FastAPI, Docker/Compose, Linux (Ubuntu), Caddy, Git/GitHub Actions, pytest, REST/JSON/XML, HTML/CSS/JS (WCAG AA).
+      </div>
+      <div class="stack-block">
+        <span class="stack-label">SMV-økosystem:</span> e-conomic, Minuba, Ordrestyring, Hubhus, Business Central, Uniconta, Tracezilla, Shopify/Shipmondo, DanDomain, Magento 2, n8n.
+      </div>
+      <div class="stack-block">
+        <span class="stack-label">Samarbejdsform:</span> Åben for deltid, projektansættelse, virksomhedspraktik/opstart eller et afgrænset pilotprojekt med hurtig, målbar effekt.
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <span>Alle demoer anvender 100 % fiktive danske data og gemmer ikke brugerinput.</span>
+    <span>Opdateret: 30. december 2026 · <a href="https://smithaalbaek.dk">smithaalbaek.dk</a></span>
+  </div>
+</body>
+</html>

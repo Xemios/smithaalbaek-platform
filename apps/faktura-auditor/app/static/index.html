@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Faktura- &amp; Rabataftale-Revisor — OIOUBL / Peppol XML | Calvin Smith Aalbaek</title>
+  <meta name="description" content="Interaktiv dansk demo: kontroller OIOUBL 2.02 og Peppol BIS 3.0 XML-fakturaer mod grossist-rabataftaler og eksportér til e-conomic og n8n.">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Spring til hovedindhold</a>
+
+  <div class="demo-banner" role="region" aria-label="Demo-oplysning">
+    <div class="container demo-banner__inner">
+      <p class="demo-banner__text">Interaktiv demo (fiktive data) — Calvin Smith Aalbaek</p>
+      <nav class="demo-banner__nav" aria-label="Hurtignavigation">
+        <a href="https://smithaalbaek.dk">← Oversigt</a>
+        <a href="https://ordre.smithaalbaek.dk">Ordre-mail demo</a>
+        <a href="/api/docs">OpenAPI</a>
+      </nav>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-grid">
+      <div>
+        <p class="eyebrow">OIOUBL 2.02 · Peppol BIS 3.0 · e-conomic &amp; n8n</p>
+        <h1>Dansk Faktura- &amp; Rabataftale-Revisor</h1>
+        <p class="lead">
+          Kontrollerer elektroniske grossistfakturaer mod aftalte nettopriser, rabatsatser, uaftalte gebyrer og 25 % dansk moms — og genererer klar e-conomic leverandørkladde samt n8n webhook-payload.
+        </p>
+      </div>
+      <div class="header-meta" aria-label="Understøttede kontroller">
+        <div class="meta-chip">Pris- &amp; rabatafvigelser pr. varelinje</div>
+        <div class="meta-chip">25 % moms- &amp; regnekontrol</div>
+        <div class="meta-chip">XXE-sikret XML-parser (defusedxml)</div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-layout">
+    <section class="card" aria-labelledby="input-heading">
+      <div class="card__header">
+        <div>
+          <h2 id="input-heading">1. Vælg prøvefaktura eller indlæs egen XML</h2>
+          <p class="muted">1-klik syntetiske danske VVS- og el-grossistfakturaer — eller upload din egen OIOUBL / Peppol XML-fil.</p>
+        </div>
+        <button type="button" id="toggle-agreement-btn" class="btn btn--secondary" aria-expanded="false" aria-controls="agreement-panel">
+          Vis aktiv rabataftale (9 varer)
+        </button>
+      </div>
+
+      <div id="sample-buttons" class="sample-grid" role="group" aria-label="Prøvefakturaer"></div>
+
+      <div id="agreement-panel" class="agreement-panel" hidden>
+        <div class="agreement-panel__head">
+          <div>
+            <h3 id="agreement-title">Aktiv grossist-rabataftale (fiktiv)</h3>
+            <p class="muted small">Pristolerance: 0,50 kr. / 0,5 % · Forventet moms: 25 % · Uaftalte gebyrer afvises.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Varenr.</th>
+                <th scope="col">Varebeskrivelse</th>
+                <th scope="col">Enhed</th>
+                <th scope="col" class="num">Listepris</th>
+                <th scope="col" class="num">Rabat</th>
+                <th scope="col" class="num">Aftalt netto</th>
+                <th scope="col" class="num">e-conomic konto</th>
+              </tr>
+            </thead>
+            <tbody id="agreement-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <form id="audit-form" class="audit-form" novalidate>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="xml-file-input">Upload XML-fil (valgfrit, maks. 512 KB)</label>
+            <input id="xml-file-input" type="file" accept=".xml,application/xml,text/xml">
+          </div>
+          <div class="form-field form-field--narrow">
+            <label for="journal-input">e-conomic kladdenr.</label>
+            <input id="journal-input" type="number" min="1" max="999" value="2">
+          </div>
+          <div class="form-field form-field--narrow">
+            <label for="project-input">Sags-/projektnr. (overstyr)</label>
+            <input id="project-input" type="text" maxlength="80" placeholder="F.eks. SAG-2027-104">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <div class="label-row">
+            <label for="xml-textarea">OIOUBL / Peppol XML-indhold</label>
+            <span id="xml-size-hint" class="muted small"></span>
+          </div>
+          <textarea id="xml-textarea" rows="10" spellcheck="false" aria-describedby="xml-size-hint"></textarea>
+        </div>
+
+        <div class="action-bar">
+          <button type="submit" id="run-audit-btn" class="btn btn--primary">Kør fakturakontrol</button>
+          <button type="button" id="clear-xml-btn" class="btn btn--ghost">Ryd felt</button>
+          <span id="form-status" class="form-status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </section>
+
+    <section id="results-section" class="results-stack" aria-labelledby="results-heading" aria-live="polite" hidden>
+      <div class="card">
+        <div class="card__header">
+          <div>
+            <p class="eyebrow" id="invoice-standard-label">Resultat</p>
+            <h2 id="results-heading">2. Kontrolresultat</h2>
+          </div>
+          <div id="overall-badge" class="status-pill"></div>
+        </div>
+
+        <div id="kpi-grid" class="kpi-grid"></div>
+        <div id="invoice-meta-bar" class="meta-bar"></div>
+        <p id="recommended-action" class="callout"></p>
+      </div>
+
+      <div class="card" aria-labelledby="findings-heading">
+        <h2 id="findings-heading">Fundne afvigelser &amp; bemærkninger</h2>
+        <div id="findings-list" class="findings-list"></div>
+      </div>
+
+      <div class="card" aria-labelledby="lines-heading">
+        <h2 id="lines-heading">Linjekontrol mod rabataftale</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Linje</th>
+                <th scope="col">Varenr. &amp; beskrivelse</th>
+                <th scope="col" class="num">Antal</th>
+                <th scope="col" class="num">Faktureret pris</th>
+                <th scope="col" class="num">Aftalt netto</th>
+                <th scope="col" class="num">Rabat (fakt./aft.)</th>
+                <th scope="col" class="num">Moms</th>
+                <th scope="col" class="num">Overfakturering</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="lines-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" aria-labelledby="exports-heading">
+        <div class="card__header">
+          <div>
+            <h2 id="exports-heading">3. Eksport til e-conomic, n8n &amp; leverandør</h2>
+            <p class="muted">Klar til direkte integration i bogføringsflow eller reklamationsmail.</p>
+          </div>
+          <div class="export-actions">
+            <button type="button" id="copy-export-btn" class="btn btn--secondary">Kopiér indhold</button>
+            <button type="button" id="download-export-btn" class="btn btn--secondary">Download fil</button>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Eksportformater">
+          <button type="button" role="tab" id="tab-economic" aria-selected="true" aria-controls="panel-export" data-export="economic" class="tab is-active">
+            e-conomic kladde (JSON)
+          </button>
+          <button type="button" role="tab" id="tab-n8n" aria-selected="false" aria-controls="panel-export" data-export="n8n" class="tab">
+            n8n Webhook Payload (JSON)
+          </button>
+          <button type="button" role="tab" id="tab-dispute" aria-selected="false" aria-controls="panel-export" data-export="dispute" class="tab">
+            Reklamationsmail (tekst)
+          </button>
+        </div>
+
+        <div id="panel-export" role="tabpanel" aria-labelledby="tab-economic" class="code-panel">
+          <pre id="export-preview" class="code-block" tabindex="0"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Bygget af <strong>Calvin Smith Aalbaek</strong> · 100 % fiktive danske testdata · Ingen data gemmes på serveren.</p>
+      <p>
+        <a href="https://smithaalbaek.dk">smithaalbaek.dk</a> ·
+        <a href="https://ordre.smithaalbaek.dk">ordre.smithaalbaek.dk</a> ·
+        <a href="https://github.com/Xemios/smithaalbaek-platform">GitHub</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

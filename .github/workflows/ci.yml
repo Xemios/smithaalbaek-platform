@@ -1,0 +1,34 @@
+name: CI — Tests & Security Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-faktura-auditor:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/faktura-auditor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pytest -v
+
+  test-ordre-parser:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/ordre-parser
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pytest -v

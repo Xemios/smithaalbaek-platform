@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calvin Smith Aalbaek — Automatisering &amp; ERP-integration til danske SMV'er</title>
+  <meta name="description" content="Praktisk back-office automatisering, OIOUBL/Peppol fakturakontrol, ordre-mail til ERP-kladde og teknisk software til danske SMV'er (10–80 ansatte).">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Spring til hovedindhold</a>
+
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a class="brand" href="/">Calvin Smith Aalbaek</a>
+      <nav class="nav" aria-label="Hovednavigation">
+        <a href="#demoer">Live demoer</a>
+        <a href="#fokus">Ydelser</a>
+        <a href="#stack">Systemer</a>
+        <a href="/Calvin-Smith-Aalbaek-Profil-og-Projekter.pdf">1-sides PDF</a>
+        <a href="#kontakt">Kontakt</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero">
+      <div class="container hero__inner">
+        <p class="eyebrow">Danske SMV'er (10–80 ansatte) · ERP · Back-office automatisering</p>
+        <h1>Mindre manuelt tastearbejde mellem mail, XML-fakturaer, webshop og ERP.</h1>
+        <p class="hero__lead">
+          Jeg bygger driftssikre, gennemtestede integrations- og automatiseringsværktøjer til danske håndværks-, engros- og handelsvirksomheder. Vurder mig på kørende løsninger frem for løfter — prøv de to live demoer nedenfor.
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="https://faktura.smithaalbaek.dk">Åbn Fakturarevisor demo →</a>
+          <a class="btn btn--primary-soft" href="https://ordre.smithaalbaek.dk">Åbn Ordre-mail demo →</a>
+          <a class="btn btn--secondary" href="/Calvin-Smith-Aalbaek-Profil-og-Projekter.pdf">Hent Profil &amp; Projekter (PDF)</a>
+        </div>
+        <ul class="trust-strip" aria-label="Tekniske kendetegn">
+          <li>100 % fiktive danske testdata</li>
+          <li>Automatiske tests &amp; <code>/health</code> overvågning</li>
+          <li>Driftet på hærdet Ubuntu 24.04 + Docker + Caddy</li>
+          <li>Åben kildekode på <a href="https://github.com/Xemios/smithaalbaek-platform">GitHub</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="demoer" class="section">
+      <div class="container">
+        <div class="section__head">
+          <p class="eyebrow">Live &amp; interaktivt</p>
+          <h2>To kørende danske SMV-demoer</h2>
+          <p class="muted">Begge løsninger kører live på egne subdomæner med 1-klik danske prøveeksempler, JSON-eksport til ERP/n8n og dokumenteret OpenAPI.</p>
+        </div>
+
+        <div class="demo-grid">
+          <article class="demo-card">
+            <div class="demo-card__top">
+              <span class="tag">OIOUBL 2.02 · Peppol BIS 3.0</span>
+              <span class="status-dot">Live</span>
+            </div>
+            <h3>Faktura- &amp; Rabataftale-Revisor</h3>
+            <p class="demo-card__url">faktura.smithaalbaek.dk</p>
+            <p>
+              Læser danske OIOUBL/Peppol XML-leverandørfakturaer og kontrollerer hver enkelt varelinje mod virksomhedens grossist-rabataftale (AO/BD/Solar-stil).
+            </p>
+            <ul class="check-list">
+              <li>Afslører linje-overfakturering, manglende rabatter og uaftalte gebyrer i DKK</li>
+              <li>Kontrollerer 25 % dansk moms og regnestykker på linje- og hovedniveau</li>
+              <li>Genererer e-conomic leverandørkladde JSON, n8n webhook og reklamationsmail</li>
+            </ul>
+            <div class="demo-card__actions">
+              <a class="btn btn--primary" href="https://faktura.smithaalbaek.dk">Prøv live demo →</a>
+              <a class="btn btn--ghost" href="https://faktura.smithaalbaek.dk/api/docs">OpenAPI</a>
+            </div>
+          </article>
+
+          <article class="demo-card">
+            <div class="demo-card__top">
+              <span class="tag">B2B Ordre-mail · ERP &amp; QA</span>
+              <span class="status-dot">Live</span>
+            </div>
+            <h3>Ordre-mail til Struktureret ERP-kladde</h3>
+            <p class="demo-card__url">ordre.smithaalbaek.dk</p>
+            <p>
+              Omdanner ustrukturerede danske bestillingsmails fra byggeplads og indkøb til strukturerede SKU'er, mængder, leveringsdatoer og ERP-kladder — med tydelige QA-flag.
+            </p>
+            <ul class="check-list">
+              <li>Udtrækker SKU, pakkemultiplikatorer (<em>"2 kasser à 10"</em>), PO-nr. og byggepladsadresse</li>
+              <li>Flagger usikre linjer (<em>"samme som sidst"</em>), hasteordrer, uge-levering og særrabat</li>
+              <li>Eksporterer direkte til e-conomic, Business Central / Uniconta og n8n webhook</li>
+            </ul>
+            <div class="demo-card__actions">
+              <a class="btn btn--primary" href="https://ordre.smithaalbaek.dk">Prøv live demo →</a>
+              <a class="btn btn--ghost" href="https://ordre.smithaalbaek.dk/api/docs">OpenAPI</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="fokus" class="section section--alt">
+      <div class="container">
+        <div class="section__head">
+          <p class="eyebrow">Kerneområder</p>
+          <h2>Hvor jeg skaber konkret værdi i hverdagen</h2>
+        </div>
+
+        <div class="offer-grid">
+          <article class="offer-card">
+            <h3>1. Back-office automatisering</h3>
+            <p>
+              Fjern dobbeltindtastning i tilbud, ordrestyring, fakturering og koblingen mellem webshop og ERP. Deterministiske regler og klare afvigelsesflag, så bogholderi og salg beholder fuld kontrol.
+            </p>
+          </article>
+
+          <article class="offer-card">
+            <h3>2. Grossist-fakturakontrol</h3>
+            <p>
+              Automatisk kontrol af elektroniske OIOUBL/Peppol XML-fakturaer mod opdaterede rabataftaler og prisfiler — før bilaget lander i e-conomic kassekladden.
+            </p>
+          </article>
+
+          <article class="offer-card">
+            <h3>3. D&amp;V-aflevering &amp; webhygiejne</h3>
+            <p>
+              Struktureret opbygning af D&amp;V-afleveringsmateriale samt autoriseret, defensiv gennemgang af SMV-sikkerhed (headers, HTTPS, adgangskontrol) og webtilgængelighed (<em>Tilgængelighedsloven</em> / WCAG AA).
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="stack" class="section">
+      <div class="container">
+        <div class="section__head">
+          <p class="eyebrow">Økosystem &amp; værktøjskasse</p>
+          <h2>Danske SMV-systemer og teknisk fundament</h2>
+        </div>
+
+        <div class="stack-grid">
+          <div class="stack-group">
+            <h3>ERP, økonomi &amp; sagsstyring</h3>
+            <div class="chip-list">
+              <span class="chip">e-conomic</span>
+              <span class="chip">Minuba</span>
+              <span class="chip">Ordrestyring</span>
+              <span class="chip">Hubhus</span>
+              <span class="chip">Business Central</span>
+              <span class="chip">Uniconta</span>
+              <span class="chip">Tracezilla</span>
+            </div>
+          </div>
+
+          <div class="stack-group">
+            <h3>E-handel, dokumenter &amp; workflows</h3>
+            <div class="chip-list">
+              <span class="chip">Shopify / Shipmondo</span>
+              <span class="chip">DanDomain</span>
+              <span class="chip">Magento 2</span>
+              <span class="chip">n8n</span>
+              <span class="chip">OIOUBL 2.02</span>
+              <span class="chip">Peppol BIS 3.0</span>
+            </div>
+          </div>
+
+          <div class="stack-group">
+            <h3>Udvikling, drift &amp; kvalitet</h3>
+            <div class="chip-list">
+              <span class="chip">Python / FastAPI</span>
+              <span class="chip">Docker &amp; Compose</span>
+              <span class="chip">Linux (Ubuntu 24.04)</span>
+              <span class="chip">Caddy HTTPS</span>
+              <span class="chip">REST / JSON / XML</span>
+              <span class="chip">pytest &amp; GitHub CI</span>
+              <span class="chip">WCAG 2.1 AA</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="kontakt" class="section section--alt">
+      <div class="container contact-box">
+        <div>
+          <p class="eyebrow">Samarbejde &amp; ansættelse</p>
+          <h2>Skal vi tage en kort, uforpligtende snak?</h2>
+          <p class="muted">
+            Jeg er åben for deltid, projektansættelse, virksomhedspraktik/opstart eller et konkret pilotprojekt hos danske SMV'er (remote eller efter aftale). Skriv gerne med en konkret opgave eller flaskehals i jeres hverdag.
+          </p>
+        </div>
+        <div class="contact-actions">
+          <a class="btn btn--primary" href="mailto:aalbaekc@gmail.com">aalbaekc@gmail.com</a>
+          <a class="btn btn--secondary" href="/Calvin-Smith-Aalbaek-Profil-og-Projekter.pdf">Hent 1-sides PDF</a>
+          <a class="btn btn--secondary" href="https://github.com/Xemios/smithaalbaek-platform">GitHub (kildekode)</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p>© 2026–2027 Calvin Smith Aalbaek · Ingen cookies eller tredjepartssporing.</p>
+      <p>
+        <a href="https://faktura.smithaalbaek.dk">faktura.smithaalbaek.dk</a> ·
+        <a href="https://ordre.smithaalbaek.dk">ordre.smithaalbaek.dk</a> ·
+        <a href="https://github.com/Xemios">github.com/Xemios</a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
