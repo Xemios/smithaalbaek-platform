@@ -9,7 +9,7 @@ COPY . .
 RUN npm run build
 
 # ---- Stage 2: hardened, unprivileged static server ----
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 LABEL org.opencontainers.image.title="smithaalbaek-ops-hub-ui" \
       org.opencontainers.image.source="https://github.com/Xemios/smithaalbaek-platform"
 COPY nginx.conf /etc/nginx/conf.d/default.conf
