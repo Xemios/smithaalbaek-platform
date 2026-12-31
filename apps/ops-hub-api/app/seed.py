@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -56,6 +56,13 @@ def seed_knowledge(session: Session) -> int:
     return len(rows)
 
 
+SEED_DLQ_DEMO_SUMMARY = (
+    "Seeded DLQ demo failure: Delivery seed-economic-INV-2026-0419-dlq moved to DLQ (simulated downstream ERP 503)"
+)
+LEGACY_DLQ_DEMO_SUMMARY = (
+    "Delivery seed-economic-INV-2026-0419-dlq moved to DLQ: Simulated downstream ERP 503 Service Unavailable"
+)
+
 SEED_DELIVERIES = [
     {
         "key": "seed-economic-INV-2026-0412",
@@ -63,6 +70,7 @@ SEED_DELIVERIES = [
         "source_system": "faktura-auditor",
         "payload": {"invoice_number": "INV-2026-0412", "supplier": "Nordisk VVS Engros A/S (fiktiv)", "status": "approved", "payable_amount_dkk": "18437.50"},
         "status": "processed",
+        "duplicate_count": 1,
         "minutes_ago": 95,
     },
     {
@@ -71,6 +79,7 @@ SEED_DELIVERIES = [
         "source_system": "shopify",
         "payload": {"order_id": 100231, "customer": "Aarhus Byggemarked ApS (fiktiv)", "lines": 3, "total_dkk": "4210.00"},
         "status": "processed",
+        "duplicate_count": 0,
         "minutes_ago": 70,
     },
     {
@@ -79,6 +88,7 @@ SEED_DELIVERIES = [
         "source_system": "ordre-parser",
         "payload": {"po_reference": "PO-88412", "customer": "Jysk El-Installation A/S (fiktiv)", "qa_flags": ["UNIT_MISMATCH"], "erp_target": "business-central"},
         "status": "replayed",
+        "duplicate_count": 0,
         "minutes_ago": 45,
     },
     {
@@ -87,6 +97,7 @@ SEED_DELIVERIES = [
         "source_system": "faktura-auditor",
         "payload": {"invoice_number": "INV-2026-0419", "supplier": "Fyns Elgrossist A/S (fiktiv)", "status": "approved", "payable_amount_dkk": "9862.25"},
         "status": "dlq",
+        "duplicate_count": 0,
         "minutes_ago": 20,
     },
 ]
@@ -94,7 +105,7 @@ SEED_DELIVERIES = [
 SEED_RUNS = [
     ("faktura-auditor.oioubl-audit", "succeeded", 182.4, "OIOUBL 2.02 invoice INV-2026-0412 audited: 14 lines, 0 discrepancies, e-conomic draft prepared", 100),
     ("ordre-parser.b2b-order", "flagged", 96.7, "B2B order PO-88412 parsed: UNIT_MISMATCH on line 2 routed to human QA review", 50),
-    ("webhook.economic.invoice.audited", "failed", 2003.1, "Delivery seed-economic-INV-2026-0419-dlq moved to DLQ: Simulated downstream ERP 503 Service Unavailable", 20),
+    ("webhook.economic.invoice.audited", "failed", 2003.1, SEED_DLQ_DEMO_SUMMARY, 20),
     ("rag.eval-harness", "succeeded", 41.9, "Nightly hybrid RAG benchmark: Precision@3 and MRR above 0.85, 100% injection block rate", 10),
 ]
 
@@ -115,11 +126,19 @@ def seed_operational_data(session: Session) -> None:
                     signature_valid=True,
                     status=d["status"],
                     attempt_count=2 if replayed else 1,
+                    duplicate_count=d["duplicate_count"],
                     last_error="Simulated downstream ERP 503 Service Unavailable" if d["status"] == "dlq" else None,
                     created_at=created,
                     replayed_at=created + timedelta(minutes=6) if replayed else None,
                 )
             )
+    else:
+        # Idempotently upgrade existing seeded demo delivery so first-time visitors see non-zero deduplication.
+        session.execute(
+            update(WebhookDelivery)
+            .where(WebhookDelivery.idempotency_key == "seed-economic-INV-2026-0412", WebhookDelivery.duplicate_count == 0)
+            .values(duplicate_count=1)
+        )
     if session.scalar(select(func.count()).select_from(AutomationRun)) == 0:
         for workflow, status, duration, summary, minutes_ago in SEED_RUNS:
             session.add(
@@ -132,6 +151,13 @@ def seed_operational_data(session: Session) -> None:
                     created_at=now - timedelta(minutes=minutes_ago),
                 )
             )
+    else:
+        # Idempotently relabel the legacy seeded DLQ run summary on existing live databases.
+        session.execute(
+            update(AutomationRun)
+            .where(AutomationRun.summary == LEGACY_DLQ_DEMO_SUMMARY)
+            .values(summary=SEED_DLQ_DEMO_SUMMARY)
+        )
 
 
 def prune(session: Session, cap: int | None = None) -> None:

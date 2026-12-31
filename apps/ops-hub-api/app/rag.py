@@ -66,13 +66,140 @@ def injection_refusal(lang: str) -> str:
 
 
 # --------------------------------------------------------------------------------------------
-# Query construction
+# Query construction & Danish compound / inflection normalization
 # --------------------------------------------------------------------------------------------
 SAFE_LEXEME_RE = re.compile(r"^[0-9a-zæøåäöüé.\-]+$")
+DANISH_ALPHA_RE = re.compile(r"^[a-zæøåäöüé]+$")
 DOTTED_RE = re.compile(r"\b\d+(?:\.\d+)+\b")
 
+LEXEME_EXPANSIONS: dict[str, tuple[str, ...]] = {
+    # VAT / moms
+    "momssats": ("moms",),
+    "momssatsen": ("moms", "momssats"),
+    "momssatser": ("moms", "momssats"),
+    "momsbeløb": ("moms",),
+    "momsbeløbet": ("moms",),
+    "momsprocent": ("moms", "procent"),
+    "momsprocenten": ("moms", "procent"),
+    "momsgrundlag": ("moms",),
+    "momsgrundlaget": ("moms", "momsgrundlag"),
+    "momsbrøken": ("moms", "momsbrøk"),
+    "momskoden": ("moms", "momskode"),
+    "momskoder": ("moms", "momskode"),
+    "momskontrol": ("moms",),
+    "købsmoms": ("moms",),
+    "salgsmoms": ("moms",),
+    "standardmomssats": ("moms", "momssats"),
+    "standardsatsen": ("moms", "standardsats"),
+    # Invoices / faktura
+    "fakturaer": ("faktura",),
+    "fakturaen": ("faktura",),
+    "fakturaerne": ("faktura",),
+    "fakturering": ("faktura",),
+    "leverandørfaktura": ("leverandør", "faktura"),
+    "leverandørfakturaer": ("leverandør", "faktura"),
+    "leverandørfakturaen": ("leverandør", "faktura"),
+    "kreditnotaer": ("kreditnota",),
+    "invoices": ("invoice",),
+    # Discounts / rabataftaler
+    "rabataftale": ("rabat",),
+    "rabataftaler": ("rabat", "rabataftale"),
+    "rabataftalen": ("rabat", "rabataftale"),
+    "rabataftalerne": ("rabat", "rabataftale"),
+    "rabatter": ("rabat",),
+    "rabatten": ("rabat",),
+    "dokumentrabat": ("rabat",),
+    "dokumentrabatter": ("rabat",),
+    "linjerabat": ("rabat",),
+    "linjerabatter": ("rabat",),
+    "gebyrer": ("gebyr",),
+    "gebyret": ("gebyr",),
+    # Suppliers / orders / emails / parsing / SKU
+    "leverandører": ("leverandør",),
+    "leverandøren": ("leverandør",),
+    "leverandørerne": ("leverandør",),
+    "ordremails": ("ordremail", "ordre"),
+    "ordremailen": ("ordremail", "ordre"),
+    "ordrer": ("ordre",),
+    "ordren": ("ordre",),
+    "salgsordrer": ("salgsordre", "ordre"),
+    "salgsordren": ("salgsordre", "ordre"),
+    "ordrelinjer": ("ordrelinje", "ordre"),
+    "ordreparser": ("ordre", "parser", "parsing"),
+    "ordreparseren": ("ordre", "parser", "parsing"),
+    "parseren": ("parser", "parsing"),
+    "parses": ("parsing", "parser"),
+    "sku": ("varenummer",),
+    "skukoder": ("sku", "varenummer"),
+    "varenumre": ("varenummer", "sku"),
+    "varenummeret": ("varenummer", "sku"),
+    "koder": ("kode",),
+    "koden": ("kode",),
+    # Discrepancies / units / delivery dates / accounts
+    "afvigelser": ("afvigelse", "afvig"),
+    "afvigelsen": ("afvigelse", "afvig"),
+    "afvigelserne": ("afvigelse", "afvig"),
+    "enheder": ("enhed",),
+    "enheden": ("enhed",),
+    "pakninger": ("pakning",),
+    "pakningsstørrelser": ("pakning", "pakningsstørrelse"),
+    "pakningsstørrelsen": ("pakning", "pakningsstørrelse"),
+    "leveringsdatoer": ("leveringsdato",),
+    "leveringsuger": ("leveringsuge", "uge"),
+    "kasser": ("kasse",),
+    "konti": ("konto",),
+    "kontoen": ("konto",),
+    "kontoer": ("konto",),
+    # Danish adjectives / common inflections
+    "danske": ("dansk",),
+    "danskt": ("dansk",),
+    "elektroniske": ("elektronisk",),
+    # Webhooks / deduplication / operations
+    "deliveries": ("delivery",),
+    "webhooks": ("webhook",),
+    "deduplicate": ("deduplicated", "idempotency"),
+    "deduplication": ("deduplicated", "idempotency"),
+    "deduplikering": ("dublet", "idempotency"),
+    "dubletter": ("dublet",),
+    "leveringer": ("levering",),
+    "fejlede": ("fejl", "dlq"),
+    "genafspiller": ("genafspil", "replay"),
+    "genafspille": ("genafspil", "replay"),
+    "backups": ("backup",),
+    "gendannelse": ("gendan", "restore"),
+    "containers": ("container",),
+    "replicas": ("replica",),
+}
 
-def query_lexemes(query: str) -> list[str]:
+DANISH_COMPOUND_ROOTS: tuple[str, ...] = (
+    "moms",
+    "faktura",
+    "rabat",
+    "ordre",
+    "leverandør",
+    "afvigelse",
+    "pakning",
+    "levering",
+    "konto",
+    "varenummer",
+)
+
+
+def expand_lexeme(tok: str) -> list[str]:
+    """Return the token plus normalized Danish compound/inflection stems and domain synonyms."""
+    out: list[str] = [tok]
+    if tok in LEXEME_EXPANSIONS:
+        for extra in LEXEME_EXPANSIONS[tok]:
+            if extra not in out:
+                out.append(extra)
+    if len(tok) >= 6:
+        for root in DANISH_COMPOUND_ROOTS:
+            if root in tok and root != tok and root not in out:
+                out.append(root)
+    return out
+
+
+def _raw_query_lexemes(query: str) -> list[str]:
     lexemes: list[str] = []
     for tok in tokenize(query) + DOTTED_RE.findall(query):
         if tok in STOPWORDS or len(tok) < 2 or not SAFE_LEXEME_RE.match(tok):
@@ -82,12 +209,27 @@ def query_lexemes(query: str) -> list[str]:
     return lexemes[:32]
 
 
+def query_lexemes(query: str) -> list[str]:
+    lexemes: list[str] = []
+    for tok in _raw_query_lexemes(query):
+        for expanded in expand_lexeme(tok):
+            if expanded not in lexemes:
+                lexemes.append(expanded)
+    return lexemes[:48]
+
+
 def build_tsquery(lexemes: list[str]) -> str:
     """OR-query of sanitised lexemes; prefix-match (`:*`) for words >= 4 chars to absorb inflections."""
     parts = []
     for lex in lexemes:
         quoted = "'" + lex.replace("'", "") + "'"
         parts.append(f"{quoted}:*" if len(lex) >= 4 and not lex[0].isdigit() else quoted)
+    return " | ".join(parts)
+
+
+def build_danish_tsquery(lexemes: list[str]) -> str:
+    """OR-query for PostgreSQL's `danish` stemmer (no `:*` so Snowball stemming runs on each term)."""
+    parts = [lex for lex in lexemes if DANISH_ALPHA_RE.match(lex) and len(lex) >= 3]
     return " | ".join(parts)
 
 
@@ -109,9 +251,37 @@ def rrf_fuse(rankings: list[list[str]], k: int = RRF_K) -> dict[str, float]:
 # --------------------------------------------------------------------------------------------
 LEXICAL_SQL = text(
     """
-    SELECT id, ts_rank_cd(search_vector, q.query) AS rank
-    FROM knowledge_chunks, to_tsquery('simple', :tsq) AS q(query)
-    WHERE search_vector @@ q.query
+    WITH q AS (
+        SELECT
+            to_tsquery('simple', :tsq) AS simple_q,
+            CASE
+                WHEN :da_tsq = '' THEN ''::tsquery
+                ELSE to_tsquery('danish', :da_tsq)
+            END AS danish_q
+    ),
+    scored AS (
+        SELECT
+            id,
+            CASE WHEN search_vector @@ q.simple_q THEN ts_rank_cd(search_vector, q.simple_q) ELSE 0.0 END AS simple_rank,
+            CASE
+                WHEN q.danish_q <> ''::tsquery AND (
+                    setweight(to_tsvector('danish', coalesce(section, '')), 'A') ||
+                    setweight(to_tsvector('danish', coalesce(keywords, '')), 'A') ||
+                    setweight(to_tsvector('danish', coalesce(content, '')), 'B')
+                ) @@ q.danish_q
+                THEN ts_rank_cd(
+                    setweight(to_tsvector('danish', coalesce(section, '')), 'A') ||
+                    setweight(to_tsvector('danish', coalesce(keywords, '')), 'A') ||
+                    setweight(to_tsvector('danish', coalesce(content, '')), 'B'),
+                    q.danish_q
+                )
+                ELSE 0.0
+            END AS danish_rank
+        FROM knowledge_chunks, q
+    )
+    SELECT id, (simple_rank + 0.75 * danish_rank) AS rank
+    FROM scored
+    WHERE simple_rank > 0 OR danish_rank > 0
     ORDER BY rank DESC, id
     LIMIT :n
     """
@@ -132,7 +302,10 @@ class PostgresRetriever:
     def lexical(self, session, lexemes: list[str], n: int) -> list[tuple[str, float]]:
         if not lexemes:
             return []
-        rows = session.execute(LEXICAL_SQL, {"tsq": build_tsquery(lexemes), "n": n}).all()
+        rows = session.execute(
+            LEXICAL_SQL,
+            {"tsq": build_tsquery(lexemes), "da_tsq": build_danish_tsquery(lexemes), "n": n},
+        ).all()
         return [(r.id, float(r.rank)) for r in rows]
 
     def vector(self, session, qvec: list[float], n: int) -> list[tuple[str, float]]:
@@ -201,19 +374,22 @@ def _vocabulary() -> frozenset[str]:
     return frozenset(t for d in _memory_index()["docs"].values() for t in d["tokens"])
 
 
-def lexical_coverage(lexemes: list[str]) -> float:
-    """Share of query lexemes that exist in the knowledge-base vocabulary (exact, or prefix for >= 4 chars).
+def lexical_coverage(raw_lexemes: list[str]) -> float:
+    """Share of original query lexemes (or their normalized stems) present in the KB vocabulary.
 
     Guards against answering off-topic questions just because one generic word prefix-matched.
     """
-    if not lexemes:
+    if not raw_lexemes:
         return 0.0
     vocab = _vocabulary()
     hits = 0
-    for lex in lexemes:
-        if lex in vocab or (len(lex) >= 4 and any(t.startswith(lex) for t in vocab)):
+    for raw in raw_lexemes:
+        if any(
+            cand in vocab or (len(cand) >= 4 and any(t.startswith(cand) for t in vocab))
+            for cand in expand_lexeme(raw)
+        ):
             hits += 1
-    return hits / len(lexemes)
+    return hits / len(raw_lexemes)
 
 
 @dataclass
@@ -228,6 +404,7 @@ class RetrievalResult:
 
 def retrieve(query: str, mode: str, top_k: int) -> RetrievalResult:
     tracer = get_tracer()
+    raw_lexemes = _raw_query_lexemes(query)
     lexemes = query_lexemes(query)
     qvec = embed(query)
     use_db = db.db_available()
@@ -257,7 +434,7 @@ def retrieve(query: str, mode: str, top_k: int) -> RetrievalResult:
             vec_rank = {doc_id: i for i, (doc_id, _) in enumerate(vector, start=1)}
             vec_sim = dict(vector)
 
-            coverage = lexical_coverage(lexemes)
+            coverage = lexical_coverage(raw_lexemes)
             if mode == "lexical":
                 ordered = [(doc_id, score) for doc_id, score in lexical] if coverage >= MIN_LEXICAL_COVERAGE else []
             elif mode == "vector":
@@ -305,8 +482,8 @@ def plan_note(mode: str, result: RetrievalResult, query: str) -> str:
     concepts = ", ".join(concept_names(query)[:5]) or "none"
     if result.backend == "postgresql":
         engines = {
-            "hybrid": "PostgreSQL tsvector('simple') GIN + ts_rank_cd  ⊕  pgvector cosine (<=>, HNSW) fused with Reciprocal Rank Fusion (k=60)",
-            "lexical": "PostgreSQL tsvector('simple') GIN index ranked by ts_rank_cd",
+            "hybrid": "PostgreSQL tsvector('simple'+'danish') GIN + ts_rank_cd  ⊕  pgvector cosine (<=>, HNSW) fused with Reciprocal Rank Fusion (k=60)",
+            "lexical": "PostgreSQL tsvector('simple'+'danish') GIN index ranked by ts_rank_cd",
             "vector": "pgvector vector(64) cosine distance (<=>) via HNSW vector_cosine_ops",
         }[mode]
     else:

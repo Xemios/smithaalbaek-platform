@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP-integration (Aarhus)</title>
-  <meta name="description" content="Tre kørende produktionsdemoer i Python/FastAPI, TypeScript/React, PostgreSQL/pgvector og n8n/Power Automate: Hybrid RAG &amp; Webhook Hub, OIOUBL/Peppol-fakturarevisor og B2B-ordremail til ERP-kladde.">
+  <title>Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP Engineering (Aarhus)</title>
+  <meta name="description" content="Ingeniør- og automatiseringsportefølje for Calvin Smith Aalbaek (Aarhus): tre kørende produktionsapplikationer i Python/FastAPI, strict TypeScript/React, PostgreSQL/pgvector og Power Automate / Make / n8n.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="canonical" href="https://smithaalbaek.dk/">
@@ -12,11 +12,22 @@
   <link rel="alternate" hreflang="en" href="https://smithaalbaek.dk/en/">
   <link rel="alternate" hreflang="x-default" href="https://smithaalbaek.dk/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP-integration">
-  <meta property="og:description" content="Tre kørende danske B2B-demoer: Operations, Hybrid RAG &amp; Webhook Hub (PostgreSQL 16 + pgvector + React/TS), OIOUBL/Peppol XML-fakturarevisor og B2B-ordremail til ERP-kladde.">
+  <meta property="og:site_name" content="Calvin Smith Aalbaek">
+  <meta property="og:locale" content="da_DK">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP Engineering">
+  <meta property="og:description" content="Tre live produktionsapplikationer: Hybrid RAG &amp; Idempotent Webhook Hub (PostgreSQL 16 + pgvector + React 19/TS), OIOUBL/Peppol XML-fakturarevisor og B2B-ordremail til ERP-kladde — bakket op af Azure Terraform, Helm/K8s og 6-jobs DevSecOps CI.">
   <meta property="og:url" content="https://smithaalbaek.dk/">
-  <meta property="og:image" content="https://smithaalbaek.dk/n8n-workflow-screenshot.png">
+  <meta property="og:image" content="https://smithaalbaek.dk/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Calvin Smith Aalbaek — AI/RAG, Automation &amp; ERP Engineering: 3 Live Production Apps, Postgres/pgvector · React/TS, 123+ Tests · 6-Job CI">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP Engineering">
+  <meta name="twitter:description" content="Tre kørende applikationer i Python/FastAPI, strict TypeScript/React, PostgreSQL 16 (pgvector) og Power Automate / Make / n8n med fuld kildekode og 6-jobs CI.">
+  <meta name="twitter:image" content="https://smithaalbaek.dk/og-card.png">
+  <meta name="twitter:image:alt" content="Calvin Smith Aalbaek — AI/RAG, Automation &amp; ERP Engineering (smithaalbaek.dk)">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -26,7 +37,7 @@
     <div class="container topbar__inner">
       <a class="brand" href="/">Calvin Smith Aalbaek</a>
       <nav class="nav" aria-label="Hovednavigation">
-        <a href="#demoer">Live demoer</a>
+        <a href="#demoer">Live apps</a>
         <a href="#workflow">Workflows</a>
         <a href="#fokus">Kerneområder</a>
         <a href="#stack">Stack</a>
@@ -40,22 +51,20 @@
   <main id="main-content">
     <section class="hero">
       <div class="container hero__inner">
-        <p class="eyebrow">Aarhus · AI &amp; Automatisering · ERP-integration · Cloud &amp; DevOps</p>
+        <p class="eyebrow">Aarhus · Fuldtid Hybrid / Remote · AI/RAG, Automatisering &amp; ERP Engineering</p>
         <h1>Driftssikker back-office-automatisering, Hybrid RAG og ERP-integrationer.</h1>
         <p class="hero__lead">
-          Jeg bygger, tester og drifter produktionsklare integrations-, AI- og automatiseringsløsninger i Python/FastAPI, TypeScript/React, PostgreSQL (<code>pgvector</code>) og n8n / Power Automate. Vurder mig på kørende systemer og åben kode — prøv de tre live applikationer nedenfor.
+          Jeg arkitekterer, bygger, tester og drifter produktionsklare integrations-, AI- og automatiseringssystemer i Python/FastAPI, strict TypeScript/React, PostgreSQL (<code>pgvector</code>) og Microsoft Power Automate / Make / n8n — med deterministiske kvalitetsgates og fuld åben kildekode.
         </p>
         <div class="hero__actions">
-          <a class="btn btn--primary" href="https://hub.smithaalbaek.dk">Åbn Operations &amp; RAG Hub →</a>
-          <a class="btn btn--primary-soft" href="https://faktura.smithaalbaek.dk">Fakturarevisor →</a>
-          <a class="btn btn--primary-soft" href="https://ordre.smithaalbaek.dk">Ordremail-parser →</a>
+          <a class="btn btn--primary" href="#demoer">Åbn live apps &amp; demoer ↓</a>
           <a class="btn btn--secondary" href="/Calvin-Smith-Aalbaek-Profil-og-Projekter.pdf">Hent 1-sides PDF (DA)</a>
         </div>
-        <ul class="trust-strip" aria-label="Tekniske kendetegn">
-          <li>100 % fiktive danske testdata</li>
+        <ul class="trust-strip" aria-label="Tekniske kendetegn og sprog">
+          <li><strong>Dansk (modersmål) · Engelsk (flydende)</strong></li>
+          <li>100 % fiktive danske testdata · hærdede containere</li>
           <li>6-jobs DevSecOps CI (<code>pytest</code>, <code>Vitest</code>, Playwright E2E)</li>
-          <li>PostgreSQL 16 + <code>pgvector</code> · Docker · Caddy HTTPS</li>
-          <li>Terraform (Azure) &amp; Helm/K8s på <a href="https://github.com/Xemios/smithaalbaek-platform">GitHub</a></li>
+          <li>Azure Terraform, Helm/K8s &amp; ADR på <a href="https://github.com/Xemios/smithaalbaek-platform">GitHub</a></li>
         </ul>
       </div>
     </section>
@@ -65,7 +74,7 @@
         <div class="section__head">
           <p class="eyebrow">Live &amp; interaktivt</p>
           <h2>Tre kørende applikationer i produktion</h2>
-          <p class="muted">Alle tre løsninger kører i hærdede non-root, read-only Docker-containere på egne subdomæner med 1-kliks danske testscenarier og dokumenterede API'er.</p>
+          <p class="muted">Alle tre løsninger kører live i hærdede non-root, read-only Docker-containere på egne subdomæner med 1-kliks danske testscenarier og åbne OpenAPI-specifikationer.</p>
         </div>
 
         <div class="demo-grid">
@@ -77,16 +86,17 @@
             <h3>Operations, Hybrid RAG &amp; Webhook Hub</h3>
             <p class="demo-card__url">hub.smithaalbaek.dk</p>
             <p>
-              Samlet drifts-, AI- og integrationshub i TypeScript/React 19 og FastAPI oven på PostgreSQL 16 (<code>pgvector</code> + Alembic-migreringer).
+              Tosproget (DA/EN) drifts-, AI- og integrationshub i strict TypeScript/React 19 og FastAPI oven på PostgreSQL 16 (<code>pgvector</code> + Alembic-migreringer).
             </p>
             <ul class="check-list">
-              <li>Hybrid RAG (<code>tsvector</code> GIN + <code>pgvector</code> RRF), prompt-injection-værn og live eval-scorecard (100 % P@3, 0,974 MRR)</li>
-              <li>HMAC-SHA256 webhook-kontrol, DB <code>UNIQUE</code>-idempotens samt Dead-Letter Queue (DLQ) med 1-kliks genafspilning</li>
-              <li>Live telemetri (Prometheus / OpenTelemetry) og JSON-skabeloner til Power Automate, Make og n8n</li>
+              <li>Hybrid RAG (<code>tsvector</code> GIN + <code>pgvector</code> RRF), ekstraktiv kildevalidering, prompt-injection-værn og automatiseret eval-scorecard</li>
+              <li>HMAC-SHA256 webhook-kontrol, PostgreSQL <code>UNIQUE</code>-idempotens samt Dead-Letter Queue (DLQ) med 1-kliks genafspilning</li>
+              <li>Live telemetri (Prometheus / OpenTelemetry) og JSON-blueprints til Power Automate, Make og n8n</li>
             </ul>
             <div class="demo-card__actions">
               <a class="btn btn--primary" href="https://hub.smithaalbaek.dk">Prøv live hub →</a>
-              <a class="btn btn--ghost" href="https://github.com/Xemios/smithaalbaek-platform">Kildekode</a>
+              <a class="btn btn--ghost" href="https://hub.smithaalbaek.dk/api/docs">OpenAPI</a>
+              <a class="btn btn--ghost" href="https://github.com/Xemios/smithaalbaek-platform">GitHub</a>
             </div>
           </article>
 
@@ -165,7 +175,7 @@
       <div class="container">
         <div class="section__head">
           <p class="eyebrow">Kerneområder</p>
-          <h2>Hvor jeg skaber konkret værdi i hverdagen</h2>
+          <h2>Hvor jeg skaber konkret værdi i et ingeniør- eller automatiseringsteam</h2>
         </div>
 
         <div class="offer-grid">
@@ -186,7 +196,7 @@
           <article class="offer-card">
             <h3>3. Cloud IaC, sikker drift &amp; QA</h3>
             <p>
-              Hærdet Linux/Docker-drift, Azure Terraform, Kubernetes/Helm-manifester, Prometheus/OpenTelemetry-observability, fuld CI-testdækning (<code>pytest</code>, <code>Vitest</code>, Playwright E2E) og WCAG 2.1 AA.
+              Hærdet Linux/Docker-drift (<code>cap_drop: [ALL]</code>), Azure Terraform, Kubernetes/Helm-manifester, Prometheus/OpenTelemetry-observability, fuld CI-testdækning (<code>pytest</code>, <code>Vitest</code>, Playwright E2E) og WCAG 2.1 AA.
             </p>
           </article>
         </div>
@@ -197,7 +207,7 @@
       <div class="container">
         <div class="section__head">
           <p class="eyebrow">Økosystem &amp; værktøjskasse</p>
-          <h2>Teknisk stack, cloud-infrastruktur og danske SMV-systemer</h2>
+          <h2>Teknisk stack, cloud-infrastruktur og danske forretningssystemer</h2>
         </div>
 
         <div class="stack-grid">
@@ -250,16 +260,21 @@
     <section id="kontakt" class="section section--alt">
       <div class="container contact-box">
         <div>
-          <p class="eyebrow">Samarbejde &amp; ansættelse</p>
-          <h2>Skal vi tage en kort, uforpligtende snak?</h2>
+          <p class="eyebrow">Karriere &amp; tilgængelighed</p>
+          <h2>Åben for fuldtid (hybrid i Aarhus eller remote) og teknisk projektansættelse</h2>
           <p class="muted">
-            Jeg er baseret i Aarhus og tilgængelig for fuldtid (remote eller hybrid 1–2 dage/uge i Aarhus-området), lønnet deltid, projektansættelse eller en afgrænset pilotopgave. Skriv gerne med en rolle, teknisk case eller integrationsopgave.
+            Jeg er baseret i Aarhus (<strong>Dansk modersmål · Engelsk flydende</strong>) og tilgængelig for fast fuldtidsstilling (hybrid 1–2 dage/uge i Aarhus/Østjylland eller remote i DK/EU) samt teknisk projekt- eller deltidsansættelse. Skriv gerne om en konkret rolle eller teknisk case.
+          </p>
+          <p class="pdf-tracks">
+            Målrettede 1-sides profiler:
+            <a href="/Calvin-Smith-Aalbaek-Automation-ERP-DA.pdf">Automatisering &amp; ERP (DA PDF)</a> ·
+            <a href="/Calvin-Smith-Aalbaek-Engineering-EN.pdf" lang="en" hreflang="en">Software, Cloud &amp; QA (EN PDF)</a>
           </p>
         </div>
         <div class="contact-actions">
           <a class="btn btn--primary" href="mailto:aalbaekc@gmail.com">aalbaekc@gmail.com</a>
           <a class="btn btn--secondary" href="/Calvin-Smith-Aalbaek-Profil-og-Projekter.pdf">Hent 1-sides PDF (DA)</a>
-          <a class="btn btn--secondary" href="https://github.com/Xemios/smithaalbaek-platform">GitHub (kildekode)</a>
+          <a class="btn btn--secondary" href="https://github.com/Xemios/smithaalbaek-platform">GitHub &amp; ADR</a>
           <a class="btn btn--secondary" href="/en/" lang="en" hreflang="en">English version &amp; PDF</a>
         </div>
       </div>

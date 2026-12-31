@@ -48,6 +48,8 @@ EXTRA_LANDING_ASSETS = {
     "/n8n-workflow-screenshot.png": REPO_ROOT / "workflows" / "n8n-workflow-screenshot.png",
     "/Calvin-Smith-Aalbaek-Profil-og-Projekter.pdf": REPO_ROOT / "pdf" / "Calvin-Smith-Aalbaek-Profil-og-Projekter.pdf",
     "/Calvin-Smith-Aalbaek-Profile-and-Projects-EN.pdf": REPO_ROOT / "pdf" / "Calvin-Smith-Aalbaek-Profile-and-Projects-EN.pdf",
+    "/Calvin-Smith-Aalbaek-Engineering-EN.pdf": REPO_ROOT / "pdf" / "Calvin-Smith-Aalbaek-Engineering-EN.pdf",
+    "/Calvin-Smith-Aalbaek-Automation-ERP-DA.pdf": REPO_ROOT / "pdf" / "Calvin-Smith-Aalbaek-Automation-ERP-DA.pdf",
 }
 
 LIVE_MODE = os.getenv("E2E_LIVE", "").strip().lower() in {"1", "true", "yes"}
@@ -345,6 +347,14 @@ def _attach_error_collectors(page: Page) -> tuple[list[str], list[str], list[tup
     return console_errors, page_errors, failed_responses
 
 
+def _assert_og_image(page: Page, label: str) -> None:
+    og_content = page.locator('meta[property="og:image"]').get_attribute("content")
+    assert og_content and og_content.startswith("https://"), f"Missing/invalid og:image meta tag on {label}: {og_content!r}"
+    if LIVE_MODE:
+        og_resp = page.request.get(og_content)
+        assert og_resp.status == 200, f"Expected HTTP 200 for og:image on {label} ({og_content}), got {og_resp.status}"
+
+
 def test_landing_da_and_en_layout_links_and_responsive(page: Page, service_urls: dict[str, str]) -> None:
     base_url = service_urls["landing"].rstrip("/")
     console_errors, page_errors, failed_responses = _attach_error_collectors(page)
@@ -386,14 +396,31 @@ def test_landing_da_and_en_layout_links_and_responsive(page: Page, service_urls:
             assert page.locator('a[href*="ordre.smithaalbaek.dk"]').count() >= 1
             assert page.locator('a[href*="github.com/Xemios/smithaalbaek-platform"]').count() >= 1
             assert page.locator(f'a[href="{expected_pdf_href}"]').count() >= 1
+            _assert_og_image(page, f"landing{path}")
 
-    # Verify both PDFs resolve with HTTP 200.
-    for pdf_path in (
+    # Verify unlisted /pilot/ page renders with 200, og:image, and zero overflow at 320px & 1280px.
+    for viewport in viewports:
+        page.set_viewport_size(viewport)
+        pilot_resp = page.goto(f"{base_url}/pilot/", wait_until="load")
+        assert pilot_resp is not None and pilot_resp.status == 200, f"Unexpected HTTP status for /pilot/: {pilot_resp}"
+        no_overflow = page.evaluate(
+            "() => document.documentElement.scrollWidth <= window.innerWidth + 1"
+        )
+        assert no_overflow, f"Horizontal overflow detected on /pilot/ at {viewport}"
+        _assert_og_image(page, "landing/pilot/")
+
+    # Verify security.txt, OG cards, and all 4 PDFs resolve with HTTP 200.
+    for asset_path in (
+        "/.well-known/security.txt",
+        "/og-card.png",
+        "/og-card-en.png",
         "/Calvin-Smith-Aalbaek-Profil-og-Projekter.pdf",
         "/Calvin-Smith-Aalbaek-Profile-and-Projects-EN.pdf",
+        "/Calvin-Smith-Aalbaek-Engineering-EN.pdf",
+        "/Calvin-Smith-Aalbaek-Automation-ERP-DA.pdf",
     ):
-        pdf_resp = page.request.get(f"{base_url}{pdf_path}")
-        assert pdf_resp.status == 200, f"Expected HTTP 200 for {pdf_path}, got {pdf_resp.status}"
+        asset_resp = page.request.get(f"{base_url}{asset_path}")
+        assert asset_resp.status == 200, f"Expected HTTP 200 for {asset_path}, got {asset_resp.status}"
 
     # Verify language switch links toggle DA <-> EN and update html[lang].
     page.set_viewport_size({"width": 1280, "height": 900})
@@ -419,6 +446,7 @@ def test_faktura_auditor_end_to_end_flow(page: Page, service_urls: dict[str, str
 
     resp = page.goto(f"{base_url}/", wait_until="load")
     assert resp is not None and resp.status == 200
+    _assert_og_image(page, "faktura")
 
     expect(page.get_by_text(DEMO_BANNER_TEXT)).to_be_visible()
     expect(page.locator("#results-section")).to_be_visible()
@@ -522,6 +550,7 @@ def test_ordre_parser_end_to_end_flow(page: Page, service_urls: dict[str, str]) 
 
     resp = page.goto(f"{base_url}/", wait_until="load")
     assert resp is not None and resp.status == 200
+    _assert_og_image(page, "ordre")
 
     expect(page.get_by_text(DEMO_BANNER_TEXT)).to_be_visible()
     expect(page.locator("#results-section")).to_be_visible()
@@ -611,8 +640,18 @@ def test_ops_hub_e2e(page: Page, service_urls: dict[str, str]) -> None:
         screenshot_dir.mkdir(parents=True, exist_ok=True)
 
     page.set_viewport_size({"width": 1280, "height": 800})
+    api_health_resp = page.request.get(f"{base_url}/api/health")
+    assert api_health_resp.status == 200, f"Expected HTTP 200 from /api/health, got {api_health_resp.status}"
+
+    # Verify ?lang=en boots directly in English (guided bar + telemetry heading).
+    page.goto(f"{base_url}/?lang=en", wait_until="load")
+    _assert_og_image(page, "hub")
+    expect(page.locator('button[lang="en"]')).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#overview-title")).to_contain_text("Live telemetry")
+    expect(page.get_by_text("Try in 30 seconds")).to_be_visible()
+
     with page.expect_response(lambda r: "/api/telemetry/summary" in r.url and r.request.method == "GET") as sum_info:
-        resp = page.goto(f"{base_url}/", wait_until="load")
+        resp = page.goto(f"{base_url}/?lang=da", wait_until="load")
     assert resp is not None and resp.status == 200
     assert sum_info.value.status == 200
 
@@ -649,7 +688,14 @@ def test_ops_hub_e2e(page: Page, service_urls: dict[str, str]) -> None:
     with page.expect_response(lambda r: "/api/rag/query" in r.url and r.request.method == "POST") as rag_info:
         page.get_by_role("button", name="Moms (DA)").click()
     assert rag_info.value.status == 200
+    rag_payload = rag_info.value.json()
+    assert rag_payload["citations"][0]["chunk_id"] == "moms-25-procent-beregning", (
+        f"Expected Moms (DA) top hit moms-25-procent-beregning, got: {rag_payload['citations'][:3]}"
+    )
+    assert "25 %" in rag_payload["answer"], f"Expected '25 %' in Danish answer: {rag_payload['answer']!r}"
     expect(page.locator("#panel-rag")).to_contain_text("Forankret i kilder")
+    expect(page.locator("#panel-rag")).to_contain_text("moms-25-procent-beregning")
+    expect(page.locator("#panel-rag")).to_contain_text("25 %")
     expect(page.locator("#panel-rag ol li").first).to_be_visible()
     expect(page.locator("#panel-rag")).to_contain_text("RRF-score")
 
@@ -659,7 +705,7 @@ def test_ops_hub_e2e(page: Page, service_urls: dict[str, str]) -> None:
     assert eval_info.value.status == 200
     expect(page.locator("#panel-rag")).to_contain_text("Precision@3")
     expect(page.locator("#panel-rag")).to_contain_text("MRR")
-    expect(page.locator("#panel-rag")).to_contain_text("22 af 22 testcases bestået")
+    expect(page.locator("#panel-rag")).to_contain_text("28 af 28 testcases bestået")
 
     _assert_no_horizontal_overflow(page, "rag-answered")
     if screenshot_dir is not None:

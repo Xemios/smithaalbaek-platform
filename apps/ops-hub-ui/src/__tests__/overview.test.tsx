@@ -64,6 +64,7 @@ describe('Telemetry & PostgreSQL health', () => {
     expect(within(screen.getByRole('table')).getByText('Markeret')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'English' }));
+    expect(screen.getByRole('heading', { name: 'Recent automation runs' })).toBeInTheDocument();
     expect(within(screen.getByTestId('service-ordre-parser')).getByText('Unreachable')).toBeInTheDocument();
     expect(within(screen.getByRole('table')).getByText('Flagged')).toBeInTheDocument();
   });

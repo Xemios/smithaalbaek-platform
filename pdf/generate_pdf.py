@@ -6,6 +6,8 @@ import weasyprint
 TARGETS = [
     ("template.html", "Calvin-Smith-Aalbaek-Profil-og-Projekter.pdf"),
     ("template-en.html", "Calvin-Smith-Aalbaek-Profile-and-Projects-EN.pdf"),
+    ("template-engineering-en.html", "Calvin-Smith-Aalbaek-Engineering-EN.pdf"),
+    ("template-automation-da.html", "Calvin-Smith-Aalbaek-Automation-ERP-DA.pdf"),
 ]
 
 

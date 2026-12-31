@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { blueprints, mockApi, renderApp, telemetry } from './helpers';
@@ -26,19 +26,20 @@ describe('Automation blueprints viewer', () => {
     renderApp();
     const user = await openBlueprints();
 
-    expect(await screen.findByText('Open Power Automate')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /power automate/i })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByLabelText('Blueprint JSON')).toHaveTextContent('"triggers"');
+    const panel = screen.getByRole('tabpanel', { name: 'Blueprints' });
+    expect(await within(panel).findByText('Open Power Automate')).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: /power automate/i })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(panel).getByLabelText('Blueprint JSON')).toHaveTextContent('"triggers"');
 
-    await user.click(screen.getByRole('button', { name: /make\.com/i }));
-    expect(await screen.findByText('Create a scenario')).toBeInTheDocument();
-    expect(screen.getByLabelText('Blueprint JSON')).toHaveTextContent('Hub scenario');
+    await user.click(within(panel).getByRole('button', { name: /make\.com/i }));
+    expect(await within(panel).findByText('Create a scenario')).toBeInTheDocument();
+    expect(within(panel).getByLabelText('Blueprint JSON')).toHaveTextContent('Hub scenario');
 
-    await user.click(screen.getByRole('button', { name: /n8n/i }));
-    expect(await screen.findByText('Import from file')).toBeInTheDocument();
+    await user.click(within(panel).getByRole('button', { name: /n8n/i }));
+    expect(await within(panel).findByText('Import from file')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /make\.com/i }));
-    expect(screen.getByText('Create a scenario')).toBeInTheDocument();
+    await user.click(within(panel).getByRole('button', { name: /make\.com/i }));
+    expect(within(panel).getByText('Create a scenario')).toBeInTheDocument();
     expect(api.callsTo('GET /api/blueprints/make')).toHaveLength(1);
   });
 

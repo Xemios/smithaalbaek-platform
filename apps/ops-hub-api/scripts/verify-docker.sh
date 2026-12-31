@@ -18,9 +18,13 @@ echo "== alembic upgrade head (runtime image, read-only rootfs)"
 docker run --rm --network "$NET" --read-only --tmpfs /tmp -e DATABASE_URL="$URL" smithaalbaek-ops-hub-api:latest alembic upgrade head
 docker run --rm --network "$NET" --read-only --tmpfs /tmp -e DATABASE_URL="$URL" smithaalbaek-ops-hub-api:latest alembic current
 
+echo "== ruff & bandit (test image)"
+docker run --rm --read-only --tmpfs /tmp smithaalbaek-ops-hub-api:test ruff check --no-cache app evals tests
+docker run --rm --read-only --tmpfs /tmp smithaalbaek-ops-hub-api:test bandit -r app -ll -q
+
 echo "== pytest -v (test image)"
 docker run --rm --network "$NET" --read-only --tmpfs /tmp -e TEST_DATABASE_URL="$URL" smithaalbaek-ops-hub-api:test \
-  python -m pytest -v -p no:cacheprovider -p no:warnings 2>&1 | grep -vE '^\{"ts"' | tail -75
+  python -m pytest -v -p no:cacheprovider -p no:warnings 2>&1 | grep -vE '^\{"ts"' | tail -95
 
 echo "== runtime smoke test (read-only, cap_drop ALL, no-new-privileges)"
 docker run -d --name "$API" --network "$NET" --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
@@ -40,8 +44,13 @@ def call(method, path, body=None, headers=None, raw=None):
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode(), dict(e.headers)
 s, b, h = call("GET", "/health"); print("health", s, b)
-s, b, _ = call("POST", "/api/rag/query", {"query": "Hvordan beregner jeg 25 % moms?", "top_k": 3}); j = json.loads(b)
-print("rag", s, j["provider"], [c["chunk_id"] for c in j["citations"]], round(j["latency_ms"], 2), "ms")
+s2, b2, _ = call("GET", "/api/health"); print("api/health", s2, b2); assert s2 == 200 and b2 == b
+s, b, _ = call("POST", "/api/rag/query", {"query": "Hvilken momssats gælder for danske fakturaer?", "top_k": 3}); j = json.loads(b)
+print("rag-moms-da", s, j["provider"], [c["chunk_id"] for c in j["citations"]], round(j["latency_ms"], 2), "ms")
+assert j["provider"] == "extractive-grounded" and j["citations"][0]["chunk_id"] == "moms-25-procent-beregning"
+s, b, _ = call("POST", "/api/rag/query", {"query": "Hvordan håndterer OIOUBL 2.02 rabataftaler og 25% moms?", "top_k": 3}); j = json.loads(b)
+print("rag-oioubl-da", s, j["provider"], [c["chunk_id"] for c in j["citations"]], round(j["latency_ms"], 2), "ms")
+assert j["citations"][0]["chunk_id"] == "oioubl-202-dansk-faktura"
 s, b, _ = call("GET", "/api/rag/evals"); j = json.loads(b)
 print("evals", s, {k: j[k] for k in ("precision_at_3", "mrr", "citation_grounding_rate", "injection_block_rate", "passed_cases", "total_cases", "retrieval_backend")})
 sd = json.loads(call("POST", "/api/webhooks/sign-demo", {"event_type": "b2b.order.parsed", "idempotency_key": "smoke-1", "payload": {"po": "PO-1"}})[1])

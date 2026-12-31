@@ -110,16 +110,18 @@ class LLMProvider(Protocol):
 class DeterministicGroundedProvider:
     """Extractive answer composed only of sentences from retrieved chunks, each cited."""
 
-    name = "deterministic-grounded"
+    name = "extractive-grounded"
 
     def generate(self, query: str, chunks: list[RetrievedChunk], lang: str) -> str:
         if not chunks:
             return no_context_answer(lang)
+        same_lang = [c for c in chunks if c.lang == lang]
+        selected = same_lang[:3] if (same_lang and chunks[0].lang == lang) else chunks[:3]
         intro = "Ifølge de fundne runbooks:" if lang == "da" else "According to the retrieved runbooks:"
         parts = [intro]
         budget = 1100
-        for chunk in chunks[:3]:
-            for sentence in best_sentences(chunk.content, query, limit=2 if chunk is chunks[0] else 1):
+        for chunk in selected:
+            for sentence in best_sentences(chunk.content, query, limit=2 if chunk is selected[0] else 1):
                 piece = f"{sentence} [{chunk.id}]"
                 if budget - len(piece) < 0:
                     break

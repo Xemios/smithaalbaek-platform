@@ -71,6 +71,7 @@ class Settings:
     otel_endpoint: str | None
     max_rows_per_table: int
     max_body_bytes: int
+    rate_limit_per_minute: int
     run_migrations_on_startup: bool
     log_level: str
 
@@ -106,6 +107,7 @@ def get_settings() -> Settings:
         otel_endpoint=_env("OTEL_EXPORTER_OTLP_ENDPOINT") or None,
         max_rows_per_table=max(10, _int_env("MAX_ROWS_PER_TABLE", 100)),
         max_body_bytes=max(1024, _int_env("MAX_BODY_BYTES", 64 * 1024)),
+        rate_limit_per_minute=max(0, _int_env("RATE_LIMIT_PER_MINUTE", 120)),
         run_migrations_on_startup=_bool_env("RUN_MIGRATIONS_ON_STARTUP", True),
         log_level=_env("LOG_LEVEL", "INFO").upper(),
     )

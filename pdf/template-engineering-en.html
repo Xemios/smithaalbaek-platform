@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Calvin Smith Aalbaek — Software, AI/RAG, Cloud &amp; QA Engineering</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 10.5mm 13mm;
+      background: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #ffffff;
+      font-family: "Lato", "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+      color: #0f172a;
+      font-size: 8.8pt;
+      line-height: 1.38;
+    }
+    a { color: #0f3d5e; text-decoration: none; font-weight: 700; }
+    header {
+      border-bottom: 2px solid #0f3d5e;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .name {
+      font-size: 18.5pt;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      margin: 0 0 2px;
+      color: #0f172a;
+    }
+    .subtitle {
+      font-size: 9.2pt;
+      color: #0f3d5e;
+      font-weight: 700;
+      margin: 0 0 2px;
+    }
+    .lang-bar {
+      font-size: 8.1pt;
+      color: #334155;
+      font-weight: 600;
+      margin: 0;
+    }
+    .contact {
+      text-align: right;
+      font-size: 8.1pt;
+      line-height: 1.42;
+      color: #334155;
+      margin-left: 12px;
+    }
+    .contact div { white-space: nowrap; }
+
+    h2 {
+      font-size: 9.3pt;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #0f3d5e;
+      margin: 8px 0 4.5px;
+      padding-bottom: 2px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    p { margin: 0 0 4px; }
+
+    .intro-box {
+      background: #f4f7fa;
+      border-left: 3.5px solid #0f3d5e;
+      padding: 6.5px 9.5px;
+      margin-bottom: 7px;
+      font-size: 8.55pt;
+    }
+
+    .metrics-row {
+      display: flex;
+      margin-bottom: 7px;
+    }
+    .metric-pill {
+      flex: 1;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 4.5px 7px;
+      margin-right: 6px;
+      font-size: 7.95pt;
+      color: #334155;
+    }
+    .metric-pill:last-child { margin-right: 0; }
+    .metric-pill strong {
+      display: block;
+      color: #0f3d5e;
+      font-size: 8.5pt;
+    }
+
+    .project {
+      border: 1px solid #dbe2ea;
+      border-radius: 5px;
+      padding: 6.5px 9.5px;
+      margin-bottom: 5.5px;
+      background: #ffffff;
+    }
+    .project--lead {
+      border-color: #93b4ce;
+      background: #fcfdfe;
+    }
+    .project__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 2.5px;
+    }
+    .project__title { font-weight: 700; font-size: 9.2pt; color: #0f172a; }
+    .project__link { font-size: 7.9pt; font-family: "DejaVu Sans Mono", monospace; white-space: nowrap; flex-shrink: 0; margin-left: 8px; }
+    .project p { margin: 0 0 3px; color: #334155; font-size: 8.35pt; }
+    ul {
+      margin: 1.5px 0 0;
+      padding-left: 14px;
+    }
+    li { margin-bottom: 2px; font-size: 8.25pt; }
+    code {
+      font-family: "DejaVu Sans Mono", monospace;
+      font-size: 7.85pt;
+      background: #f1f5f9;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    .two-col {
+      display: flex;
+      margin-top: 2px;
+    }
+    .col { flex: 1; }
+    .col:first-child { margin-right: 12px; }
+
+    .offer-item { margin-bottom: 4.5px; font-size: 8.3pt; }
+    .offer-item strong { color: #0f172a; }
+
+    .stack-block { margin-bottom: 4.5px; font-size: 8.25pt; }
+    .stack-label { font-weight: 700; color: #0f3d5e; }
+
+    .footer-note {
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px solid #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      font-size: 7.8pt;
+      color: #475569;
+    }
+    .footer-note span { white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 class="name">Calvin Smith Aalbaek</h1>
+      <p class="subtitle">Software, AI/RAG, Cloud Infrastructure &amp; Test Automation Engineer</p>
+      <p class="lang-bar">Aarhus, Denmark (CET) · Danish (native) · English (fluent)</p>
+    </div>
+    <div class="contact">
+      <div><a href="https://smithaalbaek.dk/en/">smithaalbaek.dk/en/</a></div>
+      <div><a href="mailto:aalbaekc@gmail.com">aalbaekc@gmail.com</a></div>
+      <div><a href="https://github.com/Xemios/smithaalbaek-platform">github.com/Xemios/smithaalbaek-platform</a></div>
+      <div>Full-Time Remote (EU) · Aarhus Hybrid</div>
+    </div>
+  </header>
+
+  <div class="intro-box">
+    <strong>Engineering Profile:</strong> Backend, full-stack, and platform builder delivering production Python/FastAPI, strict TypeScript/React 19, PostgreSQL 16 (<code>pgvector</code>), and Azure/Kubernetes systems. I pair AI-accelerated development velocity with non-negotiable deterministic verification gates: schema migrations, concurrency locks, automated RAG evaluation benchmarks, SAST, and full-browser Playwright E2E in CI.
+  </div>
+
+  <div class="metrics-row">
+    <div class="metric-pill"><strong>3 Live Microservices</strong>Hardened non-root containers + HTTP/3</div>
+    <div class="metric-pill"><strong>PostgreSQL 16 + pgvector</strong>Hybrid GIN + HNSW RRF (<code>k=60</code>)</div>
+    <div class="metric-pill"><strong>6-Job DevSecOps CI</strong>123+ unit/DB/UI tests + Playwright E2E</div>
+    <div class="metric-pill"><strong>Azure Terraform &amp; K8s</strong>Private VNet DB, Helm, <code>kubeconform</code></div>
+  </div>
+
+  <h2>Production Systems, Cloud Architecture &amp; Verification Gates</h2>
+
+  <div class="project project--lead">
+    <div class="project__head">
+      <span class="project__title">1. Operations, Hybrid RAG &amp; Idempotent Webhook Hub (Primary Architecture)</span>
+      <a class="project__link" href="https://hub.smithaalbaek.dk/?lang=en">hub.smithaalbaek.dk · /api/docs</a>
+    </div>
+    <p>Bilingual (DA/EN) SPA in <strong>strict TypeScript + React 19</strong> (<code>noUncheckedIndexedAccess</code>, zero inline scripts/styles) backed by <strong>FastAPI</strong>, <strong>PostgreSQL 16</strong>, <code>pgvector</code>, SQLAlchemy 2.0 (<code>Mapped[]</code>), and <strong>Alembic</strong> migrations.</p>
+    <ul>
+      <li><strong>Hybrid RAG &amp; Automated CI Eval Harness:</strong> Fuses PostgreSQL <code>tsvector</code> GIN lexical search (with Danish compound/inflection normalization) and <code>pgvector</code> dense cosine similarity via <strong>Reciprocal Rank Fusion (<code>k=60</code>)</strong>. Enforces deterministic prompt-injection blocking, verbatim citation grounding (<code>extractive-grounded</code> default, ~3 ms), and an automated Precision@3 / MRR benchmark suite.</li>
+      <li><strong>Concurrency-Safe Webhooks &amp; DLQ Replay:</strong> Raw-byte constant-time <code>hmac.compare_digest</code> SHA-256 verification (<code>401</code> on tamper), race-tested PostgreSQL <code>UNIQUE(idempotency_key)</code> deduplication under parallel threads, persistent <code>JSONB</code> Dead-Letter Queue (<code>202</code>) with idempotent 1-click replay (<code>409</code> double-replay guard), and sliding-window per-IP <code>429</code> rate limiting.</li>
+      <li><strong>Observability &amp; Same-Origin Security:</strong> Internal-only Prometheus <code>/metrics</code> (blocked <code>403</code> at Caddy edge), OpenTelemetry spans + <code>X-Request-ID</code> JSON logs, and same-origin Caddy reverse-proxy routing eliminating CORS wildcard exposure.</li>
+    </ul>
+  </div>
+
+  <div class="project project--lead">
+    <div class="project__head">
+      <span class="project__title">2. Cloud IaC (Azure Terraform &amp; K8s/Helm), Hardening &amp; 6-Job CI</span>
+      <a class="project__link" href="https://github.com/Xemios/smithaalbaek-platform">github.com/Xemios/smithaalbaek-platform</a>
+    </div>
+    <p>Production Ubuntu 24.04 runtime plus schema-validated cloud deployment manifests and Architectural Decision Records (<code>docs/ADR-001-architecture-tradeoffs.md</code>).</p>
+    <ul>
+      <li><strong>Azure Terraform &amp; Kubernetes 1.30 / Helm:</strong> Modular <code>azurerm</code> Container Apps, PostgreSQL 16 Flexible Server (<code>public_network_access_enabled = false</code>, delegated VNet subnet + Private DNS), Key Vault RBAC + Managed Identity; Helm chart validated with <code>kubeconform</code> enforcing Pod Security <code>restricted</code>, default-deny <code>NetworkPolicy</code>, HPA, PDB, and 6 <code>promtool</code> SLO alerts.</li>
+      <li><strong>Container, Host &amp; Backup Hygiene:</strong> Non-root UIDs, <code>read_only: true</code> rootfs, <code>cap_drop: [ALL]</code>, <code>no-new-privileges</code>, <code>pids_limit: 128</code>, loopback-only host bindings (<code>127.0.0.1</code>), Caddy HSTS + strict CSP, and verified nightly encrypted Restic + <code>pg_dump</code> off-site backups.</li>
+      <li><strong>6-Job GitHub Actions CI:</strong> Runs live Postgres 16 + <code>pgvector</code> Alembic migrations, <code>pytest</code>, <code>Vitest</code> + Testing Library, <code>tsc --noEmit</code>, <code>ruff</code>, <code>bandit -ll</code> SAST, Terraform/Helm/PromQL validation, and 4-surface headless Chromium <strong>Playwright E2E</strong> (asserting zero console/HTTP errors and zero <code>320px</code> mobile overflow).</li>
+    </ul>
+  </div>
+
+  <div class="project">
+    <div class="project__head">
+      <span class="project__title">3. Domain Microservices — OIOUBL/Peppol Auditor &amp; Order Parser</span>
+      <a class="project__link" href="https://faktura.smithaalbaek.dk">faktura. · ordre.smithaalbaek.dk</a>
+    </div>
+    <p>Two stateless FastAPI services using per-thread in-memory SQLite locked via <code>PRAGMA query_only = ON</code>: <strong>faktura-auditor</strong> parses OIOUBL 2.02 &amp; Peppol BIS 3.0 XML via XXE-safe <code>defusedxml</code> with exact <code>Decimal</code> 25% VAT/discount auditing; <strong>ordre-parser</strong> extracts messy B2B emails into ERP JSON drafts with deterministic QA exception flags and Power Automate / Make / n8n blueprints.</p>
+  </div>
+
+  <div class="two-col">
+    <div class="col">
+      <h2>Engineering Strengths</h2>
+      <div class="offer-item">
+        <strong>Backend, Data &amp; Grounded AI:</strong> Type-safe Python/FastAPI &amp; TS/React, SQL modeling, Postgres MVCC concurrency, and measurable Hybrid RAG retrieval.
+      </div>
+      <div class="offer-item">
+        <strong>Platform, DevSecOps &amp; SDET QA:</strong> IaC validation, container least-privilege, observability pipelines, and deterministic E2E test harnesses that catch regressions early.
+      </div>
+    </div>
+
+    <div class="col">
+      <h2>Core Technical Stack &amp; Target Roles</h2>
+      <div class="stack-block">
+        <span class="stack-label">Languages &amp; Data:</span> Python 3.12 (FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic), TypeScript (strict, React 19, Vite, Tailwind), SQL (PostgreSQL 16, <code>pgvector</code>, SQLite).
+      </div>
+      <div class="stack-block">
+        <span class="stack-label">Infra &amp; QA:</span> Docker, Linux, Caddy, Azure Terraform, K8s/Helm, Prometheus, OTel, Grafana, Restic, GitHub Actions, pytest, Vitest, Playwright · <strong>Open to Backend, AI/RAG, DevOps &amp; QA/SDET roles</strong>.
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <span>Danish (native) · English (fluent) · Architecture ADR &amp; live OpenAPI docs online.</span>
+    <span>Updated: January 2027 · <a href="https://smithaalbaek.dk/en/">smithaalbaek.dk/en/</a></span>
+  </div>
+</body>
+</html>

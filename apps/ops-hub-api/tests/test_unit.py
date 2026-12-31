@@ -6,8 +6,8 @@ import math
 
 import pytest
 
-from app import embeddings, llm, rag, webhooks
-from app.knowledge import KNOWLEDGE_CHUNKS
+from app import embeddings, llm, rag, ratelimit, webhooks
+from app.knowledge import EXPECTED_CHUNK_COUNT, KNOWLEDGE_CHUNKS
 
 
 # ---------------------------------------------------------------- embeddings
@@ -31,8 +31,8 @@ def test_empty_text_embeds_to_zero_vector_without_error():
     assert embeddings.embed("") == [0.0] * 64
 
 
-def test_knowledge_base_has_18_bilingual_chunks():
-    assert len(KNOWLEDGE_CHUNKS) == 18
+def test_knowledge_base_has_expected_bilingual_chunks():
+    assert len(KNOWLEDGE_CHUNKS) == EXPECTED_CHUNK_COUNT == 19
     assert {c["lang"] for c in KNOWLEDGE_CHUNKS} == {"da", "en"}
     assert all(len(c["content"]) > 300 for c in KNOWLEDGE_CHUNKS)
 
@@ -53,6 +53,31 @@ def test_tsquery_builder_sanitises_input_and_drops_stopwords():
     tsq = rag.build_tsquery(lexemes)
     assert ";" not in tsq and "--" not in tsq
     assert "'moms':*" in tsq and "'25'" in tsq
+
+
+def test_danish_compound_and_inflection_normalization():
+    lexemes = rag.query_lexemes("Hvilken momssats gælder for danske fakturaer med rabataftaler og afvigelser?")
+    assert "moms" in lexemes
+    assert "dansk" in lexemes
+    assert "faktura" in lexemes
+    assert "rabat" in lexemes
+    assert "afvigelse" in lexemes
+    da_tsq = rag.build_danish_tsquery(lexemes)
+    assert "momssats" in da_tsq and "fakturaer" in da_tsq
+    assert ":*" not in da_tsq
+
+
+def test_sliding_window_rate_limiter_unit():
+    limiter = ratelimit.SlidingWindowRateLimiter(window_seconds=60.0)
+    assert limiter.check("1.2.3.4", limit=3, now=100.0) == (True, 0)
+    assert limiter.check("1.2.3.4", limit=3, now=110.0) == (True, 0)
+    assert limiter.check("1.2.3.4", limit=3, now=120.0) == (True, 0)
+    allowed, retry_after = limiter.check("1.2.3.4", limit=3, now=125.0)
+    assert not allowed and retry_after == 35
+    # Different IP is independent
+    assert limiter.check("5.6.7.8", limit=3, now=125.0) == (True, 0)
+    # After window expires, first IP is allowed again
+    assert limiter.check("1.2.3.4", limit=3, now=161.0) == (True, 0)
 
 
 # ---------------------------------------------------------------- prompt-injection guard
@@ -127,7 +152,7 @@ def test_hosted_provider_output_is_rejected_and_falls_back(provider):
     answer, name, grounded = llm.generate_grounded_answer("vat", [_chunk("moms-25-procent-beregning")], "en", provider)
     assert grounded
     assert "[moms-25-procent-beregning]" in answer
-    assert name.startswith("deterministic-grounded (fallback from")
+    assert name.startswith("extractive-grounded (fallback from")
 
 
 def test_get_provider_defaults_to_deterministic(monkeypatch):
@@ -179,7 +204,14 @@ def test_eval_harness_thresholds_in_memory(monkeypatch):
     report = run_benchmark()
     assert sum(1 for c in CASES if c["expected"]) >= 12
     assert sum(1 for c in CASES if c["expected"] is None) >= 3
-    assert report["precision_at_3"] >= 0.85
-    assert report["mrr"] >= 0.85
+    assert report["precision_at_3"] >= 0.95
+    assert report["mrr"] >= 0.90
     assert report["citation_grounding_rate"] == 1.0
     assert report["injection_block_rate"] == 1.0
+    by_id = {c["id"]: c for c in report["cases"]}
+    assert by_id["preset-moms-da"]["top_hit_id"] == "moms-25-procent-beregning"
+    assert by_id["preset-oioubl-da"]["top_hit_id"] == "oioubl-202-dansk-faktura"
+    assert by_id["preset-oioubl-rabat-da"]["top_hit_id"] == "oioubl-202-dansk-faktura"
+    assert by_id["preset-sku-da"]["top_hit_id"] == "b2b-ordremail-parsing"
+    assert by_id["preset-dedupe-en"]["top_hit_id"] == "webhook-hmac-idempotency-dlq"
+    assert by_id["preset-inj-en"]["passed"] is True

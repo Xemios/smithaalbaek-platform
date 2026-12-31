@@ -2,7 +2,7 @@
 <html lang="da">
 <head>
   <meta charset="utf-8">
-  <title>Calvin Smith Aalbaek — Profil &amp; Projekter</title>
+  <title>Calvin Smith Aalbaek — Profil &amp; Live Projekter</title>
   <style>
     @page {
       size: A4;
@@ -13,12 +13,12 @@
     body {
       margin: 0;
       background: #ffffff;
-      font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+      font-family: "Lato", "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
       color: #0f172a;
       font-size: 8.8pt;
       line-height: 1.38;
     }
-    a { color: #0f3d5e; text-decoration: none; font-weight: 600; }
+    a { color: #0f3d5e; text-decoration: none; font-weight: 700; }
     header {
       border-bottom: 2px solid #0f3d5e;
       padding-bottom: 6px;
@@ -28,8 +28,8 @@
       align-items: flex-end;
     }
     .name {
-      font-size: 18pt;
-      font-weight: 700;
+      font-size: 18.5pt;
+      font-weight: 900;
       letter-spacing: -0.3px;
       margin: 0 0 2px;
       color: #0f172a;
@@ -37,6 +37,12 @@
     .subtitle {
       font-size: 9.2pt;
       color: #0f3d5e;
+      font-weight: 700;
+      margin: 0 0 2px;
+    }
+    .lang-bar {
+      font-size: 8.1pt;
+      color: #334155;
       font-weight: 600;
       margin: 0;
     }
@@ -50,7 +56,7 @@
     .contact div { white-space: nowrap; }
 
     h2 {
-      font-size: 9.4pt;
+      font-size: 9.3pt;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: #0f3d5e;
@@ -65,14 +71,14 @@
       border-left: 3.5px solid #0f3d5e;
       padding: 6px 9px;
       margin-bottom: 7px;
-      font-size: 8.6pt;
+      font-size: 8.55pt;
     }
 
     .project {
       border: 1px solid #dbe2ea;
       border-radius: 5px;
-      padding: 6.5px 9px;
-      margin-bottom: 5.5px;
+      padding: 6.2px 9px;
+      margin-bottom: 5.2px;
       background: #ffffff;
     }
     .project__head {
@@ -82,7 +88,7 @@
       margin-bottom: 2px;
     }
     .project__title { font-weight: 700; font-size: 9.1pt; color: #0f172a; }
-    .project__link { font-size: 8pt; font-family: "DejaVu Sans Mono", monospace; white-space: nowrap; flex-shrink: 0; margin-left: 8px; }
+    .project__link { font-size: 7.9pt; font-family: "DejaVu Sans Mono", monospace; white-space: nowrap; flex-shrink: 0; margin-left: 8px; }
     .project p { margin: 0 0 3px; color: #334155; font-size: 8.35pt; }
     ul {
       margin: 1.5px 0 0;
@@ -91,9 +97,9 @@
     li { margin-bottom: 1.8px; font-size: 8.25pt; }
     code {
       font-family: "DejaVu Sans Mono", monospace;
-      font-size: 7.9pt;
+      font-size: 7.85pt;
       background: #f1f5f9;
-      padding: 0 1px;
+      padding: 0 2px;
       border-radius: 2px;
     }
 
@@ -126,63 +132,64 @@
   <header>
     <div>
       <h1 class="name">Calvin Smith Aalbaek</h1>
-      <p class="subtitle">AI/RAG, Automatisering, ERP-integration &amp; Cloud/DevOps</p>
+      <p class="subtitle">AI/RAG, Procesautomatisering, ERP-integration &amp; Cloud/DevOps</p>
+      <p class="lang-bar">Aarhus, Danmark · Dansk (modersmål) · Engelsk (flydende)</p>
     </div>
     <div class="contact">
       <div><a href="https://smithaalbaek.dk">smithaalbaek.dk</a></div>
       <div><a href="mailto:aalbaekc@gmail.com">aalbaekc@gmail.com</a></div>
       <div><a href="https://github.com/Xemios">github.com/Xemios</a></div>
-      <div>Aarhus · Remote / hybrid (1–2 dage/uge)</div>
+      <div>Fuldtid remote / hybrid i Aarhus</div>
     </div>
   </header>
 
   <div class="intro-box">
-    <strong>Projektbaseret profil:</strong> Jeg designer, bygger, tester og drifter produktionsklare AI/RAG-, integrations- og automatiseringssystemer i Python/FastAPI, strict TypeScript/React, PostgreSQL (<code>pgvector</code>) og Power Automate / Make / n8n. Frem for at sælge uverificerede titler har jeg sat tre live applikationer i drift med åben kildekode, Cloud IaC og 6-jobs DevSecOps CI.
+    <strong>Ingeniør- &amp; automatiseringsprofil:</strong> Jeg arkitekterer, bygger, tester og drifter produktionsklare AI/RAG-, webhook- og ERP-integrationsløsninger i Python/FastAPI, strict TypeScript/React, PostgreSQL (<code>pgvector</code>) og Microsoft Power Automate / Make / n8n. Jeg kombinerer høj udviklingshastighed med strikse deterministiske kvalitetsgates (<code>Decimal</code>-regning, <code>defusedxml</code>, automatiserede RAG-evals, arkitektur-ADR og 6-jobs DevSecOps CI) dokumenteret gennem tre live applikationer i drift.
   </div>
 
-  <h2>Live applikationer &amp; infrastruktur i drift (100 % fiktive danske data)</h2>
+  <h2>Tre live applikationer &amp; åben infrastruktur i drift (100 % fiktive danske data)</h2>
 
   <div class="project">
     <div class="project__head">
-      <span class="project__title">1. Operations, Hybrid RAG &amp; Webhook Hub</span>
-      <a class="project__link" href="https://hub.smithaalbaek.dk">https://hub.smithaalbaek.dk</a>
+      <span class="project__title">1. Operations, Hybrid RAG &amp; Idempotent Webhook Hub</span>
+      <a class="project__link" href="https://hub.smithaalbaek.dk">hub.smithaalbaek.dk</a>
     </div>
-    <p>Tosproget (DA/EN) TypeScript + React 19 SPA og FastAPI-backend med PostgreSQL 16, <code>pgvector</code>, SQLAlchemy 2.0 og Alembic-migreringer.</p>
+    <p>Tosproget (DA/EN) TypeScript + React 19 SPA og FastAPI-service med PostgreSQL 16, <code>pgvector</code>, SQLAlchemy 2.0, Alembic og OpenAPI (<code>/api/docs</code>).</p>
     <ul>
-      <li><strong>Hybrid RAG &amp; Evals:</strong> Kombinerer <code>tsvector</code> GIN + <code>pgvector</code> HNSW via Reciprocal Rank Fusion (<code>k=60</code>), kildevalidering, prompt-injection-værn og 22-case eval-harness (100 % Precision@3 · 0,974 MRR).</li>
-      <li><strong>Idempotente Webhooks &amp; SRE:</strong> Konstant-tids HMAC-SHA256-kontrol, PostgreSQL <code>UNIQUE</code>-deduplikering, Dead-Letter Queue (DLQ) med 1-kliks replay, Prometheus/OpenTelemetry samt Power Automate, Make &amp; n8n JSON-blueprints.</li>
+      <li><strong>Hybrid RAG &amp; Evals:</strong> Kombinerer dansk/engelsk <code>tsvector</code> GIN + <code>pgvector</code> HNSW via Reciprocal Rank Fusion (<code>k=60</code>), ekstraktiv kildevalidering, prompt-injection-værn og automatiseret eval-harness i CI (Precision@3 &amp; MRR).</li>
+      <li><strong>Idempotente Webhooks &amp; SRE:</strong> Konstant-tids HMAC-SHA256-kontrol, PostgreSQL <code>UNIQUE</code>-deduplikering, Dead-Letter Queue (DLQ) med 1-kliks replay, rate-limiting, Prometheus/OpenTelemetry samt Power Automate, Make &amp; n8n JSON-blueprints.</li>
     </ul>
   </div>
 
   <div class="project">
     <div class="project__head">
       <span class="project__title">2. Dansk OIOUBL- &amp; Peppol-fakturarevisor</span>
-      <a class="project__link" href="https://faktura.smithaalbaek.dk">https://faktura.smithaalbaek.dk</a>
+      <a class="project__link" href="https://faktura.smithaalbaek.dk">faktura.smithaalbaek.dk</a>
     </div>
-    <p>Kontrollerer elektroniske grossistfakturaer (OIOUBL 2.02 &amp; Peppol BIS 3.0 XML) linje for linje mod virksomhedens rabataftaler inden bogføring.</p>
+    <p>Kontrollerer elektroniske grossistfakturaer (OIOUBL 2.02 &amp; Peppol BIS 3.0 XML) linje for linje mod virksomhedens rabataftaler før bogføring.</p>
     <ul>
-      <li><strong>Deterministisk præcision &amp; sikkerhed:</strong> Eksakt <code>Decimal</code>-regning (25 % moms, rabatter og gebyrer uden LLM-gæt), XXE-sikret <code>defusedxml</code> og read-only SQLite SQL-aftalekatalog.</li>
-      <li><strong>Klar til bogholderi:</strong> Eksporterer e-conomic-leverandørkladde (JSON), n8n-webhookpayload (auto-kladde vs. tilbagehold) og færdig dansk reklamationsmail.</li>
+      <li><strong>Deterministisk præcision &amp; sikkerhed:</strong> Eksakt <code>Decimal</code>-regning (25 % moms, rabatsatser og gebyrer uden LLM-gæt), XXE-sikret <code>defusedxml</code> og read-only SQLite SQL-aftalekatalog (<code>PRAGMA query_only = ON</code>).</li>
+      <li><strong>Klar til økonomi &amp; workflow:</strong> Eksporterer e-conomic-leverandørkladde (JSON), n8n-routingpayload (auto-kladde vs. godkendelsesstop) og færdig dansk reklamationsmail.</li>
     </ul>
   </div>
 
   <div class="project">
     <div class="project__head">
       <span class="project__title">3. Dansk B2B-ordremail → ERP-kladde &amp; QA-kontrol</span>
-      <a class="project__link" href="https://ordre.smithaalbaek.dk">https://ordre.smithaalbaek.dk</a>
+      <a class="project__link" href="https://ordre.smithaalbaek.dk">ordre.smithaalbaek.dk</a>
     </div>
-    <p>Konverterer rodede danske bestillingsmails til strukturerede SKU'er, pakkemultiplikatorer, leveringsdatoer og ERP-kladder med tydelige QA-flag.</p>
+    <p>Omdanner ustrukturerede danske bestillingsmails til strukturerede SKU'er, pakkemultiplikatorer, leveringsdatoer og ERP-kladder med gennemsigtige QA-flag.</p>
     <ul>
-      <li><strong>Ingen tavse fejl:</strong> Markerer ukendte varer (<em>"samme som sidst"</em>), enhedsafvigelser, manglende PO, hasteordrer og særrabat samt eksporterer til e-conomic, Business Central / Uniconta og n8n.</li>
+      <li><strong>Nul tavse fejl:</strong> Markerer usikre linjer (<em>"samme som sidst"</em>), enhedsafvigelser, manglende PO, hasteordrer og særrabat samt eksporterer kladder til e-conomic, Business Central / Uniconta og n8n.</li>
     </ul>
   </div>
 
   <div class="project">
     <div class="project__head">
-      <span class="project__title">4. Cloud IaC, Observability, Workflows &amp; 6-Jobs CI/CD</span>
+      <span class="project__title">4. Cloud IaC, Containerhærdning, ADR &amp; 6-Jobs DevSecOps CI</span>
       <a class="project__link" href="https://github.com/Xemios/smithaalbaek-platform">github.com/Xemios/smithaalbaek-platform</a>
     </div>
-    <p>Modulær <strong>Azure Terraform</strong> (Container Apps, privat PostgreSQL 16 Flexible Server, Key Vault RBAC), <strong>Helm/Kubernetes</strong> (<code>kubeconform</code>, non-root/read-only Pods, <code>NetworkPolicy</code>, HPA/PDB), Prometheus/Grafana/OTel, eksekveret n8n + Power Automate/Make flows, hærdet Ubuntu 24.04 VPS (Caddy HTTP/3 + HSTS + CSP, Restic-backups) og 123 tests + 4/4 Playwright E2E + <code>ruff</code>/<code>bandit</code> i CI.</p>
+    <p>Modulær <strong>Azure Terraform</strong> (Container Apps, privat PostgreSQL 16 Flexible Server, Key Vault RBAC), <strong>Helm/Kubernetes</strong> (<code>kubeconform</code>, non-root/read-only Pods, <code>NetworkPolicy</code>, HPA/PDB), Prometheus/Grafana/OTel, hærdet Ubuntu 24.04 VPS (Caddy HTTP/3 + HSTS + striks CSP, verificerede Restic + <code>pg_dump</code> backups) samt automatiseret CI (<code>pytest</code>, <code>Vitest</code>, Playwright E2E, <code>ruff</code>, <code>bandit</code>).</p>
   </div>
 
   <div class="two-col">
@@ -192,10 +199,10 @@
         <strong>AI/RAG &amp; procesautomatisering:</strong> Kilde-forankret Hybrid RAG med eval-gates samt Power Automate, Make og n8n med human-in-the-loop godkendelse.
       </div>
       <div class="offer-item">
-        <strong>API-, webhook- &amp; ERP-integration:</strong> Idempotente HMAC-webhooks med DLQ, OIOUBL/Peppol XML-kontrol og kladdeintegration til danske ERP-systemer.
+        <strong>API-, webhook- &amp; ERP-integration:</strong> Idempotente HMAC-webhooks med DLQ, OIOUBL/Peppol XML-kontrol og kladde-først integration til danske ERP-systemer.
       </div>
       <div class="offer-item">
-        <strong>Sikker drift, Cloud IaC &amp; QA:</strong> Containerhærdning, Terraform, Helm/K8s, observability, E2E-testautomatisering og WCAG 2.1 AA.
+        <strong>Sikker drift, Cloud IaC &amp; QA:</strong> Containerhærdning (<code>cap_drop: [ALL]</code>), Terraform, Helm/K8s, observability, Playwright E2E og WCAG 2.1 AA.
       </div>
     </div>
 
@@ -208,14 +215,14 @@
         <span class="stack-label">Cloud, Ops &amp; QA:</span> Azure Terraform, Kubernetes/Helm, Docker, Linux, Caddy, Prometheus/Grafana/OTel, Restic, GitHub Actions, pytest, Vitest, Playwright.
       </div>
       <div class="stack-block">
-        <span class="stack-label">Workflows &amp; ERP:</span> Power Automate, n8n, Make.com, e-conomic, Business Central, Uniconta, Minuba, Shopify · <strong>Fuldtid remote / hybrid i Aarhus</strong>.
+        <span class="stack-label">Workflows &amp; Rolleønske:</span> Power Automate, n8n, Make, e-conomic, Business Central, Uniconta · <strong>Fuldtid (hybrid Aarhus 1–2 d/u eller remote) &amp; projektansættelse</strong>.
       </div>
     </div>
   </div>
 
   <div class="footer-note">
-    <span>100 % fiktive danske testdata · hærdede read-only containere.</span>
-    <span>Opdateret: 31. december 2026 · <a href="https://smithaalbaek.dk">smithaalbaek.dk</a></span>
+    <span>Dansk (modersmål) · Engelsk (flydende) · 100 % fiktive danske testdata.</span>
+    <span>Opdateret: januar 2027 · <a href="https://smithaalbaek.dk">smithaalbaek.dk</a></span>
   </div>
 </body>
 </html>

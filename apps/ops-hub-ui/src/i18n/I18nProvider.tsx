@@ -19,10 +19,19 @@ const I18nContext = createContext<I18n | null>(null);
 
 function initialLang(): Lang {
   try {
+    const param = new URLSearchParams(window.location.search).get('lang')?.toLowerCase();
+    if (param === 'da' || param === 'en') return param;
+  } catch {
+    /* location unavailable */
+  }
+  try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (saved === 'da' || saved === 'en') return saved;
   } catch {
     /* storage unavailable */
+  }
+  if (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('en')) {
+    return 'en';
   }
   return 'da';
 }

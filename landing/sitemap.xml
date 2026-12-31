@@ -2,17 +2,10 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://smithaalbaek.dk/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://smithaalbaek.dk/en/</loc>
-  </url>
-  <url>
-    <loc>https://hub.smithaalbaek.dk/</loc>
-  </url>
-  <url>
-    <loc>https://faktura.smithaalbaek.dk/</loc>
-  </url>
-  <url>
-    <loc>https://ordre.smithaalbaek.dk/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
 </urlset>

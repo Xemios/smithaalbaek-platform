@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { getRagEvals, queryRag } from '../api/client';
 import { formatNumber, formatPercent, formatScore } from '../format';
 import { useI18n } from '../i18n/I18nProvider';
+import type { Vars } from '../i18n/I18nProvider';
 import type { TKey } from '../i18n/translations';
 import type { Citation, RagEvals, RagQueryResponse, SearchMode } from '../types/api';
 import { Badge, ErrorNotice, Kpi, SectionHeading, TableScroll } from './ui';
@@ -10,6 +11,29 @@ import { Badge, ErrorNotice, Kpi, SectionHeading, TableScroll } from './ui';
 const PRESETS = ['vat', 'oioubl', 'sku', 'dedupe', 'injection'] as const;
 const MODES: ReadonlyArray<SearchMode> = ['hybrid', 'lexical', 'vector'];
 const TOP_K_OPTIONS = [3, 5, 8] as const;
+
+function formatRank(label: string, rank: number | null, none: string): string {
+  return rank === null ? `${label} ${none}` : `${label} #${rank}`;
+}
+
+function formatProviderLabel(provider: string, t: (key: TKey, vars?: Vars) => string): string {
+  if (
+    provider === 'extractive-grounded' ||
+    provider === 'deterministic-grounded' ||
+    provider === 'deterministic'
+  ) {
+    return t('rag.providerExtractive');
+  }
+  for (const prefix of ['extractive-grounded (', 'deterministic-grounded (']) {
+    if (provider.startsWith(prefix)) {
+      return `${t('rag.providerExtractive')} ${provider.slice(prefix.length - 1)}`;
+    }
+  }
+  if (provider === 'injection-guard') {
+    return t('rag.providerInjectionGuard');
+  }
+  return provider;
+}
 
 function CitationItem({ citation, defaultOpen }: { citation: Citation; defaultOpen: boolean }) {
   const { t, locale } = useI18n();
@@ -28,10 +52,10 @@ function CitationItem({ citation, defaultOpen }: { citation: Citation; defaultOp
       </p>
       <p className="mt-2 flex flex-wrap gap-2 text-xs">
         <Badge tone="neutral">
-          {t('rag.lexicalRank')}: {citation.lexical_rank ?? t('common.none')}
+          {formatRank(t('rag.lexicalRank'), citation.lexical_rank, t('common.none'))}
         </Badge>
         <Badge tone="neutral">
-          {t('rag.vectorRank')}: {citation.vector_rank ?? t('common.none')}
+          {formatRank(t('rag.vectorRank'), citation.vector_rank, t('common.none'))}
         </Badge>
       </p>
       <button
@@ -74,6 +98,7 @@ function EvalScorecard() {
   return (
     <section aria-labelledby="rag-evals-title" className="mt-10">
       <SectionHeading id="rag-evals-title" title={t('rag.evals.title')} intro={t('rag.evals.intro')} />
+      <p className="mb-4 text-xs text-muted">{t('rag.evals.note')}</p>
       <button type="button" className="btn" onClick={() => void run()} disabled={loading}>
         {loading ? t('rag.evals.running') : t('rag.evals.run')}
       </button>
@@ -257,8 +282,8 @@ export function RagPanel() {
                 {result.injection_detected ? t('rag.injection') : t('rag.clean')}
               </Badge>
               <Badge tone="neutral">{t(`rag.mode.${result.mode}` as TKey)}</Badge>
-              <Badge tone="neutral">
-                {t('rag.provider')}: {result.provider}
+              <Badge tone="info">
+                {t('rag.provider')}: {formatProviderLabel(result.provider, t)}
               </Badge>
               <Badge tone="neutral">
                 {t('rag.latency')}: {formatNumber(result.latency_ms, locale, 1)} ms

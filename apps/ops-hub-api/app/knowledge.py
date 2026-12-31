@@ -1,4 +1,4 @@
-"""Seed knowledge base: 18 synthetic-but-accurate DA/EN technical runbook chunks.
+"""Seed knowledge base: 19 synthetic-but-accurate DA/EN technical runbook chunks.
 
 These are written as internal runbook excerpts for Danish SME back-office automation and
 the ops-hub platform itself. `keywords` are indexed with tsvector weight A (same as
@@ -29,6 +29,25 @@ KNOWLEDGE_CHUNKS: list[dict] = [
         ),
     },
     {
+        "id": "oioubl-202-dansk-faktura",
+        "source": "runbooks/e-invoicing/oioubl-2.02-dansk-faktura.md",
+        "section": "OIOUBL 2.02: krav til elektronisk faktura, rabataftaler og moms",
+        "lang": "da",
+        "tags": ["oioubl", "xml", "nemhandel", "rabat"],
+        "keywords": "OIOUBL 2.02 UBL XML elektronisk faktura NemHandel EndpointID InvoiceLine AllowanceCharge ChargeIndicator rabataftale rabataftaler rabat 25 moms LegalMonetaryTotal PayableAmount",
+        "content": (
+            "En elektronisk faktura i OIOUBL 2.02 (udvekslet via NemHandel) kræver gyldig "
+            "modtager-identifikation (EndpointID med EAN/GLN eller CVR), unik faktura-ID, "
+            "udstedelsesdato samt fuldstændige fakturalinjer (cac:InvoiceLine) med antal, enhedspris "
+            "og linjebeløb (LineExtensionAmount). Rabataftaler og gebyrer angives eksplicit i "
+            "cac:AllowanceCharge med ChargeIndicator false for rabat og true for gebyr, så linje- og "
+            "dokumentrabatter fratrækkes før momsgrundlaget (TaxExclusiveAmount). På afgiftspligtige "
+            "linjer og i cac:TaxTotal angives 25 % moms (TaxCategory 'S'), og hovedet skal stemme med "
+            "LegalMonetaryTotal/PayableAmount inden for 0,01 kr. afrundingstolerance. Ved fejl eller "
+            "afvigelser holdes dokumentet til manuel bogholderikontrol i stedet for automatisk bogføring."
+        ),
+    },
+    {
         "id": "peppol-bis3-schematron",
         "source": "runbooks/e-invoicing/peppol-bis-billing-3.md",
         "section": "Peppol BIS Billing 3.0 identifiers and Schematron rules",
@@ -49,19 +68,21 @@ KNOWLEDGE_CHUNKS: list[dict] = [
     {
         "id": "moms-25-procent-beregning",
         "source": "runbooks/bogholderi/moms-25-procent.md",
-        "section": "Dansk moms 25 %: beregning, momsbrøk og afgiftskoder",
+        "section": "Dansk moms 25 %: momssats, beregning, momsbrøk og afgiftskoder",
         "lang": "da",
-        "tags": ["moms", "vat", "skat", "afgift", "dkk"],
-        "keywords": "moms 25 procent momsbrøk 20 procent TaxCategory S Z E AE omvendt betalingspligt I25 momsgrundlag",
+        "tags": ["moms", "vat", "skat", "afgift", "dkk", "dansk", "faktura"],
+        "keywords": "moms VAT momssats momssatser momsprocent momsbeløb 25 procent momsbrøk 20 procent dansk danske Danmark DKK fakturaer faktura invoice TaxCategory S Z E AE omvendt betalingspligt I25 momsgrundlag",
         "content": (
-            "Standardsatsen for dansk moms er 25 % af momsgrundlaget. Momsgrundlaget er linjebeløbet efter "
-            "linjerabatter og eventuelle dokumentrabatter/-gebyrer (AllowanceCharge). Fra et beløb inkl. moms "
-            "findes momsen med momsbrøken 20 % (brutto x 0,20), og nettobeløbet er brutto x 0,80. I OIOUBL og "
-            "Peppol angives satsen i cac:TaxCategory med cbc:ID 'S' og cbc:Percent 25; 'Z' bruges til 0-sats, "
-            "'E' til momsfritagne ydelser og 'AE' til omvendt betalingspligt (fx EU-varekøb B2B eller byggeydelser). "
-            "Kontrollér at cac:TaxTotal/cbc:TaxAmount = sum af TaxSubtotal, og at hver TaxSubtotal = "
-            "TaxableAmount x 25 %, afrundet til hele øre. I e-conomic bogføres købsmoms typisk med momskoden I25; "
-            "ved afvigelse sættes fakturaen til manuel momskontrol i stedet for automatisk bogføring."
+            "Standardsatsen (momssatsen) for dansk moms på danske fakturaer er 25 % af momsgrundlaget. "
+            "Momsgrundlaget er linjebeløbet efter linjerabatter og eventuelle dokumentrabatter/-gebyrer "
+            "(AllowanceCharge). Fra et beløb inkl. moms findes momsen med momsbrøken 20 % (brutto x 0,20), "
+            "og nettobeløbet er brutto x 0,80. I OIOUBL og Peppol angives satsen i cac:TaxCategory med "
+            "cbc:ID 'S' og cbc:Percent 25; 'Z' bruges til 0-sats, 'E' til momsfritagne ydelser og 'AE' "
+            "til omvendt betalingspligt (fx EU-varekøb B2B eller byggeydelser). Kontrollér at "
+            "cac:TaxTotal/cbc:TaxAmount = sum af TaxSubtotal, og at hver TaxSubtotal = "
+            "TaxableAmount x 25 %, afrundet til hele øre. I e-conomic bogføres købsmoms typisk med "
+            "momskoden I25; ved afvigelse sættes fakturaen til manuel momskontrol i stedet for "
+            "automatisk bogføring."
         ),
     },
     {
@@ -70,7 +91,7 @@ KNOWLEDGE_CHUNKS: list[dict] = [
         "section": "Rabatter, gebyrer og afstemning på konto 1310/1320/1390/1399",
         "lang": "da",
         "tags": ["rabat", "allowance", "konto", "afstemning", "e-conomic"],
-        "keywords": "AllowanceCharge ChargeIndicator rabat gebyr fragt konto 1310 VVS 1320 El 1390 1399 ukendt afstemning kontering",
+        "keywords": "AllowanceCharge ChargeIndicator rabat rabatter rabataftale rabataftaler dokumentrabat linjerabat gebyr fragt konto 1310 VVS 1320 El 1390 1399 ukendt afstemning kontering",
         "content": (
             "Dokumentrabatter og -gebyrer ligger i cac:AllowanceCharge: cbc:ChargeIndicator false betyder rabat "
             "(allowance), true betyder gebyr/fragt (charge). Kontoplanen i demoen konterer varekøb pr. varegruppe: "
@@ -174,17 +195,19 @@ KNOWLEDGE_CHUNKS: list[dict] = [
     {
         "id": "b2b-ordremail-parsing",
         "source": "runbooks/ordre/ordremail-parsing.md",
-        "section": "Parsing af danske B2B-ordremails: talformater, haste-ordrer og QA-flag",
+        "section": "Parsing af danske B2B-ordremails: SKU-koder, talformater, haste-ordrer og QA-flag",
         "lang": "da",
-        "tags": ["ordre", "email", "parsing", "qa", "regex"],
-        "keywords": "ordremail fritekst parsing talformat 1.250,50 haster hurtigst muligt RUSH_DELIVERY_FLAG MISSING_PO_REFERENCE UNKNOWN_OR_AMBIGUOUS_ITEM varenummer",
+        "tags": ["ordre", "email", "parsing", "sku", "qa", "regex"],
+        "keywords": "ordremail ordremails ordre-parser ordreparser fritekst parsing talformat 1.250,50 haster hurtigst muligt RUSH_DELIVERY_FLAG MISSING_PO_REFERENCE UNKNOWN_OR_AMBIGUOUS_ITEM varenummer varenumre SKU SKU-koder",
         "content": (
-            "Fritekst-ordremails parses deterministisk med regler, ikke gætværk. Danske talformater bruger punktum "
-            "som tusindtalsseparator og komma som decimaltegn ('1.250,50 kr.'), så normalisér før Decimal-konvertering. "
-            "Varenumre matches mod kataloget; ukendte eller tvetydige linjer giver UNKNOWN_OR_AMBIGUOUS_ITEM. "
-            "Ord som 'haster', 'hurtigst muligt' eller 'senest i morgen' giver RUSH_DELIVERY_FLAG, og manglende "
-            "kunde-PO giver MISSING_PO_REFERENCE. Vage mængder som 'ca. 20' eller 'samme som sidst' kræver "
-            "menneskelig afklaring. Resultatet er et struktureret ERP-udkast plus en liste af QA-flag med severity, "
+            "Fritekst-ordremails parses deterministisk af ordre-parseren med regler, ikke gætværk. Danske "
+            "talformater bruger punktum som tusindtalsseparator og komma som decimaltegn ('1.250,50 kr.'), "
+            "så normalisér før Decimal-konvertering. Varenumre og SKU-koder (fx alfanumeriske koder som "
+            "VVS-1042 eller EL-8820) genkendes med mønstre og matches direkte mod varekataloget; ukendte "
+            "eller tvetydige linjer giver UNKNOWN_OR_AMBIGUOUS_ITEM. Ord som 'haster', 'hurtigst muligt' "
+            "eller 'senest i morgen' giver RUSH_DELIVERY_FLAG, og manglende kunde-PO giver "
+            "MISSING_PO_REFERENCE. Vage mængder som 'ca. 20' eller 'samme som sidst' kræver menneskelig "
+            "afklaring. Resultatet er et struktureret ERP-udkast plus en liste af QA-flag med severity, "
             "så kun rene ordrer oprettes automatisk i e-conomic, Business Central eller Uniconta."
         ),
     },
@@ -331,8 +354,10 @@ KNOWLEDGE_CHUNKS: list[dict] = [
     },
 ]
 
-if len(KNOWLEDGE_CHUNKS) != 18 or len({c["id"] for c in KNOWLEDGE_CHUNKS}) != 18:  # import-time invariant
-    raise RuntimeError("knowledge base must contain exactly 18 uniquely-identified chunks")
+EXPECTED_CHUNK_COUNT = 19
+
+if len(KNOWLEDGE_CHUNKS) != EXPECTED_CHUNK_COUNT or len({c["id"] for c in KNOWLEDGE_CHUNKS}) != EXPECTED_CHUNK_COUNT:  # import-time invariant
+    raise RuntimeError(f"knowledge base must contain exactly {EXPECTED_CHUNK_COUNT} uniquely-identified chunks")
 
 
 def chunk_embedding_text(chunk: dict) -> str:

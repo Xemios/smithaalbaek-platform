@@ -15,8 +15,63 @@ describe('App shell, i18n and accessibility', () => {
     expect(screen.getByRole('link', { name: /tilbage til smithaalbaek\.dk/i })).toHaveAttribute('href', 'https://smithaalbaek.dk');
     expect(screen.getByRole('link', { name: 'Faktura-auditor' })).toHaveAttribute('href', 'https://faktura.smithaalbaek.dk');
     expect(screen.getByRole('link', { name: 'Ordre-parser' })).toHaveAttribute('href', 'https://ordre.smithaalbaek.dk');
+    expect(screen.getByRole('link', { name: 'OpenAPI' })).toHaveAttribute('href', '/api/docs');
+    expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/Xemios/smithaalbaek-platform');
     expect(document.documentElement.lang).toBe('da');
     expect(await screen.findByTestId('service-faktura-auditor')).toBeInTheDocument();
+  });
+
+  it('respects ?lang=en, ?lang=da, localStorage, and navigator.language priority', async () => {
+    mockApi({ 'GET /api/telemetry/summary': { body: telemetry } });
+
+    // ?lang=en overrides saved DA and browser DA
+    window.localStorage.setItem('ops-hub-lang', 'da');
+    window.history.replaceState({}, '', '/?lang=en');
+    const first = renderApp();
+    expect(document.documentElement.lang).toBe('en');
+    expect(screen.getByRole('tab', { name: 'Telemetry' })).toBeInTheDocument();
+    expect(screen.getByText('Try in 30 seconds')).toBeInTheDocument();
+    first.unmount();
+
+    // ?lang=da overrides saved EN
+    window.localStorage.setItem('ops-hub-lang', 'en');
+    window.history.replaceState({}, '', '/?lang=da');
+    const second = renderApp();
+    expect(document.documentElement.lang).toBe('da');
+    expect(screen.getByRole('tab', { name: 'Telemetri' })).toBeInTheDocument();
+    second.unmount();
+
+    // navigator.language starting with "en" defaults to EN when no query/storage set
+    window.localStorage.clear();
+    window.history.replaceState({}, '', '/');
+    Object.defineProperty(window.navigator, 'language', { value: 'en-GB', configurable: true });
+    const third = renderApp();
+    expect(document.documentElement.lang).toBe('en');
+    expect(screen.getByRole('tab', { name: 'Telemetry' })).toBeInTheDocument();
+    third.unmount();
+  });
+
+  it('switches tabs via the "Prøv på 30 sek." guided action bar', async () => {
+    const user = userEvent.setup();
+    mockApi({
+      'GET /api/telemetry/summary': { body: telemetry },
+      'GET /api/webhooks/deliveries': { body: { summary: { total: 0, processed: 0, deduplicated: 0, dlq: 0, replayed: 0 }, deliveries: [] } },
+      'GET /api/blueprints/power-automate': { body: { platform: 'power-automate', filename: 'pa.json', description: 'd', setup_steps: [], blueprint: {} } },
+    });
+    renderApp();
+
+    const guide = screen.getByRole('region', { name: 'Prøv på 30 sek.' });
+    await user.click(within(guide).getByRole('button', { name: 'Kør Hybrid RAG + Evals' }));
+    expect(screen.getByRole('tab', { name: 'RAG Copilot' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: 'RAG Copilot' })).toBeVisible();
+
+    await user.click(within(guide).getByRole('button', { name: 'Test HMAC Webhook + DLQ' }));
+    expect(screen.getByRole('tab', { name: 'Webhooks' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: 'Webhooks' })).toBeVisible();
+
+    await user.click(within(guide).getByRole('button', { name: 'Hent Power Automate / n8n' }));
+    expect(screen.getByRole('tab', { name: 'Blueprints' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: 'Blueprints' })).toBeVisible();
   });
 
   it('toggles DA/EN, updates <html lang> and persists the choice', async () => {

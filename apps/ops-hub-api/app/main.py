@@ -21,6 +21,7 @@ from . import db, rag, summary, webhooks
 from .blueprints import get_blueprint, list_blueprints
 from .config import APP_NAME, APP_VERSION, SANDBOX_SECRET_HINT, get_settings
 from .metrics import DB_UP, HTTP_LATENCY, HTTP_REQUESTS, aggregates, observe_webhook, render_latest
+from .ratelimit import is_rate_limited_path, rate_limiter
 from .schemas import IDEMPOTENCY_KEY_PATTERN, IngestBody, RagQueryRequest, SignDemoRequest
 from .telemetry import get_tracer, request_id_var, setup_logging, setup_tracing
 
@@ -131,7 +132,18 @@ async def observability_and_security(request: Request, call_next):
             span.set_attribute("url.path", request.url.path)
             span.set_attribute("http.request_id", request_id)
             content_length = request.headers.get("content-length")
-            if content_length and content_length.isdigit() and int(content_length) > settings.max_body_bytes:
+            client_ip = request.client.host if request.client else "unknown"
+            if is_rate_limited_path(request.url.path):
+                allowed, retry_after = rate_limiter.check(client_ip, settings.rate_limit_per_minute)
+            else:
+                allowed, retry_after = True, 0
+            if not allowed:
+                response = JSONResponse(
+                    status_code=429,
+                    content={"detail": f"Rate limit exceeded ({settings.rate_limit_per_minute} requests/minute). Try again shortly."},
+                    headers={"Retry-After": str(retry_after)},
+                )
+            elif content_length and content_length.isdigit() and int(content_length) > settings.max_body_bytes:
                 response = JSONResponse(status_code=413, content={"detail": f"Request body exceeds {settings.max_body_bytes} bytes"})
             else:
                 try:
@@ -193,6 +205,7 @@ def _require_db() -> None:
 # Health & metrics
 # --------------------------------------------------------------------------------------------
 @app.api_route("/health", methods=["GET", "HEAD"])
+@app.api_route("/api/health", methods=["GET", "HEAD"])
 def health():
     ok = False
     if db.get_engine() is not None:

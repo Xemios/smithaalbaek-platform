@@ -30,13 +30,14 @@ describe('Hybrid RAG copilot', () => {
     });
     expect(screen.getByText('Forankret i kilder')).toBeInTheDocument();
     expect(screen.getByText('Ingen injection opdaget')).toBeInTheDocument();
+    expect(screen.getByText('Udbyder: Ekstraktiv kilde-forankret (uden LLM)')).toBeInTheDocument();
     expect(screen.getByText(/RRF k=60/)).toBeInTheDocument();
 
     expect(screen.getByText('kb-vat-001')).toBeInTheDocument();
     expect(screen.getByText(/RRF-score: 0[,.]033/)).toBeInTheDocument();
-    expect(screen.getByText('lexical_rank: 1')).toBeInTheDocument();
-    expect(screen.getByText('vector_rank: 3')).toBeInTheDocument();
-    expect(screen.getByText('lexical_rank: —')).toBeInTheDocument();
+    expect(screen.getByText('Leksikal #1')).toBeInTheDocument();
+    expect(screen.getByText('Vektor #3')).toBeInTheDocument();
+    expect(screen.getByText('Leksikal —')).toBeInTheDocument();
 
     // first excerpt open by default, second collapsed until expanded
     expect(screen.getByText('Den danske standardmomssats er 25 %.')).toBeVisible();
@@ -76,6 +77,7 @@ describe('Hybrid RAG copilot', () => {
 
     expect(await screen.findByText('91,7 %')).toBeInTheDocument();
     expect(screen.getByText('Precision@3')).toBeInTheDocument();
+    expect(screen.getByText(/Automatisk benchmark/i)).toBeInTheDocument();
     expect(screen.getByText('0,875')).toBeInTheDocument();
     expect(screen.getAllByText('100 %')).toHaveLength(2);
     expect(screen.getByText('1 af 2 testcases bestået')).toBeInTheDocument();

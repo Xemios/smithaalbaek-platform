@@ -11,9 +11,13 @@ from app.telemetry import span_buffer
 
 
 def test_health_reports_degraded_database(nodb_client):
+    expected = {"status": "ok", "service": "ops-hub-api", "database": "degraded", "pgvector": False, "version": "1.0.0"}
     r = nodb_client.get("/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "service": "ops-hub-api", "database": "degraded", "pgvector": False, "version": "1.0.0"}
+    assert r.json() == expected
+    r_alias = nodb_client.get("/api/health")
+    assert r_alias.status_code == 200
+    assert r_alias.json() == expected
 
 
 def test_security_headers_and_request_id(nodb_client):
@@ -35,12 +39,52 @@ def test_rag_query_contract_in_degraded_mode(nodb_client):
     assert r.status_code == 200
     body = r.json()
     assert set(body) == {"query", "mode", "provider", "latency_ms", "answer", "grounded", "injection_detected", "citations", "query_plan_note"}
-    assert body["mode"] == "hybrid" and body["provider"] == "deterministic-grounded"
+    assert body["mode"] == "hybrid" and body["provider"] == "extractive-grounded"
     assert body["grounded"] is True and body["injection_detected"] is False
     assert 1 <= len(body["citations"]) <= 3
     assert body["citations"][0]["chunk_id"] == "moms-25-procent-beregning"
     assert set(body["citations"][0]) == {"chunk_id", "source", "section", "score", "lexical_rank", "vector_rank", "excerpt"}
     assert "in-memory fallback" in body["query_plan_note"]
+
+
+def test_danish_ui_presets_return_pure_danish_rank1_answers(nodb_client):
+    moms = nodb_client.post("/api/rag/query", json={"query": "Hvilken momssats gælder for danske fakturaer?", "top_k": 4}).json()
+    assert moms["provider"] == "extractive-grounded"
+    assert moms["citations"][0]["chunk_id"] == "moms-25-procent-beregning"
+    assert "25 %" in moms["answer"]
+    assert "[moms-25-procent-beregning]" in moms["answer"]
+    assert "OIOUBL 2.02 is the Danish" not in moms["answer"]
+
+    oioubl = nodb_client.post("/api/rag/query", json={"query": "Hvordan håndterer OIOUBL 2.02 rabataftaler og 25% moms?", "top_k": 4}).json()
+    assert oioubl["citations"][0]["chunk_id"] == "oioubl-202-dansk-faktura"
+    assert "[oioubl-202-invoice-audit]" not in oioubl["answer"]
+    assert "Ifølge de fundne runbooks:" in oioubl["answer"]
+
+    oioubl_req = nodb_client.post("/api/rag/query", json={"query": "Hvad kræver OIOUBL af en elektronisk faktura?", "top_k": 4}).json()
+    assert oioubl_req["citations"][0]["chunk_id"] == "oioubl-202-dansk-faktura"
+    assert "[oioubl-202-invoice-audit]" not in oioubl_req["answer"]
+
+    sku = nodb_client.post("/api/rag/query", json={"query": "Hvordan genkender ordre-parseren SKU-koder?", "top_k": 4}).json()
+    assert sku["citations"][0]["chunk_id"] == "b2b-ordremail-parsing"
+    assert "SKU" in sku["answer"]
+
+
+def test_rate_limit_returns_429_with_retry_after(nodb_client, settings_env):
+    settings_env(RATE_LIMIT_PER_MINUTE="3")
+    for _ in range(3):
+        r = nodb_client.post("/api/rag/query", json={"query": "Hvilken momssats gælder for danske fakturaer?"})
+        assert r.status_code == 200
+    limited = nodb_client.post("/api/rag/query", json={"query": "Hvilken momssats gælder for danske fakturaer?"})
+    assert limited.status_code == 429
+    assert int(limited.headers["Retry-After"]) >= 1
+    assert limited.headers["X-Request-ID"]
+    # Other rate-limited paths share the per-IP budget
+    assert nodb_client.post("/api/webhooks/sign-demo", json={"event_type": "x.y", "idempotency_key": "rl-1", "payload": {}}).status_code == 429
+    assert nodb_client.post("/api/webhooks/ingest", content=b"{}").status_code == 429
+    assert nodb_client.post("/api/webhooks/deliveries/00000000-0000-0000-0000-000000000001/replay").status_code == 429
+    # Non-rate-limited health endpoints stay available
+    assert nodb_client.get("/health").status_code == 200
+    assert nodb_client.get("/api/health").status_code == 200
 
 
 def test_rag_query_validation_bounds(nodb_client):
@@ -64,9 +108,9 @@ def test_out_of_domain_query_refuses_to_guess(nodb_client):
 
 def test_evals_endpoint_meets_thresholds(nodb_client):
     body = nodb_client.get("/api/rag/evals").json()
-    assert body["precision_at_3"] >= 0.85 and body["mrr"] >= 0.85
+    assert body["precision_at_3"] >= 0.95 and body["mrr"] >= 0.90
     assert body["citation_grounding_rate"] == 1.0 and body["injection_block_rate"] == 1.0
-    assert body["total_cases"] == len(body["cases"]) >= 15
+    assert body["total_cases"] == len(body["cases"]) >= 25
     assert set(body["cases"][0]) == {"id", "query", "category", "expected_chunk_id", "top_hit_id", "mrr", "passed"}
 
 

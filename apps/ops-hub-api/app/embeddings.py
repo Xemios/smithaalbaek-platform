@@ -34,12 +34,12 @@ TOKEN_RE = re.compile(r"[0-9a-zæøåäöüé]+", re.IGNORECASE)
 # (concept name, stems). Order defines the dimension index — never reorder without reseeding
 # (the seed step upserts embeddings on every boot, so a reorder is self-healing anyway).
 CONCEPTS: list[tuple[str, tuple[str, ...]]] = [
-    ("oioubl_xml", ("oioubl", "ubl", "xml", "nemhandel", "cbc", "cac", "invoiceline", "namespace", "xsd")),
+    ("oioubl_xml", ("oioubl", "ubl", "xml", "nemhandel", "cbc", "cac", "invoiceline", "namespace", "xsd", "elektronisk")),
     ("peppol", ("peppol", "bis", "en16931", "schematron", "endpointid", "0184", "0088", "customizationid", "profileid", "pint")),
     ("invoice", ("faktura", "invoice", "kreditnota", "creditnote", "fakturer", "regning", "bilag")),
-    ("vat", ("moms", "vat", "taxtotal", "taxcategory", "taxsubtotal", "i25", "reverse", "omvendt", "afgiftspligt", "skat")),
-    ("allowance", ("rabat", "allowance", "discount", "allowancecharge", "chargeindicator", "gebyr", "fragtgebyr", "bonus", "nedslag")),
-    ("accounts", ("konto", "account", "1310", "1320", "1390", "1399", "kontoplan", "bogfør", "posting", "ledger", "finans", "kontering", "modkonto", "contraaccount")),
+    ("vat", ("moms", "momssats", "momsbeløb", "momsprocent", "momsgrundlag", "momsbrøk", "købsmoms", "salgsmoms", "vat", "taxtotal", "taxcategory", "taxsubtotal", "i25", "reverse", "omvendt", "afgiftspligt", "skat", "afgift")),
+    ("allowance", ("rabat", "rabataftale", "allowance", "discount", "allowancecharge", "chargeindicator", "gebyr", "fragtgebyr", "bonus", "nedslag")),
+    ("accounts", ("konto", "konti", "account", "1310", "1320", "1390", "1399", "kontoplan", "bogfør", "posting", "ledger", "finans", "kontering", "modkonto", "contraaccount")),
     ("totals", ("afrund", "rounding", "decimal", "øre", "total", "sum", "legalmonetarytotal", "payableamount", "balanc", "afstem", "reconcil", "difference", "differen")),
     ("economic", ("conomic", "economic", "kassekladde", "voucher", "journal", "agreementgranttoken", "appsecrettoken")),
     ("supplier", ("leverandør", "supplier", "kreditor", "creditor", "vendor", "grossist", "wholesal")),
@@ -49,14 +49,14 @@ CONCEPTS: list[tuple[str, tuple[str, ...]]] = [
     ("pack_unit", ("pakning", "pack", "kolli", "kasse", "karton", "ks", "colli", "multiplier", "enhed", "unit", "uom", "c62", "palle", "pallet", "carton", "multipl")),
     ("mismatch", ("mismatch", "uoverensstem", "afvig", "discrepanc", "inconsisten", "forkert", "wrong", "invalid", "ugyldig")),
     ("iso_week", ("uge", "week", "isocalendar", "fromisocalendar", "kalender", "calendar", "dato", "date", "leveringsdato", "leveringsuge", "deliverydate", "nytår", "årsskifte", "53", "52")),
-    ("email_parsing", ("email", "mail", "parse", "parsing", "pars", "fortolk", "udtræk", "extract", "regex", "fritekst", "freetext", "tekst")),
+    ("email_parsing", ("email", "mail", "parse", "parsing", "pars", "parser", "fortolk", "udtræk", "extract", "regex", "fritekst", "freetext", "tekst")),
     ("n8n", ("n8n", "resumeurl", "wait", "node", "execution", "errortrigger")),
     ("human_review", ("human", "loop", "godkend", "approval", "approv", "review", "manuel", "manual", "gennemsyn", "kontrol", "hold", "eskal", "escalat")),
     ("power_automate", ("power", "automate", "logic", "flow", "microsoft", "teams", "azure", "apim", "sharepoint")),
     ("make", ("make", "integromat", "scenario", "blueprint", "datastore", "incomplete")),
     ("hmac", ("hmac", "sha256", "signatur", "signature", "signed", "sign", "hash", "compare", "timing", "digest")),
-    ("webhook", ("webhook", "callback", "event", "payload", "ingest", "endpoint", "deliveries")),
-    ("idempotency", ("idempoten", "duplicate", "dublet", "dedup", "unique", "twice", "dobbelt", "gentag", "again")),
+    ("webhook", ("webhook", "callback", "event", "payload", "ingest", "endpoint", "deliveries", "delivery")),
+    ("idempotency", ("idempoten", "duplicate", "dublet", "dedup", "deduplic", "unique", "twice", "dobbelt", "gentag", "again")),
     ("dlq_replay", ("dlq", "dead", "letter", "replay", "genafspil", "retry", "fejlkø", "quarantin", "redeliver", "backoff")),
     ("postgres", ("postgres", "postgresql", "sql", "database", "databas", "psql", "pg16", "explain", "index", "indeks")),
     ("migrations", ("alembic", "migration", "migrer", "schema", "skema", "revision", "upgrade", "downgrade", "ddl", "expand", "contract")),
@@ -71,7 +71,7 @@ CONCEPTS: list[tuple[str, tuple[str, ...]]] = [
     ("rush", ("haster", "hurtigst", "rush", "akut", "urgent", "express", "asap", "straks")),
     ("quantity", ("antal", "quantity", "qty", "mængde", "stk", "styk", "pieces")),
     ("customer", ("kunde", "customer", "debitor", "debtor", "køber", "buyer")),
-    ("sku_item", ("sku", "varenummer", "varenr", "vare", "item", "product", "produkt", "katalog", "catalog", "artikel")),
+    ("sku_item", ("sku", "skukode", "varenummer", "varenum", "varenr", "vare", "item", "product", "produkt", "katalog", "catalog", "artikel")),
     ("observability", ("prometheus", "metric", "opentelemetry", "trace", "tracing", "monitor", "grafana", "alert")),
     ("danish_ids", ("dkk", "kroner", "dansk", "danish", "danmark", "denmark", "cvr", "gln", "ean")),
 ]
@@ -87,6 +87,8 @@ def tokenize(text: str) -> list[str]:
 def _stem_matches(token: str, stem: str) -> bool:
     if len(stem) < 4:
         return token == stem
+    if stem == "moms":
+        return stem in token
     if len(stem) == 4:
         return token.startswith(stem)
     return stem in token

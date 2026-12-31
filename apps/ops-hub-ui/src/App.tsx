@@ -22,6 +22,12 @@ const LANGS: ReadonlyArray<{ code: Lang; label: TKey; short: string }> = [
   { code: 'en', label: 'app.langEn', short: 'EN' },
 ];
 
+const GUIDED_ACTIONS: ReadonlyArray<{ tab: TabId; label: TKey }> = [
+  { tab: 'rag', label: 'guide.rag' },
+  { tab: 'webhooks', label: 'guide.webhooks' },
+  { tab: 'blueprints', label: 'guide.blueprints' },
+];
+
 const linkClass =
   'inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-medium text-brand underline-offset-4 hover:bg-brand-soft hover:underline';
 
@@ -72,12 +78,22 @@ export default function App() {
             <span className="text-xs text-muted">{t('app.title')}</span>
           </a>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <nav aria-label={t('app.quickLinks')} className="flex flex-wrap items-center gap-1">
+            <nav aria-label={t('app.quickLinks')} className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
               <a href="https://faktura.smithaalbaek.dk" className={linkClass}>
                 {t('app.linkFaktura')}
               </a>
               <a href="https://ordre.smithaalbaek.dk" className={linkClass}>
                 {t('app.linkOrdre')}
+              </a>
+              <a href="/api/docs" className={linkClass}>
+                {t('app.linkOpenApi')}
+              </a>
+              <a
+                href="https://github.com/Xemios/smithaalbaek-platform"
+                rel="noopener noreferrer"
+                className={linkClass}
+              >
+                {t('app.linkGitHub')}
               </a>
             </nav>
             <div role="group" aria-label={t('app.langLabel')} className="flex overflow-hidden rounded-md border border-line">
@@ -132,6 +148,35 @@ export default function App() {
       </header>
 
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+        <section
+          aria-labelledby="guided-bar-title"
+          className="mb-6 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-brand-soft/60 p-3"
+        >
+          <p id="guided-bar-title" className="mr-1 text-xs font-bold uppercase tracking-wide text-brand">
+            {t('guide.title')}
+          </p>
+          <div className="flex min-w-0 flex-wrap gap-2">
+            {GUIDED_ACTIONS.map(({ tab, label }) => {
+              const isCurrent = active === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => activate(tab)}
+                  aria-pressed={isCurrent}
+                  className={
+                    isCurrent
+                      ? 'btn min-w-0 max-w-full whitespace-normal text-left'
+                      : 'btn-secondary min-w-0 max-w-full whitespace-normal text-left'
+                  }
+                >
+                  {t(label)}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         {TABS.map((id) => {
           const Panel = PANELS[id];
           return (
