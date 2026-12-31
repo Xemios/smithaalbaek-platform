@@ -1,0 +1,32 @@
+{{- $services := list
+  (dict "name" "faktura-auditor" "cfg" .Values.fakturaAuditor)
+  (dict "name" "ordre-parser" "cfg" .Values.ordreParser)
+  (dict "name" "ops-hub-api" "cfg" .Values.opsHubApi)
+  (dict "name" "ops-hub-ui" "cfg" .Values.opsHubUi)
+-}}
+{{- range $svc := $services }}
+{{- if and $svc.cfg.enabled $svc.cfg.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "smithaalbaek.fullname" $ }}-{{ $svc.name }}
+  namespace: {{ include "smithaalbaek.namespace" $ }}
+  labels:
+    {{- include "smithaalbaek.componentLabels" (dict "root" $ "component" $svc.name) | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "smithaalbaek.fullname" $ }}-{{ $svc.name }}
+  minReplicas: {{ $svc.cfg.autoscaling.minReplicas }}
+  maxReplicas: {{ $svc.cfg.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $svc.cfg.autoscaling.targetCPUUtilizationPercentage }}
+{{- end }}
+{{- end }}

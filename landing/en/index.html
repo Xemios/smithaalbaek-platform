@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Calvin Smith Aalbaek — Workflow Automation, E-Invoicing &amp; API/ERP Integrations</title>
-  <meta name="description" content="Project-first portfolio of Calvin Smith Aalbaek (Aarhus, Denmark): live OIOUBL/Peppol XML invoice auditor, B2B order-email to ERP draft parser, executed n8n routing workflow, and hardened Linux/Docker ops.">
+  <title>Calvin Smith Aalbaek — AI/RAG, Workflow Automation &amp; ERP/Cloud Engineering</title>
+  <meta name="description" content="Project-first portfolio of Calvin Smith Aalbaek (Aarhus, Denmark): live Operations, Hybrid RAG &amp; Webhook Hub (PostgreSQL 16 + pgvector + TypeScript/React), OIOUBL/Peppol XML invoice auditor, B2B order-email parser, and Azure Terraform / K8s Helm IaC.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="canonical" href="https://smithaalbaek.dk/en/">
@@ -12,8 +12,8 @@
   <link rel="alternate" hreflang="da" href="https://smithaalbaek.dk/">
   <link rel="alternate" hreflang="x-default" href="https://smithaalbaek.dk/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Calvin Smith Aalbaek — Workflow Automation, E-Invoicing &amp; API/ERP Integrations">
-  <meta property="og:description" content="Live OIOUBL/Peppol XML invoice auditor, B2B order-email parser, executed n8n workflow, and hardened Linux/Docker ops in Aarhus, Denmark.">
+  <meta property="og:title" content="Calvin Smith Aalbaek — AI/RAG, Workflow Automation &amp; ERP/Cloud Engineering">
+  <meta property="og:description" content="Three live production apps: Hybrid RAG &amp; Idempotent Webhook Hub (PostgreSQL 16 + pgvector + React 19/TS), OIOUBL/Peppol XML invoice auditor, and B2B order parser — backed by Azure Terraform, Helm/K8s, and 6-job DevSecOps CI.">
   <meta property="og:url" content="https://smithaalbaek.dk/en/">
   <meta property="og:image" content="https://smithaalbaek.dk/n8n-workflow-screenshot.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -26,8 +26,8 @@
     <div class="container topbar__inner">
       <a class="brand" href="/en/">Calvin Smith Aalbaek</a>
       <nav class="nav" aria-label="Main navigation">
-        <a href="#demos">Live Demos</a>
-        <a href="#workflow">n8n Workflow</a>
+        <a href="#demos">Live Apps</a>
+        <a href="#workflow">Workflows</a>
         <a href="#capabilities">Capabilities</a>
         <a href="#stack">Stack</a>
         <a href="/Calvin-Smith-Aalbaek-Profile-and-Projects-EN.pdf">1-Page PDF (EN)</a>
@@ -41,20 +41,21 @@
     <section class="hero">
       <div class="container hero__inner">
         <p class="eyebrow">Aarhus, Denmark (CET) · Full-Time Remote (EU) · Hybrid (Aarhus)</p>
-        <h1>Deterministic workflow automation, e-invoicing &amp; API/ERP integrations.</h1>
+        <h1>Production AI/RAG, idempotent webhooks, e-invoicing &amp; ERP automation.</h1>
         <p class="hero__lead">
-          I build, test, and operate reliable Python, FastAPI, and n8n pipelines that eliminate manual back-office work across email, OIOUBL/Peppol XML e-invoicing, webshops, and ERP systems. Judge my engineering on live deployed systems and open-source code rather than corporate titles.
+          I build, test, and operate deterministic Python/FastAPI, strict TypeScript/React, PostgreSQL (<code>pgvector</code>), and Power Automate / Make / n8n systems that eliminate fragile back-office work. Judge my engineering on three live deployed apps and open-source infrastructure code.
         </p>
         <div class="hero__actions">
-          <a class="btn btn--primary" href="https://faktura.smithaalbaek.dk">Open Invoice Auditor →</a>
-          <a class="btn btn--primary-soft" href="https://ordre.smithaalbaek.dk">Open Order Parser →</a>
+          <a class="btn btn--primary" href="https://hub.smithaalbaek.dk">Open Operations &amp; RAG Hub →</a>
+          <a class="btn btn--primary-soft" href="https://faktura.smithaalbaek.dk">Invoice Auditor →</a>
+          <a class="btn btn--primary-soft" href="https://ordre.smithaalbaek.dk">Order Parser →</a>
           <a class="btn btn--secondary" href="/Calvin-Smith-Aalbaek-Profile-and-Projects-EN.pdf">Download 1-Page PDF (EN)</a>
         </div>
         <ul class="trust-strip" aria-label="Engineering highlights">
-          <li>100% synthetic test data · zero input storage</li>
-          <li>Automated <code>pytest</code> CI &amp; <code>/health</code> checks</li>
-          <li>Hardened Ubuntu 24.04 + Docker + Caddy HTTPS</li>
-          <li>Open-source repo on <a href="https://github.com/Xemios/smithaalbaek-platform">GitHub</a></li>
+          <li>100% synthetic data · hardened non-root containers</li>
+          <li>6-job DevSecOps CI (<code>pytest</code>, <code>Vitest</code>, Playwright E2E)</li>
+          <li>PostgreSQL 16 + <code>pgvector</code> · Prometheus &amp; OTel</li>
+          <li>Azure Terraform &amp; Helm/K8s on <a href="https://github.com/Xemios/smithaalbaek-platform">GitHub</a></li>
         </ul>
       </div>
     </section>
@@ -63,11 +64,32 @@
       <div class="container">
         <div class="section__head">
           <p class="eyebrow">Live &amp; Interactive</p>
-          <h2>Two deployed back-office automation apps</h2>
-          <p class="muted">Both services run live on dedicated subdomains with 1-click sample payloads (Danish UI with synthetic data), ERP/n8n JSON export, and interactive OpenAPI docs.</p>
+          <h2>Three deployed production applications</h2>
+          <p class="muted">All three services run live on dedicated subdomains inside read-only, capability-dropped Docker containers behind Caddy HTTP/3 + HSTS + strict CSP.</p>
         </div>
 
         <div class="demo-grid">
+          <article class="demo-card">
+            <div class="demo-card__top">
+              <span class="tag">PostgreSQL · pgvector · React/TS</span>
+              <span class="status-dot">Live</span>
+            </div>
+            <h3>Operations, Hybrid RAG &amp; Webhook Hub</h3>
+            <p class="demo-card__url">hub.smithaalbaek.dk</p>
+            <p>
+              Bilingual (DA/EN) strict TypeScript + React 19 SPA and FastAPI service backed by PostgreSQL 16, <code>pgvector</code>, SQLAlchemy 2.0, and Alembic migrations.
+            </p>
+            <ul class="check-list">
+              <li>Hybrid RAG (<code>tsvector</code> GIN + <code>pgvector</code> HNSW RRF), prompt-injection guard, and 22-case eval harness (100% P@3, 0.974 MRR)</li>
+              <li>HMAC-SHA256 constant-time webhook auth, PostgreSQL <code>UNIQUE</code> idempotency, and Dead-Letter Queue (DLQ) 1-click replay</li>
+              <li>Live service telemetry (Prometheus / OpenTelemetry) plus Power Automate, Make.com, and n8n JSON blueprints</li>
+            </ul>
+            <div class="demo-card__actions">
+              <a class="btn btn--primary" href="https://hub.smithaalbaek.dk">Open Ops &amp; RAG Hub →</a>
+              <a class="btn btn--ghost" href="https://github.com/Xemios/smithaalbaek-platform">Source</a>
+            </div>
+          </article>
+
           <article class="demo-card">
             <div class="demo-card__top">
               <span class="tag">OIOUBL 2.02 · Peppol BIS 3.0</span>
@@ -101,7 +123,7 @@
             </p>
             <ul class="check-list">
               <li>Parses SKUs, aliases, pack multipliers (<em>"2 cases of 10"</em>), PO references, and week dates</li>
-              <li>Explicitly flags unknown items, missing POs, rush orders, duplicates, and special discounts</li>
+              <li>Explicitly flags unknown items, unit mismatches, missing POs, rush orders, and discounts</li>
               <li>Switches cleanly between e-conomic, Business Central / Uniconta, and n8n JSON schemas</li>
             </ul>
             <div class="demo-card__actions">
@@ -115,16 +137,17 @@
           <div class="workflow-card__head">
             <div>
               <div class="demo-card__top">
-                <span class="tag">n8n · Human-in-the-loop routing</span>
+                <span class="tag">n8n · Power Automate · Make.com</span>
                 <span class="status-dot">Executed Live</span>
               </div>
-              <h3>2-Track n8n Webhook Router Against Both Live APIs</h3>
+              <h3>Human-in-the-Loop Orchestration Across n8n, Power Automate &amp; Make</h3>
               <p class="muted">
-                Importable n8n workflow executing live against <code>ordre.smithaalbaek.dk/api/parse</code> and <code>faktura.smithaalbaek.dk/api/audit</code>: clean drafts route forward automatically while flagged orders and overbilled supplier invoices halt for human review.
+                Schema-validated workflow blueprints for <strong>n8n</strong>, <strong>Microsoft Power Automate (Azure Logic Apps JSON)</strong>, and <strong>Make.com</strong> calling <code>ordre.smithaalbaek.dk</code>, <code>faktura.smithaalbaek.dk</code>, and HMAC-authenticated webhook ingestion on <code>hub.smithaalbaek.dk</code>: clean drafts route forward while anomalies halt for human approval.
               </p>
             </div>
             <div class="demo-card__actions">
-              <a class="btn btn--secondary" href="https://github.com/Xemios/smithaalbaek-platform/blob/main/workflows/b2b-order-and-invoice-router.json">View Workflow JSON →</a>
+              <a class="btn btn--secondary" href="https://hub.smithaalbaek.dk">Explore Blueprints in Hub →</a>
+              <a class="btn btn--ghost" href="https://github.com/Xemios/smithaalbaek-platform/tree/main/workflows">GitHub JSON</a>
               <a class="btn btn--ghost" href="/n8n-workflow-screenshot.png">Full Resolution</a>
             </div>
           </div>
@@ -142,28 +165,28 @@
       <div class="container">
         <div class="section__head">
           <p class="eyebrow">Core Capabilities</p>
-          <h2>What I build and operate</h2>
+          <h2>What I build, test, and operate</h2>
         </div>
 
         <div class="offer-grid">
           <article class="offer-card">
-            <h3>1. Workflow &amp; AI Automation</h3>
+            <h3>1. Grounded AI / RAG &amp; Automation</h3>
             <p>
-              End-to-end Python + n8n automation pipelines with deterministic validation, clear exception queues, and human-in-the-loop approval gates — never silent auto-booking to the ledger.
+              Hybrid <code>pgvector</code> + lexical RRF retrieval with deterministic citation grounding, prompt-injection defense, and automated Precision@3 / MRR evaluation gates — paired with Power Automate, Make, and n8n human-in-the-loop workflows.
             </p>
           </article>
 
           <article class="offer-card">
-            <h3>2. E-Invoicing, Billing &amp; ERP Glue</h3>
+            <h3>2. Idempotent Webhooks &amp; ERP Glue</h3>
             <p>
-              REST/JSON/XML integrations, OIOUBL 2.02 / Peppol BIS 3.0 invoice checks, catalog/order pipelines, and webhook orchestration across e-conomic, Uniconta, Business Central, Shopify, and WooCommerce.
+              HMAC-SHA256 webhook verification, PostgreSQL <code>UNIQUE</code> deduplication, Dead-Letter Queue replay, and OIOUBL 2.02 / Peppol BIS 3.0 XML reconciliation across e-conomic, Business Central, Uniconta, and Shopify.
             </p>
           </article>
 
           <article class="offer-card">
-            <h3>3. Linux, Docker &amp; Quality Hygiene</h3>
+            <h3>3. Cloud IaC, SRE &amp; Quality Gates</h3>
             <p>
-              Self-hosted hardened Ubuntu 24.04 VPS, non-root read-only Docker Compose, Caddy HTTPS (HTTP/3 + HSTS + strict CSP), encrypted off-site Restic backups, GitHub Actions CI, and WCAG 2.1 AA hygiene.
+              Modular Azure Terraform, hardened Kubernetes/Helm manifests, Prometheus/OpenTelemetry/Grafana observability, Ubuntu/Docker hardening, encrypted Restic backups, and 6-job DevSecOps CI with Playwright browser E2E.
             </p>
           </article>
         </div>
@@ -174,47 +197,50 @@
       <div class="container">
         <div class="section__head">
           <p class="eyebrow">Toolbox</p>
-          <h2>Technical stack &amp; business ecosystem</h2>
+          <h2>Technical stack, cloud infrastructure &amp; ERP ecosystem</h2>
         </div>
 
         <div class="stack-grid">
           <div class="stack-group">
-            <h3>Engineering &amp; Operations</h3>
+            <h3>Application, Data &amp; AI</h3>
             <div class="chip-list">
               <span class="chip">Python 3.12 / FastAPI</span>
-              <span class="chip">SQL (SQLite)</span>
-              <span class="chip">REST / JSON / XML</span>
+              <span class="chip">TypeScript (strict)</span>
+              <span class="chip">React 19 / Vite / Tailwind</span>
+              <span class="chip">PostgreSQL 16 + pgvector</span>
+              <span class="chip">SQLAlchemy 2.0 / Alembic</span>
+              <span class="chip">SQLite (read-only SQL)</span>
+              <span class="chip">Hybrid RAG (RRF &amp; Evals)</span>
+              <span class="chip">HMAC Webhooks &amp; DLQ</span>
+            </div>
+          </div>
+
+          <div class="stack-group">
+            <h3>Cloud IaC, SRE &amp; QA</h3>
+            <div class="chip-list">
+              <span class="chip">Terraform (Microsoft Azure)</span>
+              <span class="chip">Kubernetes &amp; Helm</span>
               <span class="chip">Docker &amp; Compose</span>
-              <span class="chip">Linux (Ubuntu 24.04)</span>
-              <span class="chip">Caddy HTTPS / CSP</span>
-              <span class="chip">pytest &amp; Playwright E2E</span>
-              <span class="chip">GitHub Actions CI</span>
-              <span class="chip">Restic Off-Site Backups</span>
-              <span class="chip">WCAG 2.1 AA</span>
+              <span class="chip">Ubuntu 24.04 / Caddy HTTPS</span>
+              <span class="chip">Prometheus &amp; Grafana</span>
+              <span class="chip">OpenTelemetry</span>
+              <span class="chip">pytest / Vitest / Playwright</span>
+              <span class="chip">GitHub Actions DevSecOps</span>
+              <span class="chip">Restic Backups · WCAG AA</span>
             </div>
           </div>
 
           <div class="stack-group">
-            <h3>Automation &amp; E-Invoicing</h3>
+            <h3>Automation &amp; ERP Ecosystem</h3>
             <div class="chip-list">
-              <span class="chip">n8n Workflows</span>
-              <span class="chip">Webhooks &amp; OpenAPI</span>
-              <span class="chip">OIOUBL 2.02</span>
-              <span class="chip">Peppol BIS 3.0</span>
-              <span class="chip">defusedxml / Decimal</span>
-              <span class="chip">HTML / CSS / JS</span>
-            </div>
-          </div>
-
-          <div class="stack-group">
-            <h3>ERP &amp; Commerce Ecosystem</h3>
-            <div class="chip-list">
+              <span class="chip">Power Automate</span>
+              <span class="chip">n8n &amp; Make.com</span>
+              <span class="chip">OIOUBL 2.02 / Peppol 3.0</span>
               <span class="chip">e-conomic</span>
               <span class="chip">Business Central</span>
-              <span class="chip">Uniconta</span>
+              <span class="chip">Uniconta / Tracezilla</span>
               <span class="chip">Minuba / Ordrestyring</span>
-              <span class="chip">Shopify / Shipmondo</span>
-              <span class="chip">WooCommerce / Magento 2</span>
+              <span class="chip">Shopify / WooCommerce</span>
             </div>
           </div>
         </div>
@@ -244,6 +270,7 @@
     <div class="container footer__inner">
       <p>© 2026–2027 Calvin Smith Aalbaek · Zero cookies or third-party tracking.</p>
       <p>
+        <a href="https://hub.smithaalbaek.dk">hub.smithaalbaek.dk</a> ·
         <a href="https://faktura.smithaalbaek.dk">faktura.smithaalbaek.dk</a> ·
         <a href="https://ordre.smithaalbaek.dk">ordre.smithaalbaek.dk</a> ·
         <a href="https://github.com/Xemios">github.com/Xemios</a>

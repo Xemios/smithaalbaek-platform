@@ -1,0 +1,62 @@
+{{- if .Values.opsHubUi.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "smithaalbaek.fullname" . }}-ops-hub-ui
+  namespace: {{ include "smithaalbaek.namespace" . }}
+  labels:
+    {{- include "smithaalbaek.componentLabels" (dict "root" . "component" "ops-hub-ui") | nindent 4 }}
+spec:
+  replicas: {{ .Values.opsHubUi.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "smithaalbaek.componentSelectorLabels" (dict "root" . "component" "ops-hub-ui") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "smithaalbaek.componentLabels" (dict "root" . "component" "ops-hub-ui") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.opsHubUi.podSecurityContext | nindent 8 }}
+      containers:
+        - name: ops-hub-ui
+          image: "{{ .Values.opsHubUi.image.repository }}:{{ .Values.opsHubUi.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.opsHubUi.service.port }}
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /ui-health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /ui-health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.opsHubUi.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: nginx-cache
+              mountPath: /var/cache/nginx
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 32Mi
+        - name: nginx-cache
+          emptyDir:
+            sizeLimit: 64Mi
+{{- end }}

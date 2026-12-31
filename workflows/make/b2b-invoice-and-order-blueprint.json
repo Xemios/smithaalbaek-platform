@@ -1,0 +1,417 @@
+{
+  "name": "Smith Aalbaek B2B Invoice Audit & Order QA Router",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "hook": 1001,
+        "maxResults": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        },
+        "restore": {
+          "parameters": {
+            "hook": {
+              "label": "B2B Document Intake Webhook (Invoice XML / Order Email)"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 3,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "filter": {
+                "name": "Route: OIOUBL Invoice XML",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.document_type}}",
+                      "b": "invoice_xml",
+                      "o": "text:equal"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "url": "https://faktura.smithaalbaek.dk/api/audit",
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "bodyType": "raw",
+                "parseResponse": false,
+                "contentType": "application/json",
+                "data": "{\"xml_content\": \"{{1.xml_content}}\"}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 600,
+                  "y": -200
+                }
+              }
+            },
+            {
+              "id": 4,
+              "module": "json:ParseJSON",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "json": "{{3.data}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": -200
+                }
+              }
+            },
+            {
+              "id": 5,
+              "module": "builtin:BasicRouter",
+              "version": 1,
+              "mapper": null,
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": -200
+                }
+              },
+              "routes": [
+                {
+                  "flow": [
+                    {
+                      "id": 6,
+                      "module": "http:ActionSendData",
+                      "version": 3,
+                      "parameters": {
+                        "handleErrors": true
+                      },
+                      "filter": {
+                        "name": "Invoice Overcharge / VAT Discrepancy -> Hold & Dispute",
+                        "conditions": [
+                          [
+                            {
+                              "a": "{{4.summary.status}}",
+                              "b": "discrepancy_found",
+                              "o": "text:equal"
+                            }
+                          ]
+                        ]
+                      },
+                      "mapper": {
+                        "url": "https://hub.smithaalbaek.dk/api/webhooks/ingest",
+                        "method": "post",
+                        "headers": [
+                          {
+                            "name": "Content-Type",
+                            "value": "application/json"
+                          },
+                          {
+                            "name": "X-Idempotency-Key",
+                            "value": "{{1.idempotency_key}}-invoice-hold"
+                          },
+                          {
+                            "name": "X-Hub-Signature-256",
+                            "value": "sha256={{sha256(\"{\\\"event_type\\\":\\\"economic.invoice.discrepancy\\\",\\\"source_system\\\":\\\"make\\\",\\\"payload\\\":{\\\"routing_decision\\\":\\\"HOLD_PAYMENT_AND_DISPUTE\\\",\\\"overcharge_excl_vat_dkk\\\":\\\"\" + 4.summary.total_overcharge_excl_vat_dkk + \"\\\"}}\"; \"hex\"; var.organization.OPS_HUB_HMAC_SECRET)}}"
+                          }
+                        ],
+                        "bodyType": "raw",
+                        "parseResponse": true,
+                        "contentType": "application/json",
+                        "data": "{\"event_type\":\"economic.invoice.discrepancy\",\"source_system\":\"make\",\"payload\":{\"routing_decision\":\"HOLD_PAYMENT_AND_DISPUTE\",\"overcharge_excl_vat_dkk\":\"{{4.summary.total_overcharge_excl_vat_dkk}}\"}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 1500,
+                          "y": -320
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "flow": [
+                    {
+                      "id": 7,
+                      "module": "http:ActionSendData",
+                      "version": 3,
+                      "parameters": {
+                        "handleErrors": true
+                      },
+                      "filter": {
+                        "name": "Clean Invoice -> Auto e-conomic Draft",
+                        "conditions": [
+                          [
+                            {
+                              "a": "{{4.summary.status}}",
+                              "b": "discrepancy_found",
+                              "o": "text:notequal"
+                            }
+                          ]
+                        ]
+                      },
+                      "mapper": {
+                        "url": "https://hub.smithaalbaek.dk/api/webhooks/ingest",
+                        "method": "post",
+                        "headers": [
+                          {
+                            "name": "Content-Type",
+                            "value": "application/json"
+                          },
+                          {
+                            "name": "X-Idempotency-Key",
+                            "value": "{{1.idempotency_key}}-invoice-clean"
+                          },
+                          {
+                            "name": "X-Hub-Signature-256",
+                            "value": "sha256={{sha256(\"{\\\"event_type\\\":\\\"economic.invoice.audited\\\",\\\"source_system\\\":\\\"make\\\",\\\"payload\\\":{\\\"routing_decision\\\":\\\"AUTO_POST_ECONOMIC_DRAFT\\\"}}\"; \"hex\"; var.organization.OPS_HUB_HMAC_SECRET)}}"
+                          }
+                        ],
+                        "bodyType": "raw",
+                        "parseResponse": true,
+                        "contentType": "application/json",
+                        "data": "{\"event_type\":\"economic.invoice.audited\",\"source_system\":\"make\",\"payload\":{\"routing_decision\":\"AUTO_POST_ECONOMIC_DRAFT\"}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 1500,
+                          "y": -80
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 8,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "filter": {
+                "name": "Route: B2B Order Email",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{1.document_type}}",
+                      "b": "order_email",
+                      "o": "text:equal"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "url": "https://ordre.smithaalbaek.dk/api/parse",
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "bodyType": "raw",
+                "parseResponse": false,
+                "contentType": "application/json",
+                "data": "{\"sender_email\":\"{{1.sender_email}}\",\"subject\":\"{{1.subject}}\",\"email_body\":\"{{1.email_body}}\",\"reference_date\":\"{{1.reference_date}}\",\"target_erp\":\"business_central\"}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 600,
+                  "y": 220
+                }
+              }
+            },
+            {
+              "id": 9,
+              "module": "json:ParseJSON",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "json": "{{8.data}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": 220
+                }
+              }
+            },
+            {
+              "id": 10,
+              "module": "builtin:BasicRouter",
+              "version": 1,
+              "mapper": null,
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": 220
+                }
+              },
+              "routes": [
+                {
+                  "flow": [
+                    {
+                      "id": 11,
+                      "module": "http:ActionSendData",
+                      "version": 3,
+                      "parameters": {
+                        "handleErrors": true
+                      },
+                      "filter": {
+                        "name": "Order QA Flags Raised -> Hold for Human QA",
+                        "conditions": [
+                          [
+                            {
+                              "a": "{{9.summary.status}}",
+                              "b": "qa_review_required",
+                              "o": "text:equal"
+                            }
+                          ]
+                        ]
+                      },
+                      "mapper": {
+                        "url": "https://hub.smithaalbaek.dk/api/webhooks/ingest",
+                        "method": "post",
+                        "headers": [
+                          {
+                            "name": "Content-Type",
+                            "value": "application/json"
+                          },
+                          {
+                            "name": "X-Idempotency-Key",
+                            "value": "{{1.idempotency_key}}-order-hold"
+                          },
+                          {
+                            "name": "X-Hub-Signature-256",
+                            "value": "sha256={{sha256(\"{\\\"event_type\\\":\\\"b2b.order.qa_hold\\\",\\\"source_system\\\":\\\"make\\\",\\\"payload\\\":{\\\"routing_decision\\\":\\\"HOLD_FOR_HUMAN_QA\\\",\\\"critical_flags\\\":\" + 9.summary.critical_flags + \"}}\"; \"hex\"; var.organization.OPS_HUB_HMAC_SECRET)}}"
+                          }
+                        ],
+                        "bodyType": "raw",
+                        "parseResponse": true,
+                        "contentType": "application/json",
+                        "data": "{\"event_type\":\"b2b.order.qa_hold\",\"source_system\":\"make\",\"payload\":{\"routing_decision\":\"HOLD_FOR_HUMAN_QA\",\"critical_flags\":{{9.summary.critical_flags}}}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 1500,
+                          "y": 100
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "flow": [
+                    {
+                      "id": 12,
+                      "module": "http:ActionSendData",
+                      "version": 3,
+                      "parameters": {
+                        "handleErrors": true
+                      },
+                      "filter": {
+                        "name": "Clean Order -> Auto Business Central Draft",
+                        "conditions": [
+                          [
+                            {
+                              "a": "{{9.summary.status}}",
+                              "b": "qa_review_required",
+                              "o": "text:notequal"
+                            }
+                          ]
+                        ]
+                      },
+                      "mapper": {
+                        "url": "https://hub.smithaalbaek.dk/api/webhooks/ingest",
+                        "method": "post",
+                        "headers": [
+                          {
+                            "name": "Content-Type",
+                            "value": "application/json"
+                          },
+                          {
+                            "name": "X-Idempotency-Key",
+                            "value": "{{1.idempotency_key}}-order-clean"
+                          },
+                          {
+                            "name": "X-Hub-Signature-256",
+                            "value": "sha256={{sha256(\"{\\\"event_type\\\":\\\"b2b.order.parsed\\\",\\\"source_system\\\":\\\"make\\\",\\\"payload\\\":{\\\"routing_decision\\\":\\\"AUTO_POST_ERP_DRAFT\\\"}}\"; \"hex\"; var.organization.OPS_HUB_HMAC_SECRET)}}"
+                          }
+                        ],
+                        "bodyType": "raw",
+                        "parseResponse": true,
+                        "contentType": "application/json",
+                        "data": "{\"event_type\":\"b2b.order.parsed\",\"source_system\":\"make\",\"payload\":{\"routing_decision\":\"AUTO_POST_ERP_DRAFT\"}}"
+                      },
+                      "metadata": {
+                        "designer": {
+                          "x": 1500,
+                          "y": 340
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": true,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": true,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "eu1.make.com"
+  }
+}

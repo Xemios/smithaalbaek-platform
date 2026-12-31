@@ -1,0 +1,1042 @@
+---
+# Source: smithaalbaek-platform/templates/namespace.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+# Source: smithaalbaek-platform/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-default-deny-ingress
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+# Source: smithaalbaek-platform/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-postgres-allow-ops-hub-api-only
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: postgres
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: smithaalbaek-platform
+      app.kubernetes.io/instance: smithaalbaek
+      app.kubernetes.io/component: postgres
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: smithaalbaek-platform
+              app.kubernetes.io/instance: smithaalbaek
+              app.kubernetes.io/component: ops-hub-api
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+# Source: smithaalbaek-platform/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ops-hub-api-ingress
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: ops-hub-api
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: smithaalbaek-platform
+      app.kubernetes.io/instance: smithaalbaek
+      app.kubernetes.io/component: ops-hub-api
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 8000
+---
+# Source: smithaalbaek-platform/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-public-web-apps-ingress
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values:
+          - faktura-auditor
+          - ordre-parser
+          - ops-hub-ui
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8000
+        - protocol: TCP
+          port: 8080
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: smithaalbaek-platform
+              app.kubernetes.io/instance: smithaalbaek
+              app.kubernetes.io/component: ops-hub-api
+      ports:
+        - protocol: TCP
+          port: 8000
+---
+# Source: smithaalbaek-platform/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-faktura-auditor
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: faktura-auditor
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smithaalbaek-platform
+      app.kubernetes.io/instance: smithaalbaek
+      app.kubernetes.io/component: faktura-auditor
+---
+# Source: smithaalbaek-platform/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ordre-parser
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: ordre-parser
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smithaalbaek-platform
+      app.kubernetes.io/instance: smithaalbaek
+      app.kubernetes.io/component: ordre-parser
+---
+# Source: smithaalbaek-platform/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ops-hub-api
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: ops-hub-api
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smithaalbaek-platform
+      app.kubernetes.io/instance: smithaalbaek
+      app.kubernetes.io/component: ops-hub-api
+---
+# Source: smithaalbaek-platform/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ops-hub-ui
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: ops-hub-ui
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smithaalbaek-platform
+      app.kubernetes.io/instance: smithaalbaek
+      app.kubernetes.io/component: ops-hub-ui
+---
+# Source: smithaalbaek-platform/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-faktura-auditor
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: faktura-auditor
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/component: faktura-auditor
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
+---
+# Source: smithaalbaek-platform/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ordre-parser
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: ordre-parser
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/component: ordre-parser
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
+---
+# Source: smithaalbaek-platform/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ops-hub-api
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: ops-hub-api
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/component: ops-hub-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
+---
+# Source: smithaalbaek-platform/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ops-hub-ui
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: ops-hub-ui
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/component: ops-hub-ui
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+---
+# Source: smithaalbaek-platform/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-postgres
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: postgres
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/component: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+      protocol: TCP
+---
+# Source: smithaalbaek-platform/templates/deployment-faktura.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-faktura-auditor
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: faktura-auditor
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smithaalbaek-platform
+      app.kubernetes.io/instance: smithaalbaek
+      app.kubernetes.io/component: faktura-auditor
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: smithaalbaek-platform-1.0.0
+        app.kubernetes.io/name: smithaalbaek-platform
+        app.kubernetes.io/instance: smithaalbaek
+        app.kubernetes.io/version: "1.0.0"
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/component: faktura-auditor
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: faktura-auditor
+          image: "ghcr.io/xemios/smithaalbaek-faktura-auditor:1.0.0"
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 192Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+# Source: smithaalbaek-platform/templates/deployment-ops-hub-api.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ops-hub-api
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: ops-hub-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smithaalbaek-platform
+      app.kubernetes.io/instance: smithaalbaek
+      app.kubernetes.io/component: ops-hub-api
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: smithaalbaek-platform-1.0.0
+        app.kubernetes.io/name: smithaalbaek-platform
+        app.kubernetes.io/instance: smithaalbaek
+        app.kubernetes.io/version: "1.0.0"
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/component: ops-hub-api
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ops-hub-api
+          image: "ghcr.io/xemios/smithaalbaek-ops-hub-api:1.0.0"
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: smithaalbaek-prod-secrets
+                  key: database-url
+            - name: WEBHOOK_HMAC_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: smithaalbaek-prod-secrets
+                  key: webhook-hmac-secret
+            - name: LLM_PROVIDER
+              value: "deterministic"
+            - name: OTEL_SERVICE_NAME
+              value: "ops-hub-api"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://otel-collector.monitoring.svc.cluster.local:4318"
+            - name: FAKTURA_URL
+              value: "http://smithaalbaek-smithaalbaek-platform-faktura-auditor:8000/health"
+            - name: ORDRE_URL
+              value: "http://smithaalbaek-smithaalbaek-platform-ordre-parser:8000/health"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+            requests:
+              cpu: 250m
+              memory: 384Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi
+---
+# Source: smithaalbaek-platform/templates/deployment-ops-hub-ui.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ops-hub-ui
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: ops-hub-ui
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smithaalbaek-platform
+      app.kubernetes.io/instance: smithaalbaek
+      app.kubernetes.io/component: ops-hub-ui
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: smithaalbaek-platform-1.0.0
+        app.kubernetes.io/name: smithaalbaek-platform
+        app.kubernetes.io/instance: smithaalbaek
+        app.kubernetes.io/version: "1.0.0"
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/component: ops-hub-ui
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 101
+        runAsGroup: 101
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ops-hub-ui
+          image: "ghcr.io/xemios/smithaalbaek-ops-hub-ui:1.0.0"
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /ui-health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /ui-health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            limits:
+              cpu: 250m
+              memory: 192Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: nginx-cache
+              mountPath: /var/cache/nginx
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 32Mi
+        - name: nginx-cache
+          emptyDir:
+            sizeLimit: 64Mi
+---
+# Source: smithaalbaek-platform/templates/deployment-ordre.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ordre-parser
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: ordre-parser
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smithaalbaek-platform
+      app.kubernetes.io/instance: smithaalbaek
+      app.kubernetes.io/component: ordre-parser
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: smithaalbaek-platform-1.0.0
+        app.kubernetes.io/name: smithaalbaek-platform
+        app.kubernetes.io/instance: smithaalbaek
+        app.kubernetes.io/version: "1.0.0"
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/component: ordre-parser
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ordre-parser
+          image: "ghcr.io/xemios/smithaalbaek-ordre-parser:1.0.0"
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 192Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+# Source: smithaalbaek-platform/templates/hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-faktura-auditor
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: faktura-auditor
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: smithaalbaek-smithaalbaek-platform-faktura-auditor
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+# Source: smithaalbaek-platform/templates/hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ordre-parser
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: ordre-parser
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: smithaalbaek-smithaalbaek-platform-ordre-parser
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+# Source: smithaalbaek-platform/templates/hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ops-hub-api
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: ops-hub-api
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: smithaalbaek-smithaalbaek-platform-ops-hub-api
+  minReplicas: 3
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+# Source: smithaalbaek-platform/templates/hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ops-hub-ui
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: ops-hub-ui
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: smithaalbaek-smithaalbaek-platform-ops-hub-ui
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 75
+---
+# Source: smithaalbaek-platform/templates/statefulset-postgres.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-postgres
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: postgres
+spec:
+  serviceName: smithaalbaek-smithaalbaek-platform-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smithaalbaek-platform
+      app.kubernetes.io/instance: smithaalbaek
+      app.kubernetes.io/component: postgres
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: smithaalbaek-platform-1.0.0
+        app.kubernetes.io/name: smithaalbaek-platform
+        app.kubernetes.io/instance: smithaalbaek
+        app.kubernetes.io/version: "1.0.0"
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/component: postgres
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 999
+        runAsGroup: 999
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: "pgvector/pgvector:pg16"
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          ports:
+            - name: postgres
+              containerPort: 5432
+              protocol: TCP
+          env:
+            - name: POSTGRES_DB
+              value: "ops_hub"
+            - name: POSTGRES_USER
+              value: "ops_hub"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: smithaalbaek-prod-secrets
+                  key: postgres-password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          livenessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - "ops_hub"
+                - -d
+                - "ops_hub"
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - "ops_hub"
+                - -d
+                - "ops_hub"
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            limits:
+              cpu: 2000m
+              memory: 2Gi
+            requests:
+              cpu: 500m
+              memory: 1Gi
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+            - name: tmp
+              mountPath: /tmp
+            - name: pg-run
+              mountPath: /var/run/postgresql
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi
+        - name: pg-run
+          emptyDir:
+            sizeLimit: 32Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: pgdata
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: "managed-csi-premium"
+        resources:
+          requests:
+            storage: 50Gi
+---
+# Source: smithaalbaek-platform/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ingress
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: 1m
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - secretName: smithaalbaek-platform-tls
+      hosts:
+        - faktura.smithaalbaek.dk
+        - ordre.smithaalbaek.dk
+        - hub.smithaalbaek.dk
+  rules:
+    - host: faktura.smithaalbaek.dk
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: smithaalbaek-smithaalbaek-platform-faktura-auditor
+                port:
+                  name: http
+    - host: ordre.smithaalbaek.dk
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: smithaalbaek-smithaalbaek-platform-ordre-parser
+                port:
+                  name: http
+    - host: hub.smithaalbaek.dk
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: smithaalbaek-smithaalbaek-platform-ops-hub-api
+                port:
+                  name: http
+          - path: /health
+            pathType: Exact
+            backend:
+              service:
+                name: smithaalbaek-smithaalbaek-platform-ops-hub-api
+                port:
+                  name: http
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: smithaalbaek-smithaalbaek-platform-ops-hub-ui
+                port:
+                  name: http
+---
+# Source: smithaalbaek-platform/templates/servicemonitor.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: smithaalbaek-smithaalbaek-platform-ops-hub-api
+  namespace: smithaalbaek-platform
+  labels:
+    helm.sh/chart: smithaalbaek-platform-1.0.0
+    app.kubernetes.io/name: smithaalbaek-platform
+    app.kubernetes.io/instance: smithaalbaek
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: ops-hub-api
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smithaalbaek-platform
+      app.kubernetes.io/instance: smithaalbaek
+      app.kubernetes.io/component: ops-hub-api
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s

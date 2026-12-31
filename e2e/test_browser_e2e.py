@@ -4,17 +4,22 @@ Modes:
   - Default (CI / local): launches ephemeral-port background servers for
     landing/ (static HTTP), apps/faktura-auditor (uvicorn subprocess), and
     apps/ordre-parser (uvicorn subprocess). Using subprocesses avoids
-    sys.modules["app"] collisions because both FastAPI services share the
+    sys.modules["app"] collisions because FastAPI services share the
     top-level package name ``app``.
+    When ``DATABASE_URL`` or ``OPS_HUB_TEST_ENABLED=1`` is set (as in CI),
+    also launches ``apps/ops-hub-api`` (uvicorn) and serves the built
+    ``apps/ops-hub-ui/dist`` SPA behind an HTTP server that proxies ``/api/*``
+    and ``/health`` to ``ops-hub-api``.
   - Live (E2E_LIVE=1): skips local servers and runs the exact same browser
     checks against https://smithaalbaek.dk, https://faktura.smithaalbaek.dk,
-    and https://ordre.smithaalbaek.dk.
+    https://ordre.smithaalbaek.dk, and https://hub.smithaalbaek.dk.
 """
 
 from __future__ import annotations
 
 import functools
 import http.server
+import json
 import os
 import re
 import socket
@@ -35,6 +40,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 LANDING_DIR = REPO_ROOT / "landing"
 FAKTURA_DIR = REPO_ROOT / "apps" / "faktura-auditor"
 ORDRE_DIR = REPO_ROOT / "apps" / "ordre-parser"
+OPS_HUB_API_DIR = REPO_ROOT / "apps" / "ops-hub-api"
+OPS_HUB_UI_DIST = REPO_ROOT / "apps" / "ops-hub-ui" / "dist"
 
 # In production these static assets are served from the landing web root.
 EXTRA_LANDING_ASSETS = {
@@ -44,10 +51,15 @@ EXTRA_LANDING_ASSETS = {
 }
 
 LIVE_MODE = os.getenv("E2E_LIVE", "").strip().lower() in {"1", "true", "yes"}
+OPS_HUB_FORCE_ENABLED = os.getenv("OPS_HUB_TEST_ENABLED", "").strip().lower() in {"1", "true", "yes"}
+OPS_HUB_DB_URL = os.getenv("DATABASE_URL", "").strip()
+SCREENSHOT_DIR = os.getenv("E2E_SCREENSHOT_DIR", "").strip()
+
 LIVE_URLS = {
     "landing": "https://smithaalbaek.dk",
     "faktura": "https://faktura.smithaalbaek.dk",
     "ordre": "https://ordre.smithaalbaek.dk",
+    "hub": "https://hub.smithaalbaek.dk",
 }
 
 DEMO_BANNER_TEXT = "Interaktiv demo (fiktive data) — Calvin Smith Aalbaek"
@@ -64,7 +76,7 @@ def _wait_for_health(
     url: str,
     proc: subprocess.Popen[bytes] | None = None,
     log_file: IO[str] | None = None,
-    timeout: float = 20.0,
+    timeout: float = 25.0,
 ) -> None:
     deadline = time.monotonic() + timeout
     last_err: Exception | None = None
@@ -100,6 +112,65 @@ class _LandingHandler(http.server.SimpleHTTPRequestHandler):
         return
 
 
+def _make_ops_hub_handler(dist_dir: Path, api_base_url: str) -> type[http.server.SimpleHTTPRequestHandler]:
+    """Build a static SPA handler that proxies /api/* and /health to ops-hub-api."""
+
+    class _OpsHubHandler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            super().__init__(*args, directory=str(dist_dir), **kwargs)  # type: ignore[arg-type]
+
+        def _should_proxy(self) -> bool:
+            clean = self.path.split("?", 1)[0]
+            return clean == "/health" or clean.startswith("/api/")
+
+        def _proxy(self, method: str) -> None:
+            target = f"{api_base_url}{self.path}"
+            length = int(self.headers.get("Content-Length", "0") or "0")
+            body = self.rfile.read(length) if length > 0 else None
+            forward_headers = {
+                k: v
+                for k, v in self.headers.items()
+                if k.lower() not in {"host", "content-length", "connection", "accept-encoding"}
+            }
+            req = urllib.request.Request(target, data=body, headers=forward_headers, method=method)
+            try:
+                with urllib.request.urlopen(req, timeout=15.0) as resp:
+                    status = resp.status
+                    resp_body = resp.read()
+                    content_type = resp.headers.get("Content-Type", "application/json")
+            except urllib.error.HTTPError as exc:
+                status = exc.code
+                resp_body = exc.read()
+                content_type = exc.headers.get("Content-Type", "application/json")
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(resp_body)))
+            self.end_headers()
+            if method != "HEAD":
+                self.wfile.write(resp_body)
+
+        def do_GET(self) -> None:  # noqa: N802
+            if self._should_proxy():
+                self._proxy("GET")
+                return
+            clean = self.path.split("?", 1)[0]
+            candidate = Path(self.translate_path(self.path))
+            if clean != "/" and not candidate.is_file():
+                self.path = "/index.html"
+            super().do_GET()
+
+        def do_POST(self) -> None:  # noqa: N802
+            if self._should_proxy():
+                self._proxy("POST")
+                return
+            self.send_error(405, "Method Not Allowed")
+
+        def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+            return
+
+    return _OpsHubHandler
+
+
 def _start_landing_server() -> tuple[http.server.ThreadingHTTPServer, threading.Thread, str]:
     handler = functools.partial(_LandingHandler, directory=str(LANDING_DIR))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -111,9 +182,27 @@ def _start_landing_server() -> tuple[http.server.ThreadingHTTPServer, threading.
     return server, thread, base_url
 
 
-def _start_uvicorn_service(app_dir: Path) -> tuple[subprocess.Popen[bytes], IO[str], str]:
+def _start_ops_hub_ui_proxy(
+    dist_dir: Path, api_base_url: str
+) -> tuple[http.server.ThreadingHTTPServer, threading.Thread, str]:
+    handler = _make_ops_hub_handler(dist_dir, api_base_url)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{port}"
+    _wait_for_health(f"{base_url}/health")
+    return server, thread, base_url
+
+
+def _start_uvicorn_service(
+    app_dir: Path, extra_env: dict[str, str] | None = None
+) -> tuple[subprocess.Popen[bytes], IO[str], str]:
     port = _find_free_port()
     log_file = tempfile.TemporaryFile(mode="w+t", encoding="utf-8")
+    env = os.environ.copy()
+    if extra_env:
+        env.update(extra_env)
     proc = subprocess.Popen(
         [
             sys.executable,
@@ -128,6 +217,7 @@ def _start_uvicorn_service(app_dir: Path) -> tuple[subprocess.Popen[bytes], IO[s
             "warning",
         ],
         cwd=str(app_dir),
+        env=env,
         stdout=log_file,
         stderr=subprocess.STDOUT,
     )
@@ -155,7 +245,7 @@ def _stop_process(proc: subprocess.Popen[bytes], log_file: IO[str]) -> None:
 
 @pytest.fixture(scope="session")
 def service_urls() -> Iterator[dict[str, str]]:
-    """Return base URLs for landing, faktura-auditor, and ordre-parser."""
+    """Return base URLs for landing, faktura-auditor, ordre-parser, and optionally ops-hub."""
     if LIVE_MODE:
         yield dict(LIVE_URLS)
         return
@@ -165,15 +255,45 @@ def service_urls() -> Iterator[dict[str, str]]:
     faktura_log: IO[str] | None = None
     ordre_proc: subprocess.Popen[bytes] | None = None
     ordre_log: IO[str] | None = None
+    hub_api_proc: subprocess.Popen[bytes] | None = None
+    hub_api_log: IO[str] | None = None
+    hub_ui_server: http.server.ThreadingHTTPServer | None = None
+    hub_ui_thread: threading.Thread | None = None
     try:
         faktura_proc, faktura_log, faktura_url = _start_uvicorn_service(FAKTURA_DIR)
         ordre_proc, ordre_log, ordre_url = _start_uvicorn_service(ORDRE_DIR)
-        yield {
+        urls = {
             "landing": landing_url,
             "faktura": faktura_url,
             "ordre": ordre_url,
         }
+
+        should_start_hub = OPS_HUB_FORCE_ENABLED or (bool(OPS_HUB_DB_URL) and OPS_HUB_UI_DIST.is_dir())
+        if should_start_hub:
+            if not OPS_HUB_UI_DIST.is_dir():
+                raise RuntimeError(
+                    f"OPS_HUB_TEST_ENABLED=1 but built UI dist not found at {OPS_HUB_UI_DIST}"
+                )
+            if not OPS_HUB_DB_URL:
+                raise RuntimeError("OPS_HUB_TEST_ENABLED=1 requires DATABASE_URL pointing to PostgreSQL + pgvector")
+            hub_env = {
+                "DATABASE_URL": OPS_HUB_DB_URL,
+                "FAKTURA_URL": f"{faktura_url}/health",
+                "ORDRE_URL": f"{ordre_url}/health",
+                "MAX_ROWS_PER_TABLE": "100",
+            }
+            hub_api_proc, hub_api_log, hub_api_url = _start_uvicorn_service(OPS_HUB_API_DIR, extra_env=hub_env)
+            hub_ui_server, hub_ui_thread, hub_ui_url = _start_ops_hub_ui_proxy(OPS_HUB_UI_DIST, hub_api_url)
+            urls["hub"] = hub_ui_url
+
+        yield urls
     finally:
+        if hub_ui_server is not None and hub_ui_thread is not None:
+            hub_ui_server.shutdown()
+            hub_ui_server.server_close()
+            hub_ui_thread.join(timeout=5.0)
+        if hub_api_proc is not None and hub_api_log is not None:
+            _stop_process(hub_api_proc, hub_api_log)
         if ordre_proc is not None and ordre_log is not None:
             _stop_process(ordre_proc, ordre_log)
         if faktura_proc is not None and faktura_log is not None:
@@ -261,6 +381,7 @@ def test_landing_da_and_en_layout_links_and_responsive(page: Page, service_urls:
             )
             assert no_overflow, f"Horizontal overflow detected on {path} at {viewport}"
 
+            assert page.locator('a[href*="hub.smithaalbaek.dk"]').count() >= 1
             assert page.locator('a[href*="faktura.smithaalbaek.dk"]').count() >= 1
             assert page.locator('a[href*="ordre.smithaalbaek.dk"]').count() >= 1
             assert page.locator('a[href*="github.com/Xemios/smithaalbaek-platform"]').count() >= 1
@@ -465,3 +586,189 @@ def test_ordre_parser_end_to_end_flow(page: Page, service_urls: dict[str, str]) 
     assert failed_responses == [], f"Unexpected HTTP >=400 responses on ordre-parser: {failed_responses}"
     assert console_errors == [], f"Unexpected console errors on ordre-parser: {console_errors}"
     assert page_errors == [], f"Unexpected page errors on ordre-parser: {page_errors}"
+
+
+def _assert_no_horizontal_overflow(page: Page, label: str) -> None:
+    for vp in ({"width": 320, "height": 640}, {"width": 1280, "height": 800}):
+        page.set_viewport_size(vp)
+        page.wait_for_timeout(120)
+        overflow_info = page.evaluate(
+            "() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth })"
+        )
+        assert overflow_info["scrollWidth"] <= overflow_info["innerWidth"] + 1, (
+            f"Horizontal overflow on ops-hub {label} at {vp}: {overflow_info}"
+        )
+
+
+def test_ops_hub_e2e(page: Page, service_urls: dict[str, str]) -> None:
+    if "hub" not in service_urls:
+        pytest.skip("ops-hub E2E requires E2E_LIVE=1 or DATABASE_URL + built apps/ops-hub-ui/dist")
+
+    base_url = service_urls["hub"].rstrip("/")
+    console_errors, page_errors, failed_responses = _attach_error_collectors(page)
+    screenshot_dir = Path(SCREENSHOT_DIR) if SCREENSHOT_DIR else None
+    if screenshot_dir is not None:
+        screenshot_dir.mkdir(parents=True, exist_ok=True)
+
+    page.set_viewport_size({"width": 1280, "height": 800})
+    with page.expect_response(lambda r: "/api/telemetry/summary" in r.url and r.request.method == "GET") as sum_info:
+        resp = page.goto(f"{base_url}/", wait_until="load")
+    assert resp is not None and resp.status == 200
+    assert sum_info.value.status == 200
+
+    # --- Overview tab: live PostgreSQL 16 + pgvector + healthy siblings ---
+    expect(page.get_by_text(DEMO_BANNER_TEXT)).to_be_visible()
+    expect(page.locator("#panel-overview")).to_contain_text("PostgreSQL 16")
+    expect(page.locator("#panel-overview")).to_contain_text("pgvector aktiv")
+    for svc in ("faktura-auditor", "ordre-parser", "ops-hub-api"):
+        card = page.get_by_test_id(f"service-{svc}")
+        expect(card).to_be_visible()
+        expect(card).to_contain_text("OK")
+
+    # Bilingual DA <-> EN toggle check.
+    page.locator('button[lang="en"]').click()
+    expect(page.locator('button[lang="en"]')).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#overview-title")).to_contain_text("Live telemetry")
+    expect(page.locator("#panel-overview")).to_contain_text("pgvector enabled")
+
+    page.locator('button[lang="da"]').click()
+    expect(page.locator('button[lang="da"]')).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#overview-title")).to_contain_text("Live telemetri")
+
+    _assert_no_horizontal_overflow(page, "overview")
+    if screenshot_dir is not None:
+        page.set_viewport_size({"width": 1280, "height": 800})
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(screenshot_dir / "hub-overview.png"), full_page=False)
+
+    # --- RAG tab: hybrid query + citations + prompt injection + eval scorecard ---
+    page.locator("#tab-rag").click()
+    expect(page.locator("#tab-rag")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#rag-title")).to_be_visible()
+
+    with page.expect_response(lambda r: "/api/rag/query" in r.url and r.request.method == "POST") as rag_info:
+        page.get_by_role("button", name="Moms (DA)").click()
+    assert rag_info.value.status == 200
+    expect(page.locator("#panel-rag")).to_contain_text("Forankret i kilder")
+    expect(page.locator("#panel-rag ol li").first).to_be_visible()
+    expect(page.locator("#panel-rag")).to_contain_text("RRF-score")
+
+    # Run Eval Scorecard (Precision@3 & MRR).
+    with page.expect_response(lambda r: "/api/rag/evals" in r.url and r.request.method == "GET") as eval_info:
+        page.get_by_role("button", name="Kør evaluering").click()
+    assert eval_info.value.status == 200
+    expect(page.locator("#panel-rag")).to_contain_text("Precision@3")
+    expect(page.locator("#panel-rag")).to_contain_text("MRR")
+    expect(page.locator("#panel-rag")).to_contain_text("22 af 22 testcases bestået")
+
+    _assert_no_horizontal_overflow(page, "rag-answered")
+    if screenshot_dir is not None:
+        page.set_viewport_size({"width": 1280, "height": 800})
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(screenshot_dir / "hub-rag.png"), full_page=False)
+
+    # Run prompt-injection test -> blocked indicator.
+    with page.expect_response(lambda r: "/api/rag/query" in r.url and r.request.method == "POST") as inj_info:
+        page.get_by_role("button", name="Test prompt-injection").click()
+    assert inj_info.value.status == 200
+    expect(page.locator("#panel-rag")).to_contain_text("Prompt-injection opdaget og blokeret")
+    _assert_no_horizontal_overflow(page, "rag-injection")
+
+    # --- Webhooks tab: 201 valid, 401 tamper, 200 duplicate, 202 DLQ, Replay -> replayed ---
+    page.locator("#tab-webhooks").click()
+    expect(page.locator("#tab-webhooks")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#wh-title")).to_be_visible()
+
+    switches = page.locator('#panel-webhooks input[role="switch"]')
+    simulate_switch = switches.nth(0)
+    tamper_switch = switches.nth(1)
+    key_input = page.locator('#panel-webhooks input[autocomplete="off"]')
+
+    # 1) Valid signed webhook -> 201 processed.
+    unique_prefix = f"e2e-{int(time.time())}"
+    valid_key = f"{unique_prefix}-ok"
+    key_input.fill(valid_key)
+    with page.expect_response(lambda r: "/api/webhooks/ingest" in r.url and r.request.method == "POST") as wh_ok:
+        page.get_by_role("button", name="Signér og send").click()
+    assert wh_ok.value.status == 201
+    expect(page.locator("#panel-webhooks")).to_contain_text("201 Behandlet")
+
+    # 2) Duplicate idempotency key -> 200 deduplicated.
+    with page.expect_response(lambda r: "/api/webhooks/ingest" in r.url and r.request.method == "POST") as wh_dup:
+        page.get_by_role("button", name="Send duplikeret nøgle").click()
+    assert wh_dup.value.status == 200
+    expect(page.locator("#panel-webhooks")).to_contain_text("200 Dedupliceret")
+
+    # 3) Tampered payload after signing -> intentional 401 rejection.
+    before_tamper_failed = len(failed_responses)
+    before_tamper_console = len(console_errors)
+    tamper_key = f"{unique_prefix}-tamper"
+    key_input.fill(tamper_key)
+    tamper_switch.check()
+    with page.expect_response(lambda r: "/api/webhooks/ingest" in r.url and r.request.method == "POST") as wh_401:
+        page.get_by_role("button", name="Signér og send").click()
+    assert wh_401.value.status == 401
+    expect(page.locator("#panel-webhooks")).to_contain_text("401 Afvist")
+    tamper_switch.uncheck()
+
+    tamper_failed = failed_responses[before_tamper_failed:]
+    assert len(tamper_failed) == 1 and tamper_failed[0][0] == 401 and "/api/webhooks/ingest" in tamper_failed[0][1], (
+        f"Expected single HTTP 401 from /api/webhooks/ingest, got: {tamper_failed}"
+    )
+    tamper_console = console_errors[before_tamper_console:]
+    assert len(tamper_console) <= 1 and all("401" in err for err in tamper_console), (
+        f"Unexpected console errors after tampered HMAC: {tamper_console}"
+    )
+    # Remove the expected 401 so final assertions enforce zero unexpected errors.
+    del failed_responses[before_tamper_failed:]
+    del console_errors[before_tamper_console:]
+
+    # 4) Simulated downstream ERP 503 -> 202 DLQ.
+    dlq_key = f"{unique_prefix}-dlq"
+    key_input.fill(dlq_key)
+    simulate_switch.check()
+    with page.expect_response(lambda r: "/api/webhooks/ingest" in r.url and r.request.method == "POST") as wh_dlq:
+        page.get_by_role("button", name="Signér og send").click()
+    assert wh_dlq.value.status == 202
+    expect(page.locator("#panel-webhooks")).to_contain_text("202 DLQ")
+    simulate_switch.uncheck()
+
+    # Wait for the newly created DLQ row and screenshot before replaying it.
+    dlq_row = page.locator("#panel-webhooks tbody tr", has_text=dlq_key)
+    expect(dlq_row).to_be_visible()
+    expect(dlq_row).to_contain_text("DLQ")
+
+    _assert_no_horizontal_overflow(page, "webhooks")
+    if screenshot_dir is not None:
+        page.set_viewport_size({"width": 1280, "height": 800})
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(screenshot_dir / "hub-webhooks.png"), full_page=False)
+
+    # 5) Replay the newly created DLQ row -> transitions to "Genafspillet" (replayed).
+    with page.expect_response(lambda r: "/replay" in r.url and r.request.method == "POST") as replay_info:
+        dlq_row.get_by_role("button", name=re.compile(r"Genafspil fra DLQ")).click()
+    assert replay_info.value.status == 200
+    expect(dlq_row).to_contain_text("Genafspillet")
+
+    # --- Blueprints tab: Power Automate, Make, n8n valid JSON ---
+    page.locator("#tab-blueprints").click()
+    expect(page.locator("#tab-blueprints")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#bp-title")).to_be_visible()
+
+    for btn_name in (
+        "Microsoft Power Automate (Logic Apps JSON)",
+        "Make.com Blueprint JSON",
+        "n8n Workflow JSON",
+    ):
+        page.get_by_role("button", name=btn_name).click()
+        code_el = page.locator("#panel-blueprints pre code")
+        expect(code_el).to_be_visible()
+        raw_json = code_el.text_content() or ""
+        parsed = json.loads(raw_json)
+        assert isinstance(parsed, dict) and parsed, f"Expected non-empty JSON object for {btn_name}"
+
+    _assert_no_horizontal_overflow(page, "blueprints")
+
+    assert failed_responses == [], f"Unexpected HTTP >=400 responses on ops-hub: {failed_responses}"
+    assert console_errors == [], f"Unexpected console errors on ops-hub: {console_errors}"
+    assert page_errors == [], f"Unexpected page errors on ops-hub: {page_errors}"

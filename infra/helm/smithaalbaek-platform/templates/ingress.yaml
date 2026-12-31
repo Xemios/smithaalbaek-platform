@@ -1,0 +1,68 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "smithaalbaek.fullname" . }}-ingress
+  namespace: {{ include "smithaalbaek.namespace" . }}
+  labels:
+    {{- include "smithaalbaek.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+    - secretName: {{ .Values.ingress.tls.secretName }}
+      hosts:
+        - {{ .Values.ingress.hosts.faktura }}
+        - {{ .Values.ingress.hosts.ordre }}
+        - {{ .Values.ingress.hosts.hub }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.hosts.faktura }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "smithaalbaek.fullname" . }}-faktura-auditor
+                port:
+                  name: http
+    - host: {{ .Values.ingress.hosts.ordre }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "smithaalbaek.fullname" . }}-ordre-parser
+                port:
+                  name: http
+    - host: {{ .Values.ingress.hosts.hub }}
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "smithaalbaek.fullname" . }}-ops-hub-api
+                port:
+                  name: http
+          - path: /health
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "smithaalbaek.fullname" . }}-ops-hub-api
+                port:
+                  name: http
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "smithaalbaek.fullname" . }}-ops-hub-ui
+                port:
+                  name: http
+{{- end }}

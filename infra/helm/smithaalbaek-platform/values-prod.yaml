@@ -1,0 +1,54 @@
+# Production overrides for smithaalbaek-platform (HA replicas, stricter resources, Azure Managed Disk class)
+global:
+  imagePullPolicy: Always
+  existingSecret: smithaalbaek-prod-secrets
+
+fakturaAuditor:
+  replicaCount: 2
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 6
+
+ordreParser:
+  replicaCount: 2
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 6
+
+opsHubApi:
+  replicaCount: 3
+  env:
+    llmProvider: deterministic
+    otelExporterEndpoint: http://otel-collector.monitoring.svc.cluster.local:4318
+  resources:
+    requests:
+      cpu: 250m
+      memory: 384Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  autoscaling:
+    minReplicas: 3
+    maxReplicas: 8
+
+opsHubUi:
+  replicaCount: 2
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 6
+
+postgres:
+  storage:
+    size: 50Gi
+    storageClassName: managed-csi-premium
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+
+pdb:
+  enabled: true
+  minAvailable: 1

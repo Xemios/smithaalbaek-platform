@@ -1,0 +1,80 @@
+{{- if .Values.opsHubApi.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "smithaalbaek.fullname" . }}-ops-hub-api
+  namespace: {{ include "smithaalbaek.namespace" . }}
+  labels:
+    {{- include "smithaalbaek.componentLabels" (dict "root" . "component" "ops-hub-api") | nindent 4 }}
+spec:
+  replicas: {{ .Values.opsHubApi.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "smithaalbaek.componentSelectorLabels" (dict "root" . "component" "ops-hub-api") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "smithaalbaek.componentLabels" (dict "root" . "component" "ops-hub-api") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: ops-hub-api
+          image: "{{ .Values.opsHubApi.image.repository }}:{{ .Values.opsHubApi.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.opsHubApi.service.port }}
+              protocol: TCP
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.global.existingSecret }}
+                  key: database-url
+            - name: WEBHOOK_HMAC_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.global.existingSecret }}
+                  key: webhook-hmac-secret
+            - name: LLM_PROVIDER
+              value: {{ .Values.opsHubApi.env.llmProvider | quote }}
+            - name: OTEL_SERVICE_NAME
+              value: {{ .Values.opsHubApi.env.otelServiceName | quote }}
+            {{- if .Values.opsHubApi.env.otelExporterEndpoint }}
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ .Values.opsHubApi.env.otelExporterEndpoint | quote }}
+            {{- end }}
+            - name: FAKTURA_URL
+              value: "http://{{ include "smithaalbaek.fullname" . }}-faktura-auditor:{{ .Values.fakturaAuditor.service.port }}/health"
+            - name: ORDRE_URL
+              value: "http://{{ include "smithaalbaek.fullname" . }}-ordre-parser:{{ .Values.ordreParser.service.port }}/health"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.opsHubApi.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi
+{{- end }}

@@ -1,0 +1,57 @@
+{{- if .Values.ordreParser.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "smithaalbaek.fullname" . }}-ordre-parser
+  namespace: {{ include "smithaalbaek.namespace" . }}
+  labels:
+    {{- include "smithaalbaek.componentLabels" (dict "root" . "component" "ordre-parser") | nindent 4 }}
+spec:
+  replicas: {{ .Values.ordreParser.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "smithaalbaek.componentSelectorLabels" (dict "root" . "component" "ordre-parser") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "smithaalbaek.componentLabels" (dict "root" . "component" "ordre-parser") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: ordre-parser
+          image: "{{ .Values.ordreParser.image.repository }}:{{ .Values.ordreParser.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.ordreParser.service.port }}
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.ordreParser.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+{{- end }}

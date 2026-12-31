@@ -6,7 +6,7 @@
   <style>
     @page {
       size: A4;
-      margin: 12mm 14mm;
+      margin: 10.5mm 13mm;
       background: #ffffff;
     }
     * { box-sizing: border-box; }
@@ -15,100 +15,108 @@
       background: #ffffff;
       font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
       color: #0f172a;
-      font-size: 9.2pt;
-      line-height: 1.42;
+      font-size: 8.8pt;
+      line-height: 1.38;
     }
     a { color: #0f3d5e; text-decoration: none; font-weight: 600; }
     header {
       border-bottom: 2px solid #0f3d5e;
-      padding-bottom: 8px;
-      margin-bottom: 11px;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
     }
     .name {
-      font-size: 19pt;
+      font-size: 18pt;
       font-weight: 700;
       letter-spacing: -0.3px;
       margin: 0 0 2px;
       color: #0f172a;
     }
     .subtitle {
-      font-size: 9.8pt;
+      font-size: 9.2pt;
       color: #0f3d5e;
       font-weight: 600;
       margin: 0;
     }
     .contact {
       text-align: right;
-      font-size: 8.4pt;
-      line-height: 1.48;
+      font-size: 8.1pt;
+      line-height: 1.42;
       color: #334155;
       margin-left: 12px;
     }
     .contact div { white-space: nowrap; }
 
     h2 {
-      font-size: 10pt;
+      font-size: 9.4pt;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: #0f3d5e;
-      margin: 11px 0 5px;
+      margin: 8px 0 4.5px;
       padding-bottom: 2px;
       border-bottom: 1px solid #cbd5e1;
     }
-    p { margin: 0 0 6px; }
+    p { margin: 0 0 4px; }
 
     .intro-box {
       background: #f4f7fa;
       border-left: 3.5px solid #0f3d5e;
-      padding: 7px 10px;
-      margin-bottom: 8px;
-      font-size: 9pt;
+      padding: 6px 9px;
+      margin-bottom: 7px;
+      font-size: 8.6pt;
     }
 
     .project {
       border: 1px solid #dbe2ea;
       border-radius: 5px;
-      padding: 8px 10px;
-      margin-bottom: 7px;
+      padding: 6.5px 9px;
+      margin-bottom: 5.5px;
       background: #ffffff;
     }
     .project__head {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
-    .project__title { font-weight: 700; font-size: 9.6pt; color: #0f172a; }
-    .project__link { font-size: 8.3pt; font-family: "DejaVu Sans Mono", monospace; white-space: nowrap; flex-shrink: 0; margin-left: 8px; }
-    .project p { margin: 0 0 4px; color: #334155; font-size: 8.7pt; }
+    .project__title { font-weight: 700; font-size: 9.1pt; color: #0f172a; }
+    .project__link { font-size: 8pt; font-family: "DejaVu Sans Mono", monospace; white-space: nowrap; flex-shrink: 0; margin-left: 8px; }
+    .project p { margin: 0 0 3px; color: #334155; font-size: 8.35pt; }
     ul {
-      margin: 2px 0 0;
-      padding-left: 15px;
+      margin: 1.5px 0 0;
+      padding-left: 14px;
     }
-    li { margin-bottom: 2.5px; font-size: 8.6pt; }
+    li { margin-bottom: 1.8px; font-size: 8.25pt; }
+    code {
+      font-family: "DejaVu Sans Mono", monospace;
+      font-size: 7.9pt;
+      background: #f1f5f9;
+      padding: 0 1px;
+      border-radius: 2px;
+    }
 
     .two-col {
       display: flex;
+      margin-top: 2px;
     }
     .col { flex: 1; }
     .col:first-child { margin-right: 12px; }
 
-    .offer-item { margin-bottom: 5px; font-size: 8.7pt; }
+    .offer-item { margin-bottom: 4.5px; font-size: 8.3pt; }
     .offer-item strong { color: #0f172a; }
 
-    .stack-block { margin-bottom: 5px; font-size: 8.6pt; }
+    .stack-block { margin-bottom: 4.5px; font-size: 8.25pt; }
     .stack-label { font-weight: 700; color: #0f3d5e; }
 
     .footer-note {
-      margin-top: 9px;
-      padding-top: 6px;
+      margin-top: 6px;
+      padding-top: 5px;
       border-top: 1px solid #cbd5e1;
       display: flex;
       justify-content: space-between;
-      font-size: 8pt;
+      font-size: 7.8pt;
       color: #475569;
     }
     .footer-note span { white-space: nowrap; }
@@ -118,7 +126,7 @@
   <header>
     <div>
       <h1 class="name">Calvin Smith Aalbaek</h1>
-      <p class="subtitle">Back-office-automatisering, ERP-integration &amp; praktisk software til danske SMV'er</p>
+      <p class="subtitle">AI/RAG, Automatisering, ERP-integration &amp; Cloud/DevOps</p>
     </div>
     <div class="contact">
       <div><a href="https://smithaalbaek.dk">smithaalbaek.dk</a></div>
@@ -129,75 +137,84 @@
   </header>
 
   <div class="intro-box">
-    <strong>Projektbaseret profil:</strong> Jeg bygger små, gennemtestede og vedligeholdelsesvenlige automatiseringer til danske SMV'er (10–80 ansatte), der fjerner manuelt tastearbejde mellem mails, XML-fakturaer, webshops og ERP. Frem for at sælge løfter har jeg sat to realistiske, interaktive danske SMV-værktøjer i drift, som kan testes direkte i browseren nedenfor.
+    <strong>Projektbaseret profil:</strong> Jeg designer, bygger, tester og drifter produktionsklare AI/RAG-, integrations- og automatiseringssystemer i Python/FastAPI, strict TypeScript/React, PostgreSQL (<code>pgvector</code>) og Power Automate / Make / n8n. Frem for at sælge uverificerede titler har jeg sat tre live applikationer i drift med åben kildekode, Cloud IaC og 6-jobs DevSecOps CI.
   </div>
 
-  <h2>Live projekter &amp; kørende demoer (100 % fiktive danske data)</h2>
+  <h2>Live applikationer &amp; infrastruktur i drift (100 % fiktive danske data)</h2>
 
   <div class="project">
     <div class="project__head">
-      <span class="project__title">1. Dansk OIOUBL- &amp; Peppol-fakturarevisor</span>
+      <span class="project__title">1. Operations, Hybrid RAG &amp; Webhook Hub</span>
+      <a class="project__link" href="https://hub.smithaalbaek.dk">https://hub.smithaalbaek.dk</a>
+    </div>
+    <p>Tosproget (DA/EN) TypeScript + React 19 SPA og FastAPI-backend med PostgreSQL 16, <code>pgvector</code>, SQLAlchemy 2.0 og Alembic-migreringer.</p>
+    <ul>
+      <li><strong>Hybrid RAG &amp; Evals:</strong> Kombinerer <code>tsvector</code> GIN + <code>pgvector</code> HNSW via Reciprocal Rank Fusion (<code>k=60</code>), kildevalidering, prompt-injection-værn og 22-case eval-harness (100 % Precision@3 · 0,974 MRR).</li>
+      <li><strong>Idempotente Webhooks &amp; SRE:</strong> Konstant-tids HMAC-SHA256-kontrol, PostgreSQL <code>UNIQUE</code>-deduplikering, Dead-Letter Queue (DLQ) med 1-kliks replay, Prometheus/OpenTelemetry samt Power Automate, Make &amp; n8n JSON-blueprints.</li>
+    </ul>
+  </div>
+
+  <div class="project">
+    <div class="project__head">
+      <span class="project__title">2. Dansk OIOUBL- &amp; Peppol-fakturarevisor</span>
       <a class="project__link" href="https://faktura.smithaalbaek.dk">https://faktura.smithaalbaek.dk</a>
     </div>
-    <p>Kontrollerer elektroniske grossistfakturaer (OIOUBL 2.02 &amp; Peppol BIS 3.0 XML) linje for linje mod virksomhedens rabataftale (AO/BD/Solar-stil) inden bogføring.</p>
+    <p>Kontrollerer elektroniske grossistfakturaer (OIOUBL 2.02 &amp; Peppol BIS 3.0 XML) linje for linje mod virksomhedens rabataftaler inden bogføring.</p>
     <ul>
-      <li><strong>Regelmotor &amp; præcision:</strong> Eksakt <code>Decimal</code>-regning afslører overfakturering, manglende rabatprocent, uaftalte miljø-/ekspeditionsgebyrer og fejl i 25 % dansk moms.</li>
-      <li><strong>Integration klar til drift:</strong> Eksporterer e-conomic-leverandørkladde (JSON), n8n-webhookpayload (auto-godkend vs. tilbagehold) samt færdig dansk reklamationsmail.</li>
-      <li><strong>Sikkerhed &amp; test:</strong> XXE-sikret XML-parsing (<code>defusedxml</code>), filstørrelsesgrænser, strenge CSP- og sikkerhedsheadere, <code>/health</code>-endpoint og fuld <code>pytest</code>-suite.</li>
+      <li><strong>Deterministisk præcision &amp; sikkerhed:</strong> Eksakt <code>Decimal</code>-regning (25 % moms, rabatter og gebyrer uden LLM-gæt), XXE-sikret <code>defusedxml</code> og read-only SQLite SQL-aftalekatalog.</li>
+      <li><strong>Klar til bogholderi:</strong> Eksporterer e-conomic-leverandørkladde (JSON), n8n-webhookpayload (auto-kladde vs. tilbagehold) og færdig dansk reklamationsmail.</li>
     </ul>
   </div>
 
   <div class="project">
     <div class="project__head">
-      <span class="project__title">2. Dansk B2B-ordremail → ERP-kladde &amp; QA-kontrol</span>
+      <span class="project__title">3. Dansk B2B-ordremail → ERP-kladde &amp; QA-kontrol</span>
       <a class="project__link" href="https://ordre.smithaalbaek.dk">https://ordre.smithaalbaek.dk</a>
     </div>
-    <p>Konverterer rodede danske bestillingsmails (f.eks. fra byggeplads og indkøb) til strukturerede ERP-ordrekladder med transparente, deterministiske QA-afvigelsesflag.</p>
+    <p>Konverterer rodede danske bestillingsmails til strukturerede SKU'er, pakkemultiplikatorer, leveringsdatoer og ERP-kladder med tydelige QA-flag.</p>
     <ul>
-      <li><strong>Dansk ekstraktion:</strong> Genkender SKU'er, aliaser, pakkemultiplikatorer (<em>"2 kasser à 10 stk"</em>), PO-/sagsnr., leveringsdatoer (<em>"på torsdag"</em>, <em>"uge 3"</em>) og byggepladsadresser.</li>
-      <li><strong>Ingen tavse fejl:</strong> Markerer ukendte varer (<em>"samme som sidst"</em>), manglende mængde/PO, hasteordrer, weekenddatoer, duplikater og nævnt særrabat før oprettelse i ERP.</li>
-      <li><strong>ERP-eksport:</strong> Skift direkte mellem e-conomic-ordrekladde, Business Central / Uniconta salgsordre-JSON og n8n-webhookrouting.</li>
+      <li><strong>Ingen tavse fejl:</strong> Markerer ukendte varer (<em>"samme som sidst"</em>), enhedsafvigelser, manglende PO, hasteordrer og særrabat samt eksporterer til e-conomic, Business Central / Uniconta og n8n.</li>
     </ul>
   </div>
 
   <div class="project">
     <div class="project__head">
-      <span class="project__title">3. n8n-workflow, drift &amp; portefølje</span>
+      <span class="project__title">4. Cloud IaC, Observability, Workflows &amp; 6-Jobs CI/CD</span>
       <a class="project__link" href="https://github.com/Xemios/smithaalbaek-platform">github.com/Xemios/smithaalbaek-platform</a>
     </div>
-    <p>Live-eksekveret 2-spors n8n-workflow mod begge API'er (auto-kladde vs. manuel godkendelse) med read-only SQLite SQL-katalog/aftaledatabase, hærdet Ubuntu 24.04 VPS (SSH-nøglelogin, UFW + Fail2ban + Tailscale, non-root read-only Docker Compose, Caddy HTTP/3 + HSTS, krypterede natlige Restic-backups), Playwright E2E + pytest i GitHub Actions CI og WCAG 2.1 AA.</p>
+    <p>Modulær <strong>Azure Terraform</strong> (Container Apps, privat PostgreSQL 16 Flexible Server, Key Vault RBAC), <strong>Helm/Kubernetes</strong> (<code>kubeconform</code>, non-root/read-only Pods, <code>NetworkPolicy</code>, HPA/PDB), Prometheus/Grafana/OTel, eksekveret n8n + Power Automate/Make flows, hærdet Ubuntu 24.04 VPS (Caddy HTTP/3 + HSTS + CSP, Restic-backups) og 122 tests + 4/4 Playwright E2E + <code>ruff</code>/<code>bandit</code> i CI.</p>
   </div>
 
   <div class="two-col">
     <div class="col">
-      <h2>Hvad jeg kan hjælpe med</h2>
+      <h2>Kernekompetencer</h2>
       <div class="offer-item">
-        <strong>Back-office-automatisering:</strong> Tilbud, fakturering, ordremail → ERP-kladde og robust sammenkobling mellem webshop og ERP.
+        <strong>AI/RAG &amp; procesautomatisering:</strong> Kilde-forankret Hybrid RAG med eval-gates samt Power Automate, Make og n8n med human-in-the-loop godkendelse.
       </div>
       <div class="offer-item">
-        <strong>Faktura- &amp; rabataftalekontrol:</strong> Automatisk gennemgang af OIOUBL/Peppol XML-fakturaer mod grossistprisfiler til e-conomic.
+        <strong>API-, webhook- &amp; ERP-integration:</strong> Idempotente HMAC-webhooks med DLQ, OIOUBL/Peppol XML-kontrol og kladdeintegration til danske ERP-systemer.
       </div>
       <div class="offer-item">
-        <strong>D&amp;V-aflevering &amp; webhygiejne:</strong> Strukturerede drifts-/vedligeholdelsespakker samt autoriseret, defensiv sikkerheds- og tilgængelighedsgennemgang (Tilgængelighedsloven / WCAG AA).
+        <strong>Sikker drift, Cloud IaC &amp; QA:</strong> Containerhærdning, Terraform, Helm/K8s, observability, E2E-testautomatisering og WCAG 2.1 AA.
       </div>
     </div>
 
     <div class="col">
-      <h2>Teknologi &amp; dansk SMV-fokus</h2>
+      <h2>Teknisk stack &amp; tilgængelighed</h2>
       <div class="stack-block">
-        <span class="stack-label">Kode &amp; drift:</span> Python 3.12, FastAPI, SQL (SQLite), Docker/Compose, Linux (Ubuntu 24.04), Caddy, Restic, GitHub Actions CI, pytest, Playwright, REST/JSON/XML, HTML/CSS/JS (WCAG AA).
+        <span class="stack-label">Kode, Data &amp; AI:</span> Python 3.12, FastAPI, TypeScript (strict), React 19, Vite, Tailwind, PostgreSQL 16 (<code>pgvector</code>), SQLAlchemy/Alembic, SQLite, REST/JSON/XML.
       </div>
       <div class="stack-block">
-        <span class="stack-label">SMV-økosystem:</span> e-conomic, Minuba, Ordrestyring, Hubhus, Business Central, Uniconta, Tracezilla, Shopify/Shipmondo, WooCommerce, DanDomain, Magento 2, n8n.
+        <span class="stack-label">Cloud, Ops &amp; QA:</span> Azure Terraform, Kubernetes/Helm, Docker, Linux, Caddy, Prometheus/Grafana/OTel, Restic, GitHub Actions, pytest, Vitest, Playwright.
       </div>
       <div class="stack-block">
-        <span class="stack-label">Samarbejdsform:</span> Tilgængelig for fuldtid (remote / hybrid i Aarhus), lønnet deltid, projektansættelse eller en betalt pilotopgave.
+        <span class="stack-label">Workflows &amp; ERP:</span> Power Automate, n8n, Make.com, e-conomic, Business Central, Uniconta, Minuba, Shopify · <strong>Fuldtid remote / hybrid i Aarhus</strong>.
       </div>
     </div>
   </div>
 
   <div class="footer-note">
-    <span>100 % fiktive danske data · ingen lagring af brugerinput.</span>
+    <span>100 % fiktive danske testdata · hærdede read-only containere.</span>
     <span>Opdateret: 31. december 2026 · <a href="https://smithaalbaek.dk">smithaalbaek.dk</a></span>
   </div>
 </body>

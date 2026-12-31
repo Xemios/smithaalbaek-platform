@@ -1,0 +1,17 @@
+apiVersion: v2
+name: smithaalbaek-platform
+description: Production Helm chart for Calvin Smith Aalbaek's B2B Finance, Order QA, Hybrid RAG & Webhook Operations Platform
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - fastapi
+  - react
+  - postgresql
+  - pgvector
+  - prometheus
+  - opentelemetry
+  - b2b-automation
+maintainers:
+  - name: Calvin Smith Aalbaek
+    url: https://smithaalbaek.dk

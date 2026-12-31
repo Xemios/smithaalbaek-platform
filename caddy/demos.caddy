@@ -51,3 +51,39 @@ ordre.smithaalbaek.dk {
 		}
 	}
 }
+
+hub.smithaalbaek.dk {
+	encode zstd gzip
+	request_body {
+		max_size 512KB
+	}
+	header {
+		defer
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	handle /metrics* {
+		respond "Forbidden" 403
+	}
+	handle /health {
+		reverse_proxy 127.0.0.1:8103
+	}
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8103 {
+			health_uri /health
+			health_interval 30s
+		}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8104 {
+			health_uri /ui-health
+			health_interval 30s
+		}
+	}
+	log {
+		output file /var/log/caddy/hub.smithaalbaek.dk.log {
+			roll_size 20MiB
+			roll_keep 5
+		}
+	}
+}

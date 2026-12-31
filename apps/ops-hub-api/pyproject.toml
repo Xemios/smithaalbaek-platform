@@ -1,0 +1,35 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+markers = [
+    "integration: requires a real PostgreSQL 16 + pgvector (TEST_DATABASE_URL); skipped otherwise",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning:opentelemetry.*",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 140
+extend-exclude = [".venv", "venv"]
+
+[tool.ruff.lint]
+# Explicit rule set so new ruff releases cannot silently change what CI enforces.
+select = ["E", "F", "W", "B", "S", "I", "UP", "SIM", "RUF", "FURB", "TRY"]
+ignore = [
+    "E501",    # long SQL/regex/content lines are intentional; formatter-agnostic
+    "B008",    # FastAPI dependency defaults
+    "TRY003",  # descriptive exception messages are fine
+    "TRY300",
+    "RUF001", "RUF002", "RUF003",  # Danish text and typographic dashes/multiplication signs are intentional
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S608"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "evals"]
+
+[tool.bandit]
+exclude_dirs = ["tests"]

@@ -1,0 +1,72 @@
+groups:
+  - name: smithaalbaek-ops-hub-slo
+    interval: 30s
+    rules:
+      - alert: OpsHubHigh5xxErrorRate
+        expr: |
+          (
+            sum(rate(opshub_http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(opshub_http_requests_total[5m])), 1e-9)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          service: ops-hub-api
+        annotations:
+          summary: "High HTTP 5xx error rate on ops-hub-api (>5%)"
+          description: "ops-hub-api 5xx error ratio has exceeded 5% over the last 5 minutes (current value: {{ $value | humanizePercentage }})."
+
+      - alert: OpsHubRagHighLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le, mode) (rate(opshub_rag_query_duration_seconds_bucket[5m]))
+          ) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          service: ops-hub-api
+        annotations:
+          summary: "Hybrid RAG p95 latency above 500ms ({{ $labels.mode }})"
+          description: "p95 latency for ops-hub-api RAG queries in mode '{{ $labels.mode }}' exceeded 500ms for 5m (current: {{ $value | humanizeDuration }})."
+
+      - alert: OpsHubWebhookDLQPending
+        expr: max(opshub_dlq_pending) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: ops-hub-api
+        annotations:
+          summary: "Webhook Dead-Letter Queue has pending deliveries"
+          description: "{{ $value }} webhook delivery/deliveries have remained in 'dlq' state for over 5 minutes. Inspect and replay via hub.smithaalbaek.dk."
+
+      - alert: OpsHubPostgresDown
+        expr: min(opshub_db_up) == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: postgres
+        annotations:
+          summary: "PostgreSQL 16 + pgvector unreachable from ops-hub-api"
+          description: "ops-hub-api reported opshub_db_up == 0 for more than 1 minute. Verify PostgreSQL container/Flexible Server health and network connectivity."
+
+      - alert: OpsHubServiceDown
+        expr: up{job="ops-hub-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: ops-hub-api
+        annotations:
+          summary: "ops-hub-api Prometheus scrape target is down"
+          description: "Prometheus cannot scrape ops-hub-api:8000/metrics for more than 1 minute."
+
+      - alert: OpsHubWebhookAuthRejectionSpike
+        expr: sum(rate(opshub_webhook_events_total{outcome="rejected"}[5m])) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+          service: ops-hub-api
+        annotations:
+          summary: "Elevated HMAC webhook signature rejections (HTTP 401)"
+          description: "ops-hub-api is rejecting >0.2 webhooks/sec due to invalid X-Hub-Signature-256 headers. Check upstream secret rotation or spoofing attempts."

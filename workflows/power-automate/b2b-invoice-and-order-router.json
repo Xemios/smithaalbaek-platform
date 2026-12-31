@@ -1,0 +1,360 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "fakturaApiBaseUrl": {
+      "type": "String",
+      "defaultValue": "https://faktura.smithaalbaek.dk",
+      "metadata": {
+        "description": "Base URL for the deterministic OIOUBL 2.02 / Peppol BIS 3.0 invoice auditor API."
+      }
+    },
+    "ordreApiBaseUrl": {
+      "type": "String",
+      "defaultValue": "https://ordre.smithaalbaek.dk",
+      "metadata": {
+        "description": "Base URL for the Danish B2B email order parser and QA rule engine."
+      }
+    },
+    "opsHubApiBaseUrl": {
+      "type": "String",
+      "defaultValue": "https://hub.smithaalbaek.dk",
+      "metadata": {
+        "description": "Base URL for the Operations Hub webhook ingestion and PostgreSQL audit ledger."
+      }
+    },
+    "webhookHmacSignatureHeader": {
+      "type": "SecureString",
+      "metadata": {
+        "description": "Pre-computed or Key Vault-backed X-Hub-Signature-256 header value (sha256=<hex>) for authenticating deliveries to hub.smithaalbaek.dk/api/webhooks/ingest."
+      }
+    },
+    "approverEmail": {
+      "type": "String",
+      "defaultValue": "finance-qa@example.dk",
+      "metadata": {
+        "description": "Human-in-the-loop Microsoft Teams / Outlook approver for invoice overcharges and order QA holds."
+      }
+    },
+    "teamsChannelWebhookUrl": {
+      "type": "SecureString",
+      "metadata": {
+        "description": "Microsoft Teams incoming workflow webhook URL for #finance-and-order-qa notifications."
+      }
+    }
+  },
+  "triggers": {
+    "When_a_B2B_Document_Arrives": {
+      "type": "Request",
+      "kind": "Http",
+      "inputs": {
+        "schema": {
+          "type": "object",
+          "required": [
+            "document_type",
+            "idempotency_key"
+          ],
+          "properties": {
+            "document_type": {
+              "type": "string",
+              "enum": [
+                "invoice_xml",
+                "order_email"
+              ]
+            },
+            "idempotency_key": {
+              "type": "string"
+            },
+            "sender_email": {
+              "type": "string"
+            },
+            "subject": {
+              "type": "string"
+            },
+            "email_body": {
+              "type": "string"
+            },
+            "reference_date": {
+              "type": "string"
+            },
+            "target_erp": {
+              "type": "string",
+              "default": "business_central"
+            },
+            "xml_content": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "actions": {
+    "Switch_Document_Type": {
+      "type": "Switch",
+      "expression": "@triggerBody()?['document_type']",
+      "runAfter": {},
+      "cases": {
+        "Case_Invoice_XML": {
+          "case": "invoice_xml",
+          "actions": {
+            "HTTP_Audit_OIOUBL_Invoice": {
+              "type": "Http",
+              "runAfter": {},
+              "inputs": {
+                "method": "POST",
+                "uri": "@{parameters('fakturaApiBaseUrl')}/api/audit",
+                "headers": {
+                  "Content-Type": "application/json",
+                  "Accept": "application/json"
+                },
+                "body": {
+                  "xml_content": "@triggerBody()?['xml_content']"
+                },
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 3,
+                  "interval": "PT5S"
+                }
+              }
+            },
+            "Condition_Invoice_Discrepancy": {
+              "type": "If",
+              "runAfter": {
+                "HTTP_Audit_OIOUBL_Invoice": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@body('HTTP_Audit_OIOUBL_Invoice')?['summary']?['status']",
+                      "discrepancy_found"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Teams_Human_Approval_Invoice_Dispute": {
+                  "type": "Http",
+                  "runAfter": {},
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@parameters('teamsChannelWebhookUrl')",
+                    "headers": {
+                      "Content-Type": "application/json"
+                    },
+                    "body": {
+                      "title": "Invoice Payment Hold — Human QA Approval Required",
+                      "approver": "@parameters('approverEmail')",
+                      "invoice_status": "@body('HTTP_Audit_OIOUBL_Invoice')?['summary']?['status']",
+                      "overcharge_excl_vat_dkk": "@body('HTTP_Audit_OIOUBL_Invoice')?['summary']?['total_overcharge_excl_vat_dkk']",
+                      "dispute_draft_da": "@body('HTTP_Audit_OIOUBL_Invoice')?['supplier_dispute_message_da']",
+                      "action_required": "Approve supplier dispute email in Outlook or release payment in e-conomic."
+                    }
+                  }
+                },
+                "HTTP_Ingest_Invoice_Hold_Event": {
+                  "type": "Http",
+                  "runAfter": {
+                    "Teams_Human_Approval_Invoice_Dispute": [
+                      "Succeeded"
+                    ]
+                  },
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@{parameters('opsHubApiBaseUrl')}/api/webhooks/ingest",
+                    "headers": {
+                      "Content-Type": "application/json",
+                      "X-Hub-Signature-256": "@parameters('webhookHmacSignatureHeader')",
+                      "X-Idempotency-Key": "@{triggerBody()?['idempotency_key']}-invoice-hold"
+                    },
+                    "body": {
+                      "event_type": "economic.invoice.discrepancy",
+                      "source_system": "power-automate",
+                      "payload": {
+                        "routing_decision": "HOLD_PAYMENT_AND_DISPUTE",
+                        "approver": "@parameters('approverEmail')",
+                        "overcharge_excl_vat_dkk": "@body('HTTP_Audit_OIOUBL_Invoice')?['summary']?['total_overcharge_excl_vat_dkk']"
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "HTTP_Ingest_Invoice_Clean_Event": {
+                    "type": "Http",
+                    "runAfter": {},
+                    "inputs": {
+                      "method": "POST",
+                      "uri": "@{parameters('opsHubApiBaseUrl')}/api/webhooks/ingest",
+                      "headers": {
+                        "Content-Type": "application/json",
+                        "X-Hub-Signature-256": "@parameters('webhookHmacSignatureHeader')",
+                        "X-Idempotency-Key": "@{triggerBody()?['idempotency_key']}-invoice-clean"
+                      },
+                      "body": {
+                        "event_type": "economic.invoice.audited",
+                        "source_system": "power-automate",
+                        "payload": {
+                          "routing_decision": "AUTO_POST_ECONOMIC_DRAFT",
+                          "audit_status": "@body('HTTP_Audit_OIOUBL_Invoice')?['summary']?['status']"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "Case_Order_Email": {
+          "case": "order_email",
+          "actions": {
+            "HTTP_Parse_B2B_Order": {
+              "type": "Http",
+              "runAfter": {},
+              "inputs": {
+                "method": "POST",
+                "uri": "@{parameters('ordreApiBaseUrl')}/api/parse",
+                "headers": {
+                  "Content-Type": "application/json",
+                  "Accept": "application/json"
+                },
+                "body": {
+                  "sender_email": "@triggerBody()?['sender_email']",
+                  "subject": "@triggerBody()?['subject']",
+                  "email_body": "@triggerBody()?['email_body']",
+                  "reference_date": "@triggerBody()?['reference_date']",
+                  "target_erp": "@coalesce(triggerBody()?['target_erp'], 'business_central')"
+                },
+                "retryPolicy": {
+                  "type": "exponential",
+                  "count": 3,
+                  "interval": "PT5S"
+                }
+              }
+            },
+            "Condition_Order_QA_Flags": {
+              "type": "If",
+              "runAfter": {
+                "HTTP_Parse_B2B_Order": [
+                  "Succeeded"
+                ]
+              },
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@body('HTTP_Parse_B2B_Order')?['summary']?['status']",
+                      "qa_review_required"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Teams_Human_Approval_Order_QA": {
+                  "type": "Http",
+                  "runAfter": {},
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@parameters('teamsChannelWebhookUrl')",
+                    "headers": {
+                      "Content-Type": "application/json"
+                    },
+                    "body": {
+                      "title": "B2B Sales Order QA Gate — Human Verification Needed",
+                      "approver": "@parameters('approverEmail')",
+                      "critical_flags": "@body('HTTP_Parse_B2B_Order')?['summary']?['critical_flags']",
+                      "estimated_total_incl_vat_dkk": "@body('HTTP_Parse_B2B_Order')?['summary']?['estimated_total_incl_vat_dkk']",
+                      "sender_email": "@triggerBody()?['sender_email']",
+                      "action_required": "Confirm pack multiplier / delivery week before posting Business Central sales draft."
+                    }
+                  }
+                },
+                "HTTP_Ingest_Order_Hold_Event": {
+                  "type": "Http",
+                  "runAfter": {
+                    "Teams_Human_Approval_Order_QA": [
+                      "Succeeded"
+                    ]
+                  },
+                  "inputs": {
+                    "method": "POST",
+                    "uri": "@{parameters('opsHubApiBaseUrl')}/api/webhooks/ingest",
+                    "headers": {
+                      "Content-Type": "application/json",
+                      "X-Hub-Signature-256": "@parameters('webhookHmacSignatureHeader')",
+                      "X-Idempotency-Key": "@{triggerBody()?['idempotency_key']}-order-hold"
+                    },
+                    "body": {
+                      "event_type": "b2b.order.qa_hold",
+                      "source_system": "power-automate",
+                      "payload": {
+                        "routing_decision": "HOLD_FOR_HUMAN_QA",
+                        "critical_flags": "@body('HTTP_Parse_B2B_Order')?['summary']?['critical_flags']",
+                        "estimated_total_incl_vat_dkk": "@body('HTTP_Parse_B2B_Order')?['summary']?['estimated_total_incl_vat_dkk']"
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "HTTP_Ingest_Order_Clean_Event": {
+                    "type": "Http",
+                    "runAfter": {},
+                    "inputs": {
+                      "method": "POST",
+                      "uri": "@{parameters('opsHubApiBaseUrl')}/api/webhooks/ingest",
+                      "headers": {
+                        "Content-Type": "application/json",
+                        "X-Hub-Signature-256": "@parameters('webhookHmacSignatureHeader')",
+                        "X-Idempotency-Key": "@{triggerBody()?['idempotency_key']}-order-clean"
+                      },
+                      "body": {
+                        "event_type": "b2b.order.parsed",
+                        "source_system": "power-automate",
+                        "payload": {
+                          "routing_decision": "AUTO_POST_ERP_DRAFT",
+                          "target_erp": "@coalesce(triggerBody()?['target_erp'], 'business_central')"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "default": {
+        "actions": {}
+      }
+    },
+    "Response_Pipeline_Result": {
+      "type": "Response",
+      "kind": "Http",
+      "runAfter": {
+        "Switch_Document_Type": [
+          "Succeeded"
+        ]
+      },
+      "inputs": {
+        "statusCode": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "routed",
+          "document_type": "@triggerBody()?['document_type']",
+          "idempotency_key": "@triggerBody()?['idempotency_key']",
+          "workflow": "smithaalbaek-power-automate-b2b-router"
+        }
+      }
+    }
+  },
+  "outputs": {}
+}

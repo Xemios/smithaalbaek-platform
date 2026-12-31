@@ -1,0 +1,37 @@
+# Example non-secret Terraform variable values for Danish / Nordic production.
+# Pass sensitive values via environment variables — NEVER commit secrets:
+#   export TF_VAR_postgres_admin_password="<strong-random-password>"
+#   export TF_VAR_webhook_hmac_secret="<strong-hmac-secret>"
+
+project_name = "smithaalbaek"
+environment  = "prod"
+location     = "swedencentral"
+
+vnet_address_space   = "10.42.0.0/16"
+app_subnet_cidr      = "10.42.0.0/23"
+postgres_subnet_cidr = "10.42.10.0/28"
+admin_subnet_cidr    = "10.42.20.0/28"
+
+# Restrict SSH strictly to Tailscale CGNAT (never 0.0.0.0/0)
+allowed_ssh_cidrs = ["100.64.0.0/10"]
+
+postgres_sku_name              = "GP_Standard_D2s_v3"
+postgres_storage_mb            = 32768
+postgres_backup_retention_days = 14
+postgres_geo_redundant_backup  = false
+postgres_admin_username        = "ops_hub_admin"
+postgres_database_name         = "ops_hub"
+
+llm_provider = "deterministic"
+
+faktura_image     = "ghcr.io/xemios/smithaalbaek-faktura-auditor:1.0.0"
+ordre_image       = "ghcr.io/xemios/smithaalbaek-ordre-parser:1.0.0"
+ops_hub_api_image = "ghcr.io/xemios/smithaalbaek-ops-hub-api:1.0.0"
+ops_hub_ui_image  = "ghcr.io/xemios/smithaalbaek-ops-hub-ui:1.0.0"
+
+tags = {
+  owner       = "calvin-smith-aalbaek"
+  repository  = "smithaalbaek-platform"
+  managed_by  = "terraform"
+  data_region = "eu-nordic"
+}

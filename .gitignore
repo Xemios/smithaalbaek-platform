@@ -6,3 +6,5 @@ venv/
 .env
 *.log
 .DS_Store
+apps/ops-hub-ui/node_modules/
+apps/ops-hub-ui/dist/

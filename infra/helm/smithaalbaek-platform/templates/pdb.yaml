@@ -1,0 +1,25 @@
+{{- if .Values.pdb.enabled }}
+{{- $services := list
+  (dict "name" "faktura-auditor" "cfg" .Values.fakturaAuditor)
+  (dict "name" "ordre-parser" "cfg" .Values.ordreParser)
+  (dict "name" "ops-hub-api" "cfg" .Values.opsHubApi)
+  (dict "name" "ops-hub-ui" "cfg" .Values.opsHubUi)
+-}}
+{{- range $svc := $services }}
+{{- if $svc.cfg.enabled }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "smithaalbaek.fullname" $ }}-{{ $svc.name }}
+  namespace: {{ include "smithaalbaek.namespace" $ }}
+  labels:
+    {{- include "smithaalbaek.componentLabels" (dict "root" $ "component" $svc.name) | nindent 4 }}
+spec:
+  minAvailable: {{ $.Values.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "smithaalbaek.componentSelectorLabels" (dict "root" $ "component" $svc.name) | nindent 6 }}
+{{- end }}
+{{- end }}
+{{- end }}
