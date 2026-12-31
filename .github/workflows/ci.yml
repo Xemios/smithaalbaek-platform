@@ -111,7 +111,7 @@ jobs:
           terraform fmt -check -recursive
           terraform init -backend=false
           terraform validate
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
         with:
           version: "v3.16.4"
       - name: Lint and schema-validate Helm chart (kubeconform)
