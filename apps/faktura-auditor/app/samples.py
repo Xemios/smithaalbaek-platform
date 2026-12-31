@@ -1,123 +1,12 @@
 from __future__ import annotations
 
-from decimal import Decimal
-
-from .models import AgreementItem, DiscountAgreement
+from .db import fetch_agreement
+from .models import DiscountAgreement
 
 
 def get_default_agreement() -> DiscountAgreement:
-    """100% syntetisk dansk VVS/El-grossist rabataftale til demoformål."""
-    return DiscountAgreement(
-        agreement_id="AFT-2027-NORD-01",
-        name="VVS & El Engros Rammeaftale 2027 (Fiktiv AO/BD/Solar-stil)",
-        supplier_group="Nordjysk VVS-Engros & Dansk El-Grossist Nord (Fiktive)",
-        currency="DKK",
-        expected_vat_pct=Decimal("25.0"),
-        price_tolerance_dkk=Decimal("0.50"),
-        price_tolerance_pct=Decimal("0.5"),
-        allow_unagreed_charges=False,
-        items=[
-            AgreementItem(
-                sku="VVS-402190",
-                name="Uponor PEX-a rør i rør 15 mm (50 m rulle)",
-                category="VVS — Rør & slanger",
-                unit="RL",
-                list_price_dkk=Decimal("1250.00"),
-                discount_pct=Decimal("52.0"),
-                net_price_dkk=Decimal("600.00"),
-                expected_vat_pct=Decimal("25.0"),
-                economic_account=1310,
-            ),
-            AgreementItem(
-                sku="VVS-118450",
-                name="Viega Profipress kobberbøjning 22 mm 90°",
-                category="VVS — Fittings",
-                unit="STK",
-                list_price_dkk=Decimal("95.00"),
-                discount_pct=Decimal("40.0"),
-                net_price_dkk=Decimal("57.00"),
-                expected_vat_pct=Decimal("25.0"),
-                economic_account=1310,
-            ),
-            AgreementItem(
-                sku="VVS-773100",
-                name="Grundfos Alpha2 25-40 180 cirkulationspumpe",
-                category="VVS — Pumper & varme",
-                unit="STK",
-                list_price_dkk=Decimal("2950.00"),
-                discount_pct=Decimal("36.0"),
-                net_price_dkk=Decimal("1888.00"),
-                expected_vat_pct=Decimal("25.0"),
-                economic_account=1310,
-            ),
-            AgreementItem(
-                sku="VVS-309210",
-                name="Danfoss RA-N 15 radiatorventil vinkelløb",
-                category="VVS — Ventiler",
-                unit="STK",
-                list_price_dkk=Decimal("310.00"),
-                discount_pct=Decimal("45.0"),
-                net_price_dkk=Decimal("170.50"),
-                expected_vat_pct=Decimal("25.0"),
-                economic_account=1310,
-            ),
-            AgreementItem(
-                sku="VVS-309225",
-                name="Danfoss Aveo termostatføler RA-klik",
-                category="VVS — Ventiler",
-                unit="STK",
-                list_price_dkk=Decimal("260.00"),
-                discount_pct=Decimal("45.0"),
-                net_price_dkk=Decimal("143.00"),
-                expected_vat_pct=Decimal("25.0"),
-                economic_account=1310,
-            ),
-            AgreementItem(
-                sku="EL-108420",
-                name="NOIKLX 5G2,5 mm² installationskabel (100 m)",
-                category="El — Kabler",
-                unit="RL",
-                list_price_dkk=Decimal("1680.00"),
-                discount_pct=Decimal("48.0"),
-                net_price_dkk=Decimal("873.60"),
-                expected_vat_pct=Decimal("25.0"),
-                economic_account=1320,
-            ),
-            AgreementItem(
-                sku="EL-204115",
-                name="LK FUGA stikkontakt 1,5M m/jord hvid",
-                category="El — Installationsmateriel",
-                unit="STK",
-                list_price_dkk=Decimal("165.00"),
-                discount_pct=Decimal("42.0"),
-                net_price_dkk=Decimal("95.70"),
-                expected_vat_pct=Decimal("25.0"),
-                economic_account=1320,
-            ),
-            AgreementItem(
-                sku="EL-305900",
-                name="Schneider Acti9 iC60N 16A C 3P+N automatsikring",
-                category="El — Tavlekomponenter",
-                unit="STK",
-                list_price_dkk=Decimal("640.00"),
-                discount_pct=Decimal("45.0"),
-                net_price_dkk=Decimal("352.00"),
-                expected_vat_pct=Decimal("25.0"),
-                economic_account=1320,
-            ),
-            AgreementItem(
-                sku="EL-512040",
-                name="SG Armaturen Junistar Soft LED 2700K mat hvid",
-                category="El — Belysning",
-                unit="STK",
-                list_price_dkk=Decimal("490.00"),
-                discount_pct=Decimal("35.0"),
-                net_price_dkk=Decimal("318.50"),
-                expected_vat_pct=Decimal("25.0"),
-                economic_account=1320,
-            ),
-        ],
-    )
+    """100% syntetisk dansk VVS/El-grossist rabataftale til demoformål (fra read-only SQLite)."""
+    return fetch_agreement()
 
 
 SAMPLE_OIOUBL_OVERCHARGE = """<?xml version="1.0" encoding="UTF-8"?>

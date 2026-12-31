@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from .auditor import InvoiceParseError, audit_invoice_xml
+from .db import get_agreement_summary
 from .models import AuditRequest, AuditResponse, DiscountAgreement
 from .samples import SAMPLE_INVOICES, get_default_agreement
 
@@ -71,6 +72,15 @@ async def list_samples():
     return {
         "agreement": get_default_agreement().model_dump(mode="json"),
         "samples": SAMPLE_INVOICES,
+    }
+
+
+@app.get("/api/agreement/summary")
+async def agreement_summary():
+    return {
+        "database": "sqlite3 (read-only in-memory reference agreement)",
+        "agreement_id": "AFT-2027-NORD-01",
+        "groups": get_agreement_summary(),
     }
 
 

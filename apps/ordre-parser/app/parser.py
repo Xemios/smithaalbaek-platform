@@ -741,6 +741,7 @@ def _extract_lines(main_body: str, catalog: list[CatalogItem]) -> tuple[list[Par
                     )
                 )
             if unit_mismatch and matched_item is not None:
+                price_dk = f"{matched_item.unit_price_dkk:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
                 flags.append(
                     QaFlag(
                         code="UNIT_MISMATCH",
@@ -749,7 +750,7 @@ def _extract_lines(main_body: str, catalog: list[CatalogItem]) -> tuple[list[Par
                         title=f"Linje {line_no}: Enhed '{unit}' matcher ikke katalogets '{matched_item.unit}' ({matched_item.sku})",
                         detail=(
                             f"{matched_item.sku} ({matched_item.name}) prissættes pr. {matched_item.unit} "
-                            f"({matched_item.unit_price_dkk:.2f} kr.), men mailen bestiller i '{unit}'. "
+                            f"({price_dk} kr.), men mailen bestiller i '{unit}'. "
                             "Bekræft korrekt antal og enhed for at undgå fejlprissætning."
                         ),
                     )

@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 from decimal import Decimal
+import sqlite3
 
+import pytest
 from fastapi.testclient import TestClient
 
+from app.catalog import find_customer_by_domain, find_product_by_sku
+from app.db import get_connection
 from app.main import app
 from app.samples import SAMPLE_EMAILS
 
@@ -278,3 +282,49 @@ def test_iso_week_53_rollover_past_date_holiday_discount_and_alle_address():
     p_codes = {f["code"] for f in dp["qa_flags"]}
     assert "PAST_DELIVERY_DATE" in p_codes
     assert "RUSH_DELIVERY_FLAG" not in p_codes
+
+
+def test_sql_parameterized_lookups_and_injection_safety():
+    item = find_product_by_sku("VVS-402190")
+    assert item is not None
+    assert item.sku == "VVS-402190"
+    assert item.unit_price_dkk == Decimal("600.00")
+    assert item.aliases == [
+        "pex 15mm",
+        "pex 15 mm",
+        "pex 15",
+        "pex-a 15",
+        "rør i rør 15",
+        "uponor pex",
+    ]
+    assert find_product_by_sku("' OR '1'='1") is None
+
+    customer = find_customer_by_domain("fjordensvvs-demo.dk")
+    assert customer is not None
+    assert customer.customer_number == "K-1042"
+    assert customer.cvr == "DK10000099"
+    assert find_customer_by_domain("' OR '1'='1") is None
+
+
+def test_sql_database_is_read_only():
+    conn = get_connection()
+    with pytest.raises(sqlite3.OperationalError):
+        conn.execute(
+            "INSERT INTO customers (customer_number, name, cvr, email_domain, default_address, payment_terms) "
+            "VALUES ('K-9999', 'Injected', 'DK99999999', 'evil.example', 'Nowhere', 'Netto 0')"
+        )
+
+
+def test_catalog_summary_endpoint():
+    res = client.get("/api/catalog/summary")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["database"] == "sqlite3 (read-only in-memory reference catalog)"
+    assert data["total_products"] == 10
+    assert data["total_customers"] == 3
+    assert len(data["categories"]) == 9
+    assert sum(cat["item_count"] for cat in data["categories"]) == 10
+    ventiler = next(c for c in data["categories"] if c["category"] == "VVS — Ventiler")
+    assert ventiler["item_count"] == 2
+    assert ventiler["min_price_dkk"] == 143.0
+    assert ventiler["max_price_dkk"] == 170.5

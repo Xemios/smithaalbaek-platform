@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from .catalog import get_catalog, get_customers
+from .catalog import get_catalog, get_catalog_summary, get_customers
 from .models import ParseOrderRequest, ParseOrderResponse
 from .parser import parse_order_email
 from .samples import SAMPLE_EMAILS
@@ -71,6 +71,16 @@ async def list_samples():
         "samples": SAMPLE_EMAILS,
         "catalog": [item.model_dump(mode="json") for item in get_catalog()],
         "customers": [c.model_dump(mode="json") for c in get_customers()],
+    }
+
+
+@app.get("/api/catalog/summary")
+async def catalog_summary():
+    return {
+        "database": "sqlite3 (read-only in-memory reference catalog)",
+        "categories": get_catalog_summary(),
+        "total_products": len(get_catalog()),
+        "total_customers": len(get_customers()),
     }
 
 

@@ -41,19 +41,23 @@ flowchart LR
     H["Ubuntu 24.04 VPS (SSH key-only, UFW, Fail2ban, Tailscale)"] -.->|Nightly encrypted Restic| B["Off-site Encrypted Backup"]
 ```
 
+- **Normalized read-only SQLite SQL master data:** Both services load checked-in normalized SQL schemas (`app/sql/schema.sql`, `app/sql/seed.sql`) with `FOREIGN KEY` constraints, indexes, and parameterized `JOIN` / `GROUP BY` queries (`/api/agreement/summary`, `/api/catalog/summary`), locked read-only via `PRAGMA query_only = ON` in memory so `read_only: true` containers stay immutable and zero user inputs are stored.
 - **Deterministic financial & XML safety:** Exact `decimal.Decimal` arithmetic (zero float drift, zero blind LLM math on invoice totals), XXE-hardened XML parsing via `defusedxml`, 512 KB XML upload cap (`413` on `/api/audit/upload`), and Pydantic v2 max-length validation (`512 KB` / `64 KB`) on JSON endpoints.
 - **Container & host hardening:** Non-root container user (`app`), `read_only: true` root filesystem with `/tmp` tmpfs, `no-new-privileges:true`, `cap_drop: [ALL]`, memory/CPU/PIDs limits, loopback-only port bindings (`127.0.0.1:8101` / `8102`), built-in `/health` Docker healthchecks, UFW + Fail2ban + Tailscale, and automated nightly encrypted Restic off-site backups.
 - **Strict web security & accessibility:** Caddy automatic TLS (HTTP/2 & HTTP/3), HSTS (`includeSubDomains`), strict `Content-Security-Policy` (`script-src 'self'` / `'none'` on static landing), `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, semantic HTML, skip-links, keyboard focus, and WCAG 2.1 AA contrast.
-- **Automated testing & CI:** Full `pytest` suites covering XML auditing, XXE rejection, VAT/discount edge cases, Danish order parsing, pack multipliers, and QA flags — run automatically on every push via [GitHub Actions CI](./.github/workflows/ci.yml).
+- **Automated unit, SQL & Playwright E2E testing:** Full `pytest` unit/SQL suites (XML auditing, XXE rejection, VAT/discount edge cases, Danish order parsing, parameterized SQL injection safety, read-only enforcement) plus headless Chromium Playwright browser E2E tests ([e2e/test_browser_e2e.py](./e2e/test_browser_e2e.py)) — run automatically on every push via [GitHub Actions CI](./.github/workflows/ci.yml).
 
 ---
 
 ## Local Development & Testing
 
 ```bash
-# Run automated test suites for both services
+# Run automated unit & SQL test suites for both services
 cd apps/faktura-auditor && pytest -v
 cd ../ordre-parser && pytest -v
+
+# Run Playwright Chromium browser E2E tests (local or live with E2E_LIVE=1)
+cd ../.. && pytest -v e2e/test_browser_e2e.py
 
 # Build and start both containers locally
 docker compose up -d --build

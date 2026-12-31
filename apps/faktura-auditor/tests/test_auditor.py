@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from decimal import Decimal
+import sqlite3
 
+import pytest
 from fastapi.testclient import TestClient
 
+from app.db import find_agreement_item, get_connection
 from app.main import app
 from app.samples import (
     SAMPLE_OIOUBL_CLEAN,
@@ -223,3 +226,39 @@ def test_dispute_message_respects_allow_unagreed_charges_and_el_account_fallback
     accts = {v["account"]["accountNumber"] for v in res_el.json()["economic_draft"]["entries"]["financeVouchers"]}
     assert 1310 not in accts
     assert 1320 in accts
+
+
+def test_sql_parameterized_agreement_lookup_and_injection_safety():
+    item = find_agreement_item("VVS-402190")
+    assert item is not None
+    assert item.sku == "VVS-402190"
+    assert item.net_price_dkk == Decimal("600.00")
+    assert item.list_price_dkk == Decimal("1250.00")
+    assert item.discount_pct == Decimal("52.0")
+    assert item.economic_account == 1310
+    assert find_agreement_item("' OR 1=1 --") is None
+
+
+def test_sql_agreement_database_is_read_only():
+    conn = get_connection()
+    with pytest.raises(sqlite3.OperationalError):
+        conn.execute("DELETE FROM agreement_items WHERE sku = 'VVS-402190'")
+    with pytest.raises(sqlite3.OperationalError):
+        conn.execute(
+            "INSERT INTO agreements (agreement_id, name, supplier_group, currency, expected_vat_pct, "
+            "price_tolerance_dkk, price_tolerance_pct, allow_unagreed_charges) "
+            "VALUES ('FAKE', 'Fake', 'Fake', 'DKK', '25.0', '0.50', '0.5', 0)"
+        )
+
+
+def test_agreement_summary_endpoint():
+    res = client.get("/api/agreement/summary")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["database"] == "sqlite3 (read-only in-memory reference agreement)"
+    assert data["agreement_id"] == "AFT-2027-NORD-01"
+    groups = data["groups"]
+    assert sum(g["sku_count"] for g in groups) == 9
+    assert {g["economic_account"] for g in groups} == {1310, 1320}
+    assert sum(g["sku_count"] for g in groups if g["economic_account"] == 1310) == 5
+    assert sum(g["sku_count"] for g in groups if g["economic_account"] == 1320) == 4
