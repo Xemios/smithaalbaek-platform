@@ -33,10 +33,21 @@
     findingsList: document.getElementById("findings-list"),
     linesTbody: document.getElementById("lines-tbody"),
     exportPreview: document.getElementById("export-preview"),
+    exportPanel: document.getElementById("panel-export"),
     copyExportBtn: document.getElementById("copy-export-btn"),
     downloadExportBtn: document.getElementById("download-export-btn"),
     tabs: Array.from(document.querySelectorAll('[role="tab"]')),
   };
+  let copyTimerId = null;
+  const COPY_BTN_LABEL = "Kopiér indhold";
+
+  function formatApiError(detail, fallback) {
+    if (typeof detail === "string" && detail.trim()) return detail;
+    if (Array.isArray(detail) && detail.length > 0) {
+      return detail.map((item) => item?.msg || JSON.stringify(item)).join(" · ");
+    }
+    return fallback;
+  }
 
   const dkkFmt = new Intl.NumberFormat("da-DK", {
     minimumFractionDigits: 2,
@@ -109,7 +120,9 @@
       const btn = createEl("button", "sample-btn");
       btn.type = "button";
       btn.dataset.sampleId = sample.id;
-      if (state.selectedSampleId === sample.id) btn.classList.add("is-selected");
+      const isSelected = state.selectedSampleId === sample.id;
+      if (isSelected) btn.classList.add("is-selected");
+      btn.setAttribute("aria-pressed", String(isSelected));
 
       const top = createEl("div", "sample-btn__top");
       top.append(
@@ -145,6 +158,11 @@
       setStatus("Indsæt eller upload en gyldig OIOUBL/Peppol XML-faktura først.", true);
       return;
     }
+    const journalNum = Number(els.journalInput.value || 2);
+    if (!Number.isInteger(journalNum) || journalNum < 1 || journalNum > 999) {
+      setStatus("e-conomic kladdenr. skal være et heltal mellem 1 og 999.", true);
+      return;
+    }
 
     els.runAuditBtn.disabled = true;
     setStatus("Kontrollerer faktura mod rabataftale og momssatser...");
@@ -153,7 +171,7 @@
       const payload = {
         xml_content: xml,
         agreement: state.agreement,
-        economic_journal_number: Number(els.journalInput.value || 2),
+        economic_journal_number: journalNum,
         project_reference: els.projectInput.value.trim() || null,
       };
       const res = await fetch("/api/audit", {
@@ -163,7 +181,7 @@
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.detail || "Kunne ikke kontrollere XML-fakturaen.");
+        throw new Error(formatApiError(data.detail, "Kunne ikke kontrollere XML-fakturaen."));
       }
       state.lastResult = data;
       renderResults(data);
@@ -349,10 +367,16 @@
   }
 
   function renderActiveExport() {
+    let activeTab = null;
     for (const tab of els.tabs) {
       const selected = tab.dataset.export === state.activeExport;
       tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
       tab.classList.toggle("is-active", selected);
+      if (selected) activeTab = tab;
+    }
+    if (activeTab && els.exportPanel) {
+      els.exportPanel.setAttribute("aria-labelledby", activeTab.id);
     }
     const { text } = getActiveExportContent();
     els.exportPreview.textContent = text;
@@ -376,15 +400,21 @@
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 512 * 1024) {
+      e.target.value = "";
       setStatus("XML-filen er for stor (maks. 512 KB).", true);
       return;
     }
-    const text = await file.text();
-    state.selectedSampleId = null;
-    els.xmlTextarea.value = text;
-    updateXmlSizeHint();
-    renderSampleButtons();
-    await runAudit();
+    try {
+      const text = await file.text();
+      state.selectedSampleId = null;
+      els.xmlTextarea.value = text;
+      updateXmlSizeHint();
+      renderSampleButtons();
+      await runAudit();
+    } catch {
+      e.target.value = "";
+      setStatus("Kunne ikke læse den valgte XML-fil.", true);
+    }
   });
 
   els.auditForm.addEventListener("submit", (e) => {
@@ -394,32 +424,57 @@
 
   els.clearXmlBtn.addEventListener("click", () => {
     state.selectedSampleId = null;
+    state.lastResult = null;
     els.xmlTextarea.value = "";
     els.xmlFileInput.value = "";
+    els.resultsSection.hidden = true;
+    els.exportPreview.textContent = "";
     updateXmlSizeHint();
     renderSampleButtons();
     setStatus("Feltet er ryddet.");
   });
 
-  for (const tab of els.tabs) {
+  els.tabs.forEach((tab, index) => {
     tab.addEventListener("click", () => {
       state.activeExport = tab.dataset.export;
       renderActiveExport();
     });
-  }
+    tab.addEventListener("keydown", (e) => {
+      let nextIdx = null;
+      if (e.key === "ArrowRight") nextIdx = (index + 1) % els.tabs.length;
+      else if (e.key === "ArrowLeft") nextIdx = (index - 1 + els.tabs.length) % els.tabs.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = els.tabs.length - 1;
+      if (nextIdx !== null) {
+        e.preventDefault();
+        const nextTab = els.tabs[nextIdx];
+        state.activeExport = nextTab.dataset.export;
+        renderActiveExport();
+        nextTab.focus();
+      }
+    });
+  });
 
   els.copyExportBtn.addEventListener("click", async () => {
     const { text } = getActiveExportContent();
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
-      const orig = els.copyExportBtn.textContent;
+      if (copyTimerId !== null) clearTimeout(copyTimerId);
       els.copyExportBtn.textContent = "Kopieret!";
-      setTimeout(() => {
-        els.copyExportBtn.textContent = orig;
+      copyTimerId = setTimeout(() => {
+        els.copyExportBtn.textContent = COPY_BTN_LABEL;
+        copyTimerId = null;
       }, 1500);
     } catch {
-      setStatus("Kunne ikke kopiere til udklipsholder.", true);
+      const range = document.createRange();
+      range.selectNodeContents(els.exportPreview);
+      const sel = window.getSelection();
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      setStatus("Kunne ikke kopiere automatisk — teksten er markeret, tryk Ctrl+C / Cmd+C.", true);
     }
   });
 
@@ -434,12 +489,13 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
   async function init() {
     try {
       const res = await fetch("/api/samples");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       state.agreement = data.agreement;
       state.samples = data.samples;

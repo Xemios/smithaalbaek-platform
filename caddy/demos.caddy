@@ -1,6 +1,15 @@
 faktura.smithaalbaek.dk {
 	encode zstd gzip
+	request_body {
+		max_size 1MB
+	}
+	@static path /static/* /favicon.svg /favicon.ico
+	header @static {
+		defer
+		Cache-Control "public, max-age=3600"
+	}
 	header {
+		defer
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		-Server
 	}
@@ -18,7 +27,16 @@ faktura.smithaalbaek.dk {
 
 ordre.smithaalbaek.dk {
 	encode zstd gzip
+	request_body {
+		max_size 256KB
+	}
+	@static path /static/* /favicon.svg /favicon.ico
+	header @static {
+		defer
+		Cache-Control "public, max-age=3600"
+	}
 	header {
+		defer
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		-Server
 	}

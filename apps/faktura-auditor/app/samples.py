@@ -400,7 +400,7 @@ SAMPLE_PEPPOL_VAT_MISMATCH = """<?xml version="1.0" encoding="UTF-8"?>
     <cbc:InvoicedQuantity unitCode="STK">2</cbc:InvoicedQuantity>
     <cbc:LineExtensionAmount currencyID="DKK">850.00</cbc:LineExtensionAmount>
     <cac:Item>
-      <cbc:Name>Special-kabelbakke varmgalvaniseret 100 mm (skaffevarer)</cbc:Name>
+      <cbc:Name>Special-kabelbakke varmgalvaniseret 100 mm (skaffevare)</cbc:Name>
       <cac:SellersItemIdentification>
         <cbc:ID>EL-999999</cbc:ID>
       </cac:SellersItemIdentification>
@@ -560,7 +560,7 @@ SAMPLE_INVOICES = [
         "id": "peppol-el-vat-mismatch",
         "label": "El-faktura m. momsafvigelse & ukendt vare (Peppol 3.0)",
         "badge": "Momsfejl",
-        "description": "4 varelinjer fra fiktiv el-grossist: forkert 0 % moms på dansk varelinje, mindre prisafvigelse og ukendt skaffevarer-SKU.",
+        "description": "4 varelinjer fra fiktiv el-grossist: forkert 0 % moms på dansk varelinje, prisafvigelse og ukendt skaffevare-SKU.",
         "xml": SAMPLE_PEPPOL_VAT_MISMATCH,
     },
     {

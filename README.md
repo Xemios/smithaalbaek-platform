@@ -41,8 +41,8 @@ flowchart LR
     H["Ubuntu 24.04 VPS (SSH key-only, UFW, Fail2ban, Tailscale)"] -.->|Nightly encrypted Restic| B["Off-site Encrypted Backup"]
 ```
 
-- **Deterministic financial & XML safety:** Exact `decimal.Decimal` arithmetic (zero float drift, zero blind LLM math on invoice totals), XXE-hardened XML parsing via `defusedxml`, 512 KB upload caps (`413` on overflow), and Pydantic v2 validation.
-- **Container & host hardening:** Non-root container user (`app`), `read_only: true` root filesystem with `/tmp` tmpfs, `no-new-privileges:true`, loopback-only port bindings (`127.0.0.1:8101` / `8102`), built-in `/health` Docker healthchecks, UFW + Fail2ban + Tailscale, and automated nightly encrypted Restic off-site backups.
+- **Deterministic financial & XML safety:** Exact `decimal.Decimal` arithmetic (zero float drift, zero blind LLM math on invoice totals), XXE-hardened XML parsing via `defusedxml`, 512 KB XML upload cap (`413` on `/api/audit/upload`), and Pydantic v2 max-length validation (`512 KB` / `64 KB`) on JSON endpoints.
+- **Container & host hardening:** Non-root container user (`app`), `read_only: true` root filesystem with `/tmp` tmpfs, `no-new-privileges:true`, `cap_drop: [ALL]`, memory/CPU/PIDs limits, loopback-only port bindings (`127.0.0.1:8101` / `8102`), built-in `/health` Docker healthchecks, UFW + Fail2ban + Tailscale, and automated nightly encrypted Restic off-site backups.
 - **Strict web security & accessibility:** Caddy automatic TLS (HTTP/2 & HTTP/3), HSTS (`includeSubDomains`), strict `Content-Security-Policy` (`script-src 'self'` / `'none'` on static landing), `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, semantic HTML, skip-links, keyboard focus, and WCAG 2.1 AA contrast.
 - **Automated testing & CI:** Full `pytest` suites covering XML auditing, XXE rejection, VAT/discount edge cases, Danish order parsing, pack multipliers, and QA flags — run automatically on every push via [GitHub Actions CI](./.github/workflows/ci.yml).
 

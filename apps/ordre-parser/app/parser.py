@@ -58,7 +58,7 @@ UNIT_NORMALIZATION = {
 }
 
 SIGNATURE_MARKERS = re.compile(
-    r"^\s*(med\s+venlig\s+hilsen|venlig\s+hilsen|mvh\.?|bedste\s+hilsner|sendt\s+fra\s+min|---+|\s*__+)\b",
+    r"^\s*(?:---+|_{2,}|(?:med\s+venlig\s+hilsen|venlig\s+hilsen|mvh\.?|bedste\s+hilsner|sendt\s+fra\s+min)\b)",
     re.IGNORECASE,
 )
 
@@ -75,24 +75,57 @@ VAGUE_PHRASES_RE = re.compile(
 SKU_CODE_RE = re.compile(r"\b((?:VVS|EL|IND|SKU)-\d{4,8})\b", re.IGNORECASE)
 
 PACK_QTY_RE = re.compile(
-    r"(?P<packs>\d+)\s*(?:kasser|kasse|ks\.?|pakker|pakke|pk\.?|æsker|æske)\s*(?:à|a|á|x|med)\s*(?P<per_pack>\d+)\s*(?P<unit>stk\.?|ruller|rulle|rl\.?|m)?",
+    r"(?P<packs>\d+)\s*(?P<pack_unit>kasser|kasse|ks\.?|pakker|pakke|pk\.?|æsker|æske)\s*(?:à|a|á|x|med)\s*(?P<per_pack>\d+)\s*(?P<unit>stk\.?|ruller|rulle|rl\.?|m)?",
+    re.IGNORECASE,
+)
+
+MULT_QTY_RE = re.compile(
+    r"(?:^|[\s•*-])(?P<packs>\d+)\s*[x×]\s*(?P<per_pack>\d+)\s*(?P<unit>stk\.?|ruller|rulle|rl\.?|æsker|æske|æsk\.?|m)?\b",
+    re.IGNORECASE,
+)
+
+NEG_QTY_RE = re.compile(
+    r"^(?:[-•*]\s+)?-(?P<qty>\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|stykker|styk|ruller|rulle|rl\.?|æsker|æske|æsk\.?|pakker|pakke|pk\.?|kasser|kasse|ks\.?|meter|m)\b",
     re.IGNORECASE,
 )
 
 LEAD_QTY_RE = re.compile(
-    r"^(?:[-•*]\s*)?(?P<qty>\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|stykker|styk|ruller|rulle|rl\.?|æsker|æske|æsk\.?|pakker|pakke|pk\.?|kasser|kasse|ks\.?|meter|m|x)\b\s*(?P<rest>.*)$",
+    r"^(?:[-•*]\s+)?(?P<qty>\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|stykker|styk|ruller|rulle|rl\.?|æsker|æske|æsk\.?|pakker|pakke|pk\.?|kasser|kasse|ks\.?|meter|m|x)\b\s*(?P<rest>.*)$",
     re.IGNORECASE,
 )
 
 PAREN_QTY_RE = re.compile(
-    r"\(\s*(?P<qty>\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|rl\.?|ruller|æsk\.?|pk\.?|kasser)?\s*\)",
+    r"\(\s*(?P<qty>\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|rl\.?|ruller|æsk\.?|pk\.?|kasser)?\s*\)",
     re.IGNORECASE,
 )
 
 TRAIL_QTY_RE = re.compile(
-    r"\b(?P<qty>\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|rl\.?|ruller|rulle|æsker|æske|æsk\.?|pk\.?|kasser|kasse)\b",
+    r"\b(?P<qty>\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|rl\.?|ruller|rulle|æsker|æske|æsk\.?|pk\.?|kasser|kasse)\b",
     re.IGNORECASE,
 )
+
+
+def _parse_danish_qty(raw: str) -> Decimal:
+    """Konverterer danske mængdetal korrekt (fx '1.000' -> 1000, '1.250,5' -> 1250.5, '2,5' -> 2.5)."""
+    s = raw.strip()
+    if "." in s and "," in s:
+        s = s.replace(".", "").replace(",", ".")
+    elif re.fullmatch(r"\d{1,3}(?:\.\d{3})+", s):
+        s = s.replace(".", "")
+    else:
+        s = s.replace(",", ".")
+    return Decimal(s)
+
+
+def _is_danish_holiday(d: date) -> str | None:
+    fixed = {
+        (1, 1): "Nytårsdag",
+        (12, 24): "Juleaftensdag",
+        (12, 25): "1. juledag",
+        (12, 26): "2. juledag",
+        (12, 31): "Nytårsaftensdag",
+    }
+    return fixed.get((d.month, d.day))
 
 
 def _q2(val: Decimal) -> Decimal:
@@ -111,27 +144,27 @@ def _match_customer(
     sender_email: str,
     full_text: str,
     customers: list[CustomerRecord],
-) -> CustomerRecord | None:
+) -> tuple[CustomerRecord | None, str]:
     email_lower = sender_email.strip().lower()
     if "@" in email_lower:
         domain = email_lower.split("@", 1)[1]
         for cust in customers:
             if cust.email_domain.lower() == domain:
-                return cust
+                return (cust, "email_domain")
 
     cust_no_match = re.search(r"\b(K-\d{3,6})\b", full_text, re.IGNORECASE)
     if cust_no_match:
         code = cust_no_match.group(1).upper()
         for cust in customers:
             if cust.customer_number.upper() == code:
-                return cust
+                return (cust, "customer_number")
 
     full_lower = full_text.lower()
     for cust in customers:
         short_name = cust.name.replace(" (Fiktiv)", "").lower()
         if short_name in full_lower:
-            return cust
-    return None
+            return (cust, "name_text")
+    return (None, "none")
 
 
 def _extract_contact_and_phone(signature_text: str, full_text: str) -> tuple[str | None, str | None]:
@@ -162,6 +195,8 @@ def _extract_po_reference(subject: str, body: str) -> str | None:
         match = re.search(pattern, combined, re.IGNORECASE)
         if match:
             candidate = match.group(1).strip(".,;:")
+            if re.fullmatch(r"(?:19|20)\d{2}", candidate):
+                continue
             if any(ch.isdigit() for ch in candidate):
                 return candidate.upper()
     return None
@@ -169,7 +204,7 @@ def _extract_po_reference(subject: str, body: str) -> str | None:
 
 def _extract_discount_mention(text: str) -> Decimal | None:
     match = re.search(
-        r"(\d+(?:[.,]\d+)?)\s*%\s*(?:projekt\s*)?rabat",
+        r"(\d+(?:[.,]\d+)?)\s*%\s*(?:[a-zæøåé]+\s+){0,2}(?:projekt|mængde|kunde|sær|ekstra|fast)?-?\s*rabat",
         text,
         re.IGNORECASE,
     )
@@ -195,16 +230,16 @@ def _extract_delivery(
     )
     delivery_method = "pickup" if is_pickup else "shipping"
 
-    # Dansk gadeadresse + 4-cifret postnummer + by
+    # Dansk gadeadresse + 4-cifret postnummer + by (inkl. é/É i Allé og talvejnavne som "1. maj vej")
     addr_match = re.search(
-        r"([A-ZÆØÅ][a-zæøåA-ZÆØÅ.-]+(?:\s+[A-ZÆØÅa-zæøå.-]+){0,2}\s+\d{1,4}[A-Za-z]?(?:,\s*\d+\.?\s*(?:tv|th|mf))?,\s*\d{4}\s+[A-ZÆØÅ][a-zæøåA-ZÆØÅ-]+(?:\s+(?:[A-ZÆØÅ]{1,2}|[A-ZÆØÅ][a-zæøå]+))?)",
+        r"((?:\d+\.\s+[A-ZÆØÅÉa-zæøåé.-]+\s+[A-ZÆØÅÉa-zæøåé.-]+|[A-ZÆØÅÉ][a-zæøåéA-ZÆØÅÉ.-]+(?:\s+[A-ZÆØÅÉa-zæøåé.-]+){0,3})\s+\d{1,4}[A-Za-z]?(?:,\s*\d+\.?\s*(?:tv|th|mf))?,\s*\d{4}\s+[A-ZÆØÅÉ][a-zæøåéA-ZÆØÅÉ-]+(?:\s+(?:[A-ZÆØÅ]{1,2}|[A-ZÆØÅÉ][a-zæøåé]+))?)",
         main_body,
     )
     delivery_address: str | None = None
     if addr_match:
         delivery_address = re.sub(r"\s+", " ", addr_match.group(1)).strip(" .")
         delivery_address = re.sub(
-            r"^(?:leveres\s+til|sendes\s+til|til\s+vores\s+lager\s+på|på\s+byggepladsen|på|til|ved|adresse:?)\s+",
+            r"^(?:leveres\s+til|leveres\s+på|levering\s+til|leveringsadresse:?|sendes\s+til|til\s+vores\s+lager\s+på|på\s+byggepladsen|på|til|ved|adresse:?)\s+",
             "",
             delivery_address,
             flags=re.IGNORECASE,
@@ -273,10 +308,10 @@ def _extract_delivery(
             except ValueError:
                 pass
 
-    # 3. Dansk numerisk dato (d. 15/1 eller 15/01-2027)
+    # 3. Dansk numerisk dato (d. 15/1, d. 05-01-2027 eller 15/01-2027)
     if requested_date is None:
         dk_num_m = re.search(
-            r"(?:d\.?\s*|den\s+|leveringsdato[:\s]+)(\d{1,2})[/.](\d{1,2})(?:[/. -](20\d{2}))?\b",
+            r"(?:d\.?\s*|den\s+|leveringsdato[:\s]+|senest\s+d\.?\s*)(\d{1,2})[/. -](\d{1,2})(?:[/. -](20\d{2}))?\b",
             combined,
             re.IGNORECASE,
         )
@@ -293,17 +328,32 @@ def _extract_delivery(
             except ValueError:
                 pass
 
-    # 4. Ugenummer (fx "i uge 3")
+    # 4. Ugenummer ("i uge 3", "i uge 53") eller "næste uge"
     if requested_date is None:
         week_m = re.search(r"\buge\s+(\d{1,2})\b", combined, re.IGNORECASE)
         if week_m:
             week_num = int(week_m.group(1))
             if 1 <= week_num <= 53:
-                iso_year = ref_date.isocalendar().year
+                ref_iso = ref_date.isocalendar()
+                cand: date | None = None
                 try:
-                    cand = date.fromisocalendar(iso_year, week_num, 1)
-                    if cand < ref_date:
-                        cand = date.fromisocalendar(iso_year + 1, week_num, 1)
+                    cand_same = date.fromisocalendar(ref_iso.year, week_num, 1)
+                    # Behold indeværende uge (fx uge 53 på 31. dec 2026) i stedet for at hoppe til et ugyldigt 2027-W53
+                    if week_num == ref_iso.week:
+                        cand = max(cand_same, ref_date)
+                    elif cand_same < ref_date:
+                        try:
+                            cand = date.fromisocalendar(ref_iso.year + 1, week_num, 1)
+                        except ValueError:
+                            cand = cand_same
+                    else:
+                        cand = cand_same
+                except ValueError:
+                    try:
+                        cand = date.fromisocalendar(ref_iso.year + 1, week_num, 1)
+                    except ValueError:
+                        cand = None
+                if cand is not None:
                     requested_date = cand
                     raw_phrase = week_m.group(0)
                     date_conf = "medium"
@@ -314,22 +364,41 @@ def _extract_delivery(
                             title=f"Upræcis leveringsdato angivet ({raw_phrase})",
                             detail=(
                                 f"Kunden har angivet '{raw_phrase}' uden bestemt ugedag. "
-                                f"Foreløbigt sat til mandag {cand.isoformat()} — bekræft eksakt dag med kunde/speditør."
+                                f"Foreløbigt sat til {cand.isoformat()} — bekræft eksakt dag med kunde/speditør."
                             ),
                         )
                     )
-                except ValueError:
-                    pass
+        elif re.search(r"\bnæste\s+uge\b", combined, re.IGNORECASE):
+            days_to_next_mon = 7 - ref_date.weekday()
+            cand = ref_date + timedelta(days=days_to_next_mon)
+            requested_date = cand
+            raw_phrase = "næste uge"
+            date_conf = "medium"
+            flags.append(
+                QaFlag(
+                    code="AMBIGUOUS_DELIVERY_WEEK",
+                    severity="warning",
+                    title="Upræcis leveringsdato angivet (næste uge)",
+                    detail=(
+                        f"Kunden har angivet 'næste uge' uden bestemt ugedag. "
+                        f"Foreløbigt sat til mandag {cand.isoformat()} — bekræft eksakt dag med kunde/speditør."
+                    ),
+                )
+            )
 
-    # 5. Relativ dansk ugedag ("på torsdag", "i morgen")
+    # 5. Relativ dansk ugedag ("i dag", "i morgen", "på torsdag", "næste mandag")
     if requested_date is None:
-        if re.search(r"\bi\s+morgen\b", combined, re.IGNORECASE):
+        if re.search(r"\bi\s+dag\b", combined, re.IGNORECASE):
+            requested_date = ref_date
+            raw_phrase = "i dag"
+            date_conf = "medium"
+        elif re.search(r"\bi\s+morgen\b", combined, re.IGNORECASE):
             requested_date = ref_date + timedelta(days=1)
             raw_phrase = "i morgen"
             date_conf = "medium"
         else:
             wd_m = re.search(
-                r"\b(?:på|senest|til)?\s*(mandag|tirsdag|onsdag|torsdag|fredag|lørdag|søndag)\b",
+                r"\b(?:næste\s+|på\s+|senest\s+|til\s+)?(mandag|tirsdag|onsdag|torsdag|fredag|lørdag|søndag)\b",
                 combined,
                 re.IGNORECASE,
             )
@@ -352,27 +421,50 @@ def _extract_delivery(
             )
         )
     else:
-        if requested_date.weekday() >= 5:
+        if requested_date < ref_date:
             flags.append(
                 QaFlag(
-                    code="WEEKEND_DELIVERY_DATE",
-                    severity="warning",
-                    title="Ønsket leveringsdato falder i en weekend",
-                    detail=f"Beregnet dato {requested_date.isoformat()} er lørdag/søndag — bekræft om der ønskes mandagslevering.",
-                )
-            )
-        if is_rush or (requested_date - ref_date).days <= 2:
-            flags.append(
-                QaFlag(
-                    code="RUSH_DELIVERY_FLAG",
-                    severity="warning",
-                    title="Hasteordre / kort leveringsfrist",
+                    code="PAST_DELIVERY_DATE",
+                    severity="critical",
+                    title="Ønsket leveringsdato ligger i fortiden",
                     detail=(
-                        f"Ordren er markeret som hasteordre (levering '{raw_phrase or requested_date.isoformat()}'). "
-                        "Kontroller lagerbeholdning og speditør-cutoff."
+                        f"Datoen {requested_date.isoformat()} ligger før modtagelsesdatoen {ref_date.isoformat()} "
+                        "— kontroller årstal eller tastefejl med kunden."
                     ),
                 )
             )
+        else:
+            holiday_name = _is_danish_holiday(requested_date)
+            if holiday_name:
+                flags.append(
+                    QaFlag(
+                        code="HOLIDAY_DELIVERY_DATE",
+                        severity="warning",
+                        title=f"Ønsket leveringsdato er en helligdag ({holiday_name})",
+                        detail=f"Datoen {requested_date.isoformat()} er {holiday_name} — bekræft næste mulige hverdag.",
+                    )
+                )
+            if requested_date.weekday() >= 5:
+                flags.append(
+                    QaFlag(
+                        code="WEEKEND_DELIVERY_DATE",
+                        severity="warning",
+                        title="Ønsket leveringsdato falder i en weekend",
+                        detail=f"Beregnet dato {requested_date.isoformat()} er lørdag/søndag — bekræft om der ønskes mandagslevering.",
+                    )
+                )
+            if is_rush or (requested_date - ref_date).days <= 2:
+                flags.append(
+                    QaFlag(
+                        code="RUSH_DELIVERY_FLAG",
+                        severity="warning",
+                        title="Hasteordre / kort leveringsfrist",
+                        detail=(
+                            f"Ordren er markeret som hasteordre (levering '{raw_phrase or requested_date.isoformat()}'). "
+                            "Kontroller lagerbeholdning og speditørens indleveringsfrist."
+                        ),
+                    )
+                )
 
     delivery = ParsedDelivery(
         requested_date=requested_date.isoformat() if requested_date else None,
@@ -420,62 +512,124 @@ def _extract_lines(main_body: str, catalog: list[CatalogItem]) -> tuple[list[Par
             continue
 
         is_bullet = bool(re.match(r"^[-•*]\s+", cleaned))
+        has_neg_qty = bool(NEG_QTY_RE.match(cleaned))
         has_sku = bool(SKU_CODE_RE.search(cleaned))
         has_lead_qty = bool(LEAD_QTY_RE.match(cleaned))
         has_pack_qty = bool(PACK_QTY_RE.search(cleaned))
+        has_mult_qty = bool(MULT_QTY_RE.search(cleaned))
         has_vague = bool(VAGUE_PHRASES_RE.search(cleaned))
 
         # Skip almindelige brødtekst-/metadata-linjer som ikke ligner varelinjer
-        if METADATA_LINE_RE.match(cleaned) and not (is_bullet or has_sku or has_lead_qty or has_pack_qty):
+        if METADATA_LINE_RE.match(cleaned) and not (is_bullet or has_neg_qty or has_sku or has_lead_qty or has_pack_qty or has_mult_qty):
             continue
-        if not (is_bullet or has_sku or has_lead_qty or has_pack_qty):
+        if not (is_bullet or has_neg_qty or has_sku or has_lead_qty or has_pack_qty or has_mult_qty):
             continue
 
         line_no = len(parsed_lines) + 1
-        stripped = re.sub(r"^[-•*]\s+", "", cleaned).strip()
+        stripped = cleaned if has_neg_qty else re.sub(r"^[-•*]\s+", "", cleaned).strip()
+
+        # Check for multiple distinct SKUs on a single line (forhindrer tavst tab af vare nr. 2)
+        all_skus_on_line = list(dict.fromkeys(m.upper() for m in SKU_CODE_RE.findall(stripped)))
+        has_multiple_skus = len(all_skus_on_line) > 1
 
         quantity: Decimal | None = None
         unit = "STK"
         qty_note = ""
+        pack_count: Decimal | None = None
+        pack_container_unit: str | None = None
+        is_negative_qty = False
 
-        # 1. Pakkemultiplikator (fx "2 kasser à 10 stk presfittings 22mm")
-        pack_m = PACK_QTY_RE.search(stripped)
-        if pack_m:
-            packs = Decimal(pack_m.group("packs"))
-            per_pack = Decimal(pack_m.group("per_pack"))
-            quantity = packs * per_pack
-            raw_unit = (pack_m.group("unit") or "stk").lower().rstrip(".")
+        # 0. Negativ mængde (fx "-5 stk VVS-773100")
+        neg_m = NEG_QTY_RE.match(cleaned)
+        if neg_m:
+            is_negative_qty = True
+            quantity = -_parse_danish_qty(neg_m.group("qty"))
+            raw_unit = neg_m.group("unit").lower().rstrip(".")
             unit = UNIT_NORMALIZATION.get(raw_unit, "STK")
-            qty_note = f"Beregnet fra {packs} × {per_pack} {unit}"
         else:
-            lead_m = LEAD_QTY_RE.match(stripped)
-            if lead_m:
-                quantity = Decimal(lead_m.group("qty").replace(",", "."))
-                raw_unit = lead_m.group("unit").lower().rstrip(".")
+            # 1. Pakkemultiplikator ("2 kasser à 10 stk" / "2 æsker à 50 stk")
+            pack_m = PACK_QTY_RE.search(stripped)
+            if pack_m:
+                pack_count = Decimal(pack_m.group("packs"))
+                per_pack = Decimal(pack_m.group("per_pack"))
+                pack_container_unit = UNIT_NORMALIZATION.get(pack_m.group("pack_unit").lower().rstrip("."), "KASSE")
+                quantity = pack_count * per_pack
+                raw_unit = (pack_m.group("unit") or "stk").lower().rstrip(".")
                 unit = UNIT_NORMALIZATION.get(raw_unit, "STK")
+                qty_note = f"Beregnet fra {pack_count} × {per_pack} {unit}"
             else:
-                paren_m = PAREN_QTY_RE.search(stripped)
-                if paren_m:
-                    quantity = Decimal(paren_m.group("qty").replace(",", "."))
-                    raw_unit = (paren_m.group("unit") or "stk").lower().rstrip(".")
+                # 1b. "2 x 10 stk" / "2x10 stk"
+                mult_m = MULT_QTY_RE.search(stripped)
+                if mult_m:
+                    packs = Decimal(mult_m.group("packs"))
+                    per_pack = Decimal(mult_m.group("per_pack"))
+                    quantity = packs * per_pack
+                    raw_unit = (mult_m.group("unit") or "stk").lower().rstrip(".")
                     unit = UNIT_NORMALIZATION.get(raw_unit, "STK")
+                    qty_note = f"Beregnet fra {packs} × {per_pack} {unit}"
                 else:
-                    trail_m = TRAIL_QTY_RE.search(stripped)
-                    if trail_m:
-                        quantity = Decimal(trail_m.group("qty").replace(",", "."))
-                        raw_unit = trail_m.group("unit").lower().rstrip(".")
+                    lead_m = LEAD_QTY_RE.match(stripped)
+                    if lead_m:
+                        quantity = _parse_danish_qty(lead_m.group("qty"))
+                        raw_unit = lead_m.group("unit").lower().rstrip(".")
                         unit = UNIT_NORMALIZATION.get(raw_unit, "STK")
+                    else:
+                        paren_m = PAREN_QTY_RE.search(stripped)
+                        if paren_m:
+                            quantity = _parse_danish_qty(paren_m.group("qty"))
+                            raw_unit = (paren_m.group("unit") or "stk").lower().rstrip(".")
+                            unit = UNIT_NORMALIZATION.get(raw_unit, "STK")
+                        else:
+                            trail_m = TRAIL_QTY_RE.search(stripped)
+                            if trail_m:
+                                quantity = _parse_danish_qty(trail_m.group("qty"))
+                                raw_unit = trail_m.group("unit").lower().rstrip(".")
+                                unit = UNIT_NORMALIZATION.get(raw_unit, "STK")
 
         matched_item, match_reason = _match_catalog_item(stripped, catalog)
+
+        # Justér pakke-/æskemængde mod katalogets prisenhed
+        unit_mismatch = False
+        if matched_item is not None and quantity is not None and not is_negative_qty and quantity > 0:
+            if pack_count is not None and pack_container_unit == matched_item.unit:
+                # Fx "2 æsker à 50 stk IND-604100" hvor kataloget prissætter pr. ÆSK
+                quantity = pack_count
+                unit = matched_item.unit
+                qty_note = f"Fortolket som {pack_count} {matched_item.unit} (katalog prissætter pr. {matched_item.unit})"
+            elif pack_count is None and unit in ("KASSE", "PK", "ÆSK") and matched_item.unit == "STK" and matched_item.pack_size > 1:
+                orig_qty, orig_unit = quantity, unit
+                quantity = orig_qty * Decimal(matched_item.pack_size)
+                unit = matched_item.unit
+                qty_note = f"Omregnet fra {orig_qty} {orig_unit} × {matched_item.pack_size} stk/pakke"
+                flags.append(
+                    QaFlag(
+                        code="PACK_SIZE_ASSUMED",
+                        severity="warning",
+                        line_number=line_no,
+                        title=f"Linje {line_no}: Pakkestørrelse antaget ({matched_item.sku})",
+                        detail=(
+                            f"Kunden skrev {orig_qty} {orig_unit} uden stykantal — omregnet med katalogets "
+                            f"pakkestørrelse ({matched_item.pack_size} stk) til {quantity} {unit}. Bekræft antal."
+                        ),
+                    )
+                )
+            elif unit != matched_item.unit:
+                unit_mismatch = True
+
         if qty_note:
             match_reason = f"{match_reason} · {qty_note}"
 
+        invalid_qty = quantity is not None and quantity <= Decimal("0")
+
         # Vurder linjestatus og QA-flag
-        if matched_item is not None and quantity is not None and not has_vague:
-            unit_to_use = matched_item.unit if unit in ("STK", "X") and matched_item.unit == "RL" else unit
-            # Brug katalogets standardenhed ved eksakt match med kompatibel enhed
-            if unit == matched_item.unit:
-                unit_to_use = matched_item.unit
+        if (
+            matched_item is not None
+            and quantity is not None
+            and not invalid_qty
+            and not has_vague
+            and not unit_mismatch
+            and not has_multiple_skus
+        ):
             line_total = _q2(quantity * matched_item.unit_price_dkk)
             confidence = "high" if has_sku else "medium"
             parsed_lines.append(
@@ -485,7 +639,7 @@ def _extract_lines(main_body: str, catalog: list[CatalogItem]) -> tuple[list[Par
                     matched_product_name=matched_item.name,
                     raw_description=stripped,
                     quantity=quantity,
-                    unit=unit_to_use,
+                    unit=matched_item.unit,
                     unit_price_dkk=matched_item.unit_price_dkk,
                     line_total_dkk=line_total,
                     confidence=confidence,
@@ -510,27 +664,43 @@ def _extract_lines(main_body: str, catalog: list[CatalogItem]) -> tuple[list[Par
             else:
                 seen_skus[matched_item.sku] = line_no
         else:
+            reason_parts = [match_reason]
+            if has_vague:
+                reason_parts.insert(0, "Vag bestillingsformulering")
+            if unit_mismatch and matched_item:
+                reason_parts.insert(0, f"Enhedsafvigelse ({unit} vs. katalog {matched_item.unit})")
+            if invalid_qty:
+                reason_parts.insert(0, f"Ugyldigt antal ({quantity})")
+            if has_multiple_skus:
+                reason_parts.insert(0, f"Flere SKU'er på samme linje ({', '.join(all_skus_on_line)})")
+
             parsed_lines.append(
                 ParsedOrderLine(
                     line_number=line_no,
-                    sku=matched_item.sku if matched_item else None,
-                    matched_product_name=matched_item.name if matched_item else None,
+                    sku=matched_item.sku if (matched_item and not has_multiple_skus) else None,
+                    matched_product_name=matched_item.name if (matched_item and not has_multiple_skus) else None,
                     raw_description=stripped,
                     quantity=quantity,
                     unit=unit,
-                    unit_price_dkk=matched_item.unit_price_dkk if matched_item else None,
-                    line_total_dkk=(
-                        _q2(quantity * matched_item.unit_price_dkk)
-                        if (matched_item and quantity is not None)
-                        else None
-                    ),
+                    unit_price_dkk=matched_item.unit_price_dkk if (matched_item and not unit_mismatch and not has_multiple_skus) else None,
+                    line_total_dkk=None,
                     confidence="low",
                     status="needs_review",
-                    match_reason=match_reason if not has_vague else f"Vag bestillingsformulering — {match_reason}",
+                    match_reason=" — ".join(reason_parts),
                     source_line=cleaned,
                 )
             )
-            if matched_item is None:
+            if has_multiple_skus:
+                flags.append(
+                    QaFlag(
+                        code="MULTIPLE_SKUS_ON_LINE",
+                        severity="critical",
+                        line_number=line_no,
+                        title=f"Linje {line_no}: Flere varenumre på samme linje ({', '.join(all_skus_on_line)})",
+                        detail=f"Linjen '{stripped}' indeholder flere varenumre — opdel i separate ordrelinjer før ERP-oprettelse.",
+                    )
+                )
+            elif matched_item is None:
                 flags.append(
                     QaFlag(
                         code="UNKNOWN_OR_AMBIGUOUS_ITEM",
@@ -550,7 +720,41 @@ def _extract_lines(main_body: str, catalog: list[CatalogItem]) -> tuple[list[Par
                         detail=f"Kunne ikke udtrække entydigt antal fra '{stripped}'. Afklar mængde med kunden.",
                     )
                 )
-            elif has_vague and matched_item is not None:
+            elif is_negative_qty:
+                flags.append(
+                    QaFlag(
+                        code="NEGATIVE_QUANTITY",
+                        severity="critical",
+                        line_number=line_no,
+                        title=f"Linje {line_no}: Negativt antal ({quantity})",
+                        detail=f"Linjen '{stripped}' angiver et negativt antal — kontroller om der er tale om kreditering eller tastefejl.",
+                    )
+                )
+            elif invalid_qty:
+                flags.append(
+                    QaFlag(
+                        code="INVALID_QUANTITY",
+                        severity="critical",
+                        line_number=line_no,
+                        title=f"Linje {line_no}: Antal er 0 eller ugyldigt",
+                        detail=f"Linjen '{stripped}' har mængde {quantity} — kan ikke oprettes som gyldig ordrelinje.",
+                    )
+                )
+            if unit_mismatch and matched_item is not None:
+                flags.append(
+                    QaFlag(
+                        code="UNIT_MISMATCH",
+                        severity="critical",
+                        line_number=line_no,
+                        title=f"Linje {line_no}: Enhed '{unit}' matcher ikke katalogets '{matched_item.unit}' ({matched_item.sku})",
+                        detail=(
+                            f"{matched_item.sku} ({matched_item.name}) prissættes pr. {matched_item.unit} "
+                            f"({matched_item.unit_price_dkk:.2f} kr.), men mailen bestiller i '{unit}'. "
+                            "Bekræft korrekt antal og enhed for at undgå fejlprissætning."
+                        ),
+                    )
+                )
+            if has_vague and matched_item is not None:
                 flags.append(
                     QaFlag(
                         code="VAGUE_ORDER_REFERENCE",
@@ -582,7 +786,7 @@ def parse_order_email(req: ParseOrderRequest) -> ParseOrderResponse:
     main_body, signature = _split_body_and_signature(req.email_body)
     full_text = f"{req.subject}\n{req.email_body}"
 
-    matched_customer = _match_customer(req.sender_email, full_text, customers)
+    matched_customer, match_source = _match_customer(req.sender_email, full_text, customers)
     contact_name, contact_phone = _extract_contact_and_phone(signature, full_text)
     po_ref = _extract_po_reference(req.subject, main_body)
     mentioned_discount = _extract_discount_mention(main_body)
@@ -601,6 +805,20 @@ def parse_order_email(req: ParseOrderRequest) -> ParseOrderResponse:
                 ),
             )
         )
+    elif match_source != "email_domain" and "@" in req.sender_email:
+        sender_dom = req.sender_email.strip().lower().split("@", 1)[1]
+        if sender_dom and sender_dom != matched_customer.email_domain.lower():
+            qa_flags.append(
+                QaFlag(
+                    code="CUSTOMER_DOMAIN_MISMATCH",
+                    severity="warning",
+                    title="Afsender-domæne afviger fra kundens registrerede domæne",
+                    detail=(
+                        f"Kunden '{matched_customer.name}' blev genkendt fra mailteksten, men afsenderdomænet "
+                        f"'{sender_dom}' matcher ikke stamdomænet '{matched_customer.email_domain}'."
+                    ),
+                )
+            )
 
     if po_ref is None:
         qa_flags.append(
@@ -612,18 +830,33 @@ def parse_order_email(req: ParseOrderRequest) -> ParseOrderResponse:
             )
         )
 
+    valid_discount = False
     if mentioned_discount is not None:
-        qa_flags.append(
-            QaFlag(
-                code="SPECIAL_DISCOUNT_MENTIONED",
-                severity="warning",
-                title=f"Særrabat nævnt i mail ({mentioned_discount:.1f} %)",
-                detail=(
-                    f"Kunden henviser til {mentioned_discount:.1f} % rabat i mailteksten. "
-                    "Kontroller at projektrabat er godkendt før kladden bogføres."
-                ),
+        if mentioned_discount > Decimal("100") or mentioned_discount < Decimal("0"):
+            qa_flags.append(
+                QaFlag(
+                    code="INVALID_DISCOUNT_PERCENT",
+                    severity="critical",
+                    title=f"Ugyldig rabatsats nævnt i mail ({mentioned_discount:.1f} %)",
+                    detail=(
+                        f"Rabatsatsen {mentioned_discount:.1f} % overstiger 100 % og er ikke fratrukket totalen. "
+                        "Afklar korrekt rabat med salg/kunde."
+                    ),
+                )
             )
-        )
+        elif mentioned_discount > Decimal("0"):
+            valid_discount = True
+            qa_flags.append(
+                QaFlag(
+                    code="SPECIAL_DISCOUNT_MENTIONED",
+                    severity="warning",
+                    title=f"Særrabat nævnt i mail ({mentioned_discount:.1f} %)",
+                    detail=(
+                        f"Kunden henviser til {mentioned_discount:.1f} % rabat i mailteksten. "
+                        "Kontroller at projektrabat er godkendt før kladden bogføres."
+                    ),
+                )
+            )
 
     delivery, delivery_flags = _extract_delivery(req.subject, main_body, req.reference_date, matched_customer)
     qa_flags.extend(delivery_flags)
@@ -641,8 +874,11 @@ def parse_order_email(req: ParseOrderRequest) -> ParseOrderResponse:
         matched_in_erp=matched_customer is not None,
     )
 
-    subtotal = sum((ln.line_total_dkk for ln in lines if ln.line_total_dkk is not None), Decimal("0.00"))
-    if mentioned_discount is not None and mentioned_discount > 0:
+    subtotal = sum(
+        (ln.line_total_dkk for ln in lines if ln.status == "matched" and ln.line_total_dkk is not None),
+        Decimal("0.00"),
+    )
+    if valid_discount and mentioned_discount is not None:
         subtotal = _q2(subtotal * (Decimal("1") - (mentioned_discount / Decimal("100"))))
     else:
         subtotal = _q2(subtotal)

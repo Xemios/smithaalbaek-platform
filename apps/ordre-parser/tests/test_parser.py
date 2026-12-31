@@ -150,3 +150,131 @@ def test_duplicate_sku_and_weekend_date_flagged():
     codes = {f["code"] for f in res.json()["qa_flags"]}
     assert "DUPLICATE_SKU" in codes
     assert "WEEKEND_DELIVERY_DATE" in codes
+
+
+def test_head_requests_and_static_meta_routes():
+    assert client.head("/").status_code == 200
+    assert client.head("/health").status_code == 200
+    assert client.get("/favicon.svg").status_code == 200
+    assert client.get("/favicon.ico").status_code == 200
+    assert client.get("/robots.txt").status_code == 200
+
+
+def test_unit_mismatch_and_pack_sizes_never_misprice():
+    # 10 m NOIKLX (catalog unit is RL) -> UNIT_MISMATCH, needs_review, no bogus 8736 kr total
+    res_m = client.post(
+        "/api/parse",
+        json={
+            "sender_email": "lager@jyskmontage-demo.dk",
+            "subject": "PO-2027-10",
+            "reference_date": "2027-01-04",
+            "email_body": "- 10 m NOIKLX 5G2,5\nLevering 2027-01-12",
+        },
+    )
+    data_m = res_m.json()
+    assert data_m["lines"][0]["status"] == "needs_review"
+    assert data_m["lines"][0]["line_total_dkk"] is None
+    assert "UNIT_MISMATCH" in {f["code"] for f in data_m["qa_flags"]}
+
+    # 2 æsker à 50 stk IND-604100 (priced per ÆSK = 185 kr) -> 2 ÆSK = 370.00 kr (NOT 18,500 kr!)
+    res_box = client.post(
+        "/api/parse",
+        json={
+            "sender_email": "lager@jyskmontage-demo.dk",
+            "subject": "PO-2027-11",
+            "reference_date": "2027-01-04",
+            "email_body": "- 2 æsker à 50 stk IND-604100\nLevering 2027-01-12",
+        },
+    )
+    data_box = res_box.json()
+    assert Decimal(data_box["lines"][0]["quantity"]) == Decimal("2")
+    assert data_box["lines"][0]["unit"] == "ÆSK"
+    assert Decimal(data_box["lines"][0]["line_total_dkk"]) == Decimal("370.00")
+
+    # 2 kasser presfittings 22mm (pack_size=10) -> 20 STK + PACK_SIZE_ASSUMED warning
+    res_pack = client.post(
+        "/api/parse",
+        json={
+            "sender_email": "lager@jyskmontage-demo.dk",
+            "subject": "PO-2027-12",
+            "reference_date": "2027-01-04",
+            "email_body": "- 2 kasser presfittings 22mm\nLevering 2027-01-12",
+        },
+    )
+    data_pack = res_pack.json()
+    assert Decimal(data_pack["lines"][0]["quantity"]) == Decimal("20")
+    assert Decimal(data_pack["lines"][0]["line_total_dkk"]) == Decimal("1140.00")
+    assert "PACK_SIZE_ASSUMED" in {f["code"] for f in data_pack["qa_flags"]}
+
+
+def test_thousands_separator_multiplier_negative_zero_and_multi_sku():
+    res = client.post(
+        "/api/parse",
+        json={
+            "sender_email": "lager@jyskmontage-demo.dk",
+            "subject": "PO-2027-13",
+            "reference_date": "2027-01-04",
+            "email_body": (
+                "- 1.000 stk VVS-309210\n"
+                "- 2 x 10 stk VVS-118450\n"
+                "-5 stk VVS-773100\n"
+                "- 0 stk VVS-309225\n"
+                "- 2 stk VVS-309210 og 3 stk VVS-309225\n"
+                "Levering 2027-01-12\n"
+                "---\n"
+                "- 9 stk EL-305900\n"
+            ),
+        },
+    )
+    data = res.json()
+    # Signature delimiter "---" must stop parsing EL-305900 below it
+    assert len(data["lines"]) == 5
+    assert Decimal(data["lines"][0]["quantity"]) == Decimal("1000")
+    assert Decimal(data["lines"][1]["quantity"]) == Decimal("20")
+    codes = {f["code"] for f in data["qa_flags"]}
+    assert "NEGATIVE_QUANTITY" in codes
+    assert "INVALID_QUANTITY" in codes
+    assert "MULTIPLE_SKUS_ON_LINE" in codes
+
+
+def test_iso_week_53_rollover_past_date_holiday_discount_and_alle_address():
+    # Dec 31, 2026 IS ISO Week 53 — must not return null!
+    res_w53 = client.post(
+        "/api/parse",
+        json={
+            "sender_email": "indkoeb@fjordensvvs-demo.dk",
+            "subject": "PO-2027-53",
+            "reference_date": "2026-12-31",
+            "email_body": (
+                "Husk 150 % rabat.\n"
+                "Adresse: Sønder Allé 12, 8000 Aarhus C\n"
+                "- 1 stk VVS-773100\n"
+                "Levering i uge 53\n"
+            ),
+        },
+    )
+    d53 = res_w53.json()
+    assert d53["delivery"]["requested_date"] == "2026-12-31"
+    assert d53["delivery"]["delivery_address"] == "Sønder Allé 12, 8000 Aarhus C"
+    assert Decimal(d53["summary"]["estimated_subtotal_dkk"]) == Decimal("1888.00")
+    codes = {f["code"] for f in d53["qa_flags"]}
+    assert "INVALID_DISCOUNT_PERCENT" in codes
+    assert "HOLIDAY_DELIVERY_DATE" in codes
+    assert d53["bc_uniconta_order_draft"]["totals"]["netAmountAfterHeaderDiscountDkk"] == 1888.0
+
+    # Past date must raise PAST_DELIVERY_DATE, not RUSH_DELIVERY_FLAG
+    res_past = client.post(
+        "/api/parse",
+        json={
+            "sender_email": "indkoeb@fjordensvvs-demo.dk",
+            "subject": "Ref. 2027",
+            "reference_date": "2026-12-31",
+            "email_body": "Levering til Håndværkervej 8, 9000 Aalborg\n- 1 stk VVS-773100\nLevering 2026-01-01",
+        },
+    )
+    dp = res_past.json()
+    assert dp["po_reference"] is None  # Bare year "2027" rejected
+    assert dp["delivery"]["differs_from_default_address"] is False  # "Levering til " stripped cleanly
+    p_codes = {f["code"] for f in dp["qa_flags"]}
+    assert "PAST_DELIVERY_DATE" in p_codes
+    assert "RUSH_DELIVERY_FLAG" not in p_codes

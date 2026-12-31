@@ -32,10 +32,21 @@
     flagsList: document.getElementById("flags-list"),
     linesTbody: document.getElementById("lines-tbody"),
     exportPreview: document.getElementById("export-preview"),
+    exportPanel: document.getElementById("panel-export"),
     copyExportBtn: document.getElementById("copy-export-btn"),
     downloadExportBtn: document.getElementById("download-export-btn"),
     tabs: Array.from(document.querySelectorAll('[role="tab"]')),
   };
+  let copyTimerId = null;
+  const COPY_BTN_LABEL = "Kopiér JSON";
+
+  function formatApiError(detail, fallback) {
+    if (typeof detail === "string" && detail.trim()) return detail;
+    if (Array.isArray(detail) && detail.length > 0) {
+      return detail.map((item) => item?.msg || JSON.stringify(item)).join(" · ");
+    }
+    return fallback;
+  }
 
   const dkkFmt = new Intl.NumberFormat("da-DK", {
     minimumFractionDigits: 2,
@@ -92,7 +103,9 @@
     for (const sample of state.samples) {
       const btn = createEl("button", "sample-btn");
       btn.type = "button";
-      if (state.selectedSampleId === sample.id) btn.classList.add("is-selected");
+      const isSelected = state.selectedSampleId === sample.id;
+      if (isSelected) btn.classList.add("is-selected");
+      btn.setAttribute("aria-pressed", String(isSelected));
 
       const top = createEl("div", "sample-btn__top");
       top.append(
@@ -142,7 +155,7 @@
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.detail || "Kunne ikke behandle ordre-mailen.");
+        throw new Error(formatApiError(data.detail, "Kunne ikke behandle ordremailen."));
       }
       state.lastResult = data;
       renderResults(data);
@@ -236,7 +249,7 @@
             ? `${delivery.requested_date} (${{ high: "høj sikkerhed", medium: "mellem sikkerhed", low: "lav sikkerhed" }[delivery.date_confidence] || delivery.date_confidence})`
             : "Ikke angivet",
         ],
-        ["Nævnt særrabat", data.mentioned_discount_pct ? `${Number(data.mentioned_discount_pct)} % (kræver godkendelse)` : "Ingen"],
+        ["Nævnt særrabat", data.mentioned_discount_pct !== null && Number(data.mentioned_discount_pct) > 0 ? `${Number(data.mentioned_discount_pct)} % (kræver godkendelse)` : "Ingen"],
       ]),
     );
 
@@ -323,10 +336,16 @@
   }
 
   function renderActiveExport() {
+    let activeTab = null;
     for (const tab of els.tabs) {
       const active = tab.dataset.export === state.activeExport;
       tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
       tab.classList.toggle("is-active", active);
+      if (active) activeTab = tab;
+    }
+    if (activeTab && els.exportPanel) {
+      els.exportPanel.setAttribute("aria-labelledby", activeTab.id);
     }
     els.exportPreview.textContent = getActiveExport().text;
   }
@@ -351,32 +370,57 @@
 
   els.clearBtn.addEventListener("click", () => {
     state.selectedSampleId = null;
+    state.lastResult = null;
     els.senderInput.value = "";
     els.subjectInput.value = "";
     els.emailBody.value = "";
+    els.resultsSection.hidden = true;
+    els.exportPreview.textContent = "";
     renderSampleButtons();
     setStatus("Felterne er ryddet.");
   });
 
-  for (const tab of els.tabs) {
+  els.tabs.forEach((tab, index) => {
     tab.addEventListener("click", () => {
       state.activeExport = tab.dataset.export;
       renderActiveExport();
     });
-  }
+    tab.addEventListener("keydown", (e) => {
+      let nextIdx = null;
+      if (e.key === "ArrowRight") nextIdx = (index + 1) % els.tabs.length;
+      else if (e.key === "ArrowLeft") nextIdx = (index - 1 + els.tabs.length) % els.tabs.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = els.tabs.length - 1;
+      if (nextIdx !== null) {
+        e.preventDefault();
+        const nextTab = els.tabs[nextIdx];
+        state.activeExport = nextTab.dataset.export;
+        renderActiveExport();
+        nextTab.focus();
+      }
+    });
+  });
 
   els.copyExportBtn.addEventListener("click", async () => {
     const { text } = getActiveExport();
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
-      const orig = els.copyExportBtn.textContent;
+      if (copyTimerId !== null) clearTimeout(copyTimerId);
       els.copyExportBtn.textContent = "Kopieret!";
-      setTimeout(() => {
-        els.copyExportBtn.textContent = orig;
+      copyTimerId = setTimeout(() => {
+        els.copyExportBtn.textContent = COPY_BTN_LABEL;
+        copyTimerId = null;
       }, 1500);
     } catch {
-      setStatus("Kunne ikke kopiere JSON.", true);
+      const range = document.createRange();
+      range.selectNodeContents(els.exportPreview);
+      const sel = window.getSelection();
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      setStatus("Kunne ikke kopiere automatisk — JSON er markeret, tryk Ctrl+C / Cmd+C.", true);
     }
   });
 
@@ -391,12 +435,13 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
   async function init() {
     try {
       const res = await fetch("/api/samples");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       state.samples = data.samples;
       state.catalog = data.catalog;

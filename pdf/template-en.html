@@ -123,13 +123,13 @@
     <div class="contact">
       <div><a href="https://smithaalbaek.dk">smithaalbaek.dk</a></div>
       <div><a href="mailto:aalbaekc@gmail.com">aalbaekc@gmail.com</a></div>
-      <div><a href="https://github.com/Xemios/smithaalbaek-platform">github.com/Xemios</a></div>
+      <div><a href="https://github.com/Xemios">github.com/Xemios</a></div>
       <div>Aarhus, Denmark (CET) · Remote / Hybrid</div>
     </div>
   </header>
 
   <div class="intro-box">
-    <strong>Project-first builder:</strong> I design, build, test, and operate deterministic workflow automations, API/ERP integrations, and data-validation pipelines that eliminate manual back-office work across email, e-invoicing (OIOUBL/Peppol XML), webshops, and accounting/ERP systems. Rather than claiming credentials on paper, I have deployed two live, tested interactive tools on a hardened Linux/Docker VPS with open source code and green CI.
+    <strong>Project-first builder:</strong> I design, build, test, and operate deterministic workflow automations, API/ERP integrations, and data-validation pipelines that eliminate manual back-office work across email, e-invoicing (OIOUBL/Peppol XML), webshops, and accounting/ERP systems. Rather than claiming credentials on paper, I have deployed two live, tested interactive tools on a hardened Linux/Docker VPS with open-source code and green CI.
   </div>
 
   <h2>Live Deployed Projects &amp; Open-Source Code (100% Synthetic Data)</h2>
@@ -141,9 +141,9 @@
     </div>
     <p>Validates electronic B2B supplier invoices (OIOUBL 2.02 &amp; Peppol BIS 3.0 XML) line by line against supplier discount agreements before booking into accounting/ERP.</p>
     <ul>
-      <li><strong>Deterministic validation:</strong> Exact <code>Decimal</code> arithmetic catches line-item overbilling, missing discount %, unagreed fees, and 25% VAT discrepancies with zero floating-point or LLM-math drift.</li>
-      <li><strong>Integration &amp; routing ready:</strong> Exports e-conomic draft JSON, <code>n8n</code> webhook payloads (auto-approve vs. manual-hold routing), documented OpenAPI (<code>/api/docs</code>), and ready-to-send dispute drafts.</li>
-      <li><strong>Security &amp; testing:</strong> XXE-safe XML parsing (<code>defusedxml</code>), payload size caps, strict CSP/HSTS headers, <code>/health</code> checks, and automated <code>pytest</code> suite passing in CI.</li>
+      <li><strong>Deterministic validation:</strong> Exact <code>Decimal</code> arithmetic catches line-item overbilling, missing discounts, unagreed fees, and 25% VAT discrepancies with zero floating-point or LLM-math drift.</li>
+      <li><strong>Integration &amp; routing ready:</strong> Exports e-conomic draft JSON, n8n webhook payloads (auto-approve vs. manual-hold routing), documented OpenAPI (<code>/api/docs</code>), and ready-to-send dispute drafts.</li>
+      <li><strong>Security &amp; testing:</strong> XXE-safe XML parsing (<code>defusedxml</code>), 512 KB upload caps, strict CSP/HSTS headers, <code>/health</code> checks, and automated <code>pytest</code> suite passing in CI.</li>
     </ul>
   </div>
 
@@ -154,25 +154,25 @@
     </div>
     <p>Converts unstructured B2B customer order emails into structured SKU/quantity/delivery-date ERP drafts with transparent, deterministic human-in-the-loop QA flags.</p>
     <ul>
-      <li><strong>Structured extraction:</strong> Parses SKUs, aliases, pack multipliers (<em>"2 cases of 10"</em>), PO/job references, relative delivery dates/week numbers, and site delivery addresses.</li>
-      <li><strong>No silent failures:</strong> Explicitly flags ambiguous items (<em>"same as last time"</em>), missing quantities/POs, rush orders, weekend dates, duplicates, and special-discount mentions before ERP creation.</li>
-      <li><strong>Multi-ERP &amp; n8n export:</strong> Switches cleanly between e-conomic draft JSON, Business Central / Uniconta sales-order JSON, and <code>n8n</code> webhook routing payloads.</li>
+      <li><strong>Structured extraction:</strong> Parses SKUs, aliases, pack multipliers (<em>"2 cases of 10"</em>), PO/job references, relative delivery dates / week numbers, and site delivery addresses.</li>
+      <li><strong>No silent failures:</strong> Explicitly flags ambiguous items (<em>"same as last time"</em>), missing quantities/POs, unit mismatches, rush orders, weekend dates, duplicates, and discounts before ERP creation.</li>
+      <li><strong>Multi-ERP &amp; n8n export:</strong> Switches cleanly between e-conomic draft JSON, Business Central / Uniconta sales-order JSON, and n8n webhook routing payloads.</li>
     </ul>
   </div>
 
   <div class="project">
     <div class="project__head">
-      <span class="project__title">3. Production Infrastructure, n8n Workflow &amp; CI/CD</span>
+      <span class="project__title">3. Executed n8n Workflow, Hardened VPS &amp; CI/CD</span>
       <a class="project__link" href="https://github.com/Xemios/smithaalbaek-platform">github.com/Xemios/smithaalbaek-platform</a>
     </div>
-    <p>Hardened Ubuntu 24.04 VPS (non-root key-only SSH, UFW + Fail2ban + Tailscale), non-root read-only Docker Compose containers bound to localhost, automatic Caddy HTTP/3 + HSTS, automated encrypted off-site Restic backups, GitHub Actions CI, Playwright browser QA, and WCAG 2.1 AA hygiene.</p>
+    <p>Importable 2-track n8n router executed live against both APIs (clean drafts vs. QA/dispute hold), hosted on a hardened Ubuntu 24.04 VPS (key-only non-root SSH, UFW + Fail2ban + Tailscale, non-root read-only Docker Compose, Caddy HTTP/3 + HSTS, nightly encrypted Restic off-site backups, GitHub Actions CI, and WCAG 2.1 AA).</p>
   </div>
 
   <div class="two-col">
     <div class="col">
       <h2>Core Capabilities</h2>
       <div class="offer-item">
-        <strong>Workflow &amp; AI Automation:</strong> End-to-end <code>n8n</code> + Python pipelines with human-in-the-loop approval gates, deterministic validation, and clear exception routing.
+        <strong>Workflow &amp; AI Automation:</strong> End-to-end n8n + Python pipelines with human-in-the-loop approval gates, deterministic validation, and clear exception routing.
       </div>
       <div class="offer-item">
         <strong>API, Billing &amp; ERP Glue:</strong> REST/JSON/XML integrations, billing/invoice reconciliation, catalog/order pipelines, and webhook orchestration across SaaS &amp; ERP stacks.
@@ -185,20 +185,20 @@
     <div class="col">
       <h2>Technical Stack &amp; Availability</h2>
       <div class="stack-block">
-        <span class="stack-label">Engineering &amp; Ops:</span> Python, FastAPI, REST/JSON/XML, SQL, Docker/Compose, Linux (Ubuntu), Caddy, Git/GitHub Actions CI, pytest, Playwright, HTML/CSS/JS (WCAG AA).
+        <span class="stack-label">Engineering &amp; Ops:</span> Python 3.12, FastAPI, REST/JSON/XML, Docker/Compose, Linux (Ubuntu 24.04), Caddy, Restic, Git/GitHub Actions CI, pytest, HTML/CSS/JS (WCAG AA).
       </div>
       <div class="stack-block">
-        <span class="stack-label">Automation &amp; ERP:</span> n8n, webhooks, OIOUBL 2.02 / Peppol BIS 3.0, e-conomic, Business Central, Uniconta, Shopify, Magento 2, WooCommerce.
+        <span class="stack-label">Automation &amp; ERP:</span> n8n, webhooks, OIOUBL 2.02 / Peppol BIS 3.0, e-conomic, Business Central, Uniconta, Minuba, Shopify, Magento 2, WooCommerce.
       </div>
       <div class="stack-block">
-        <span class="stack-label">Availability:</span> Open to permanent <strong>full-time remote</strong> (EU/CET) or <strong>hybrid (Aarhus, 1–2 days/wk)</strong> roles, paid part-time, or scoped projects · Fluent in English &amp; Danish.
+        <span class="stack-label">Availability:</span> Open to permanent <strong>full-time remote</strong> (EU/CET) or <strong>hybrid (Aarhus, 1–2 days/wk)</strong>, paid part-time, or scoped projects · Fluent in English &amp; Danish.
       </div>
     </div>
   </div>
 
   <div class="footer-note">
     <span>100% synthetic demo data · zero storage of user inputs.</span>
-    <span>Updated: December 30, 2026 · <a href="https://smithaalbaek.dk">smithaalbaek.dk</a></span>
+    <span>Updated: December 31, 2026 · <a href="https://smithaalbaek.dk/en/">smithaalbaek.dk/en/</a></span>
   </div>
 </body>
 </html>

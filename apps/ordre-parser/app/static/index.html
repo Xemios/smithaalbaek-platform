@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dansk B2B Ordre-mail → ERP-kladde &amp; QA-kontrol | Calvin Smith Aalbaek</title>
   <meta name="description" content="Interaktiv dansk demo: omdan ustrukturerede B2B ordre-mails til struktureret ERP-kladde JSON (e-conomic, Business Central, Uniconta) med automatiske QA-afvigelsesflag.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -27,7 +29,7 @@
         <p class="eyebrow">Ordre-mail → ERP-kladde · e-conomic · Business Central · Uniconta · n8n</p>
         <h1>Dansk B2B Ordre-mail til ERP-kladde &amp; QA</h1>
         <p class="lead">
-          Udtrækker varenumre (SKU), antal, pakkemultiplikatorer, leveringsdato, byggepladsadresse og PO-reference fra ustrukturerede danske bestillingsmails — og flagger automatisk usikre linjer før ERP-oprettelse.
+          Udtrækker varenumre (SKU), antal, pakkemultiplikatorer, leveringsdato, byggepladsadresse og PO-reference fra ustrukturerede danske bestillingsmails — og markerer automatisk usikre linjer før ERP-oprettelse.
         </p>
       </div>
       <div class="header-meta" aria-label="Nøglefunktioner">
@@ -83,11 +85,11 @@
             <label for="subject-input">Emnefelt</label>
             <input id="subject-input" type="text" placeholder="f.eks. Bestilling til pladsen">
           </div>
-          <div class="form-field form-field--narrow">
+          <div class="form-field">
             <label for="refdate-input">Modtagelsesdato</label>
             <input id="refdate-input" type="date" value="2027-01-04">
           </div>
-          <div class="form-field form-field--narrow">
+          <div class="form-field">
             <label for="erp-select">Mål-ERP</label>
             <select id="erp-select">
               <option value="economic">e-conomic</option>
@@ -110,7 +112,7 @@
       </form>
     </section>
 
-    <section id="results-section" class="results-stack" aria-labelledby="results-heading" aria-live="polite" hidden>
+    <section id="results-section" class="results-stack" aria-labelledby="results-heading" hidden>
       <div class="card">
         <div class="card__header">
           <div>
@@ -163,13 +165,13 @@
         </div>
 
         <div class="tabs" role="tablist" aria-label="Eksportformater">
-          <button type="button" role="tab" id="tab-economic" aria-selected="true" aria-controls="panel-export" data-export="economic" class="tab is-active">
+          <button type="button" role="tab" id="tab-economic" tabindex="0" aria-selected="true" aria-controls="panel-export" data-export="economic" class="tab is-active">
             e-conomic Ordrekladde
           </button>
-          <button type="button" role="tab" id="tab-bc" aria-selected="false" aria-controls="panel-export" data-export="bc" class="tab">
+          <button type="button" role="tab" id="tab-bc" tabindex="-1" aria-selected="false" aria-controls="panel-export" data-export="bc" class="tab">
             Business Central / Uniconta
           </button>
-          <button type="button" role="tab" id="tab-n8n" aria-selected="false" aria-controls="panel-export" data-export="n8n" class="tab">
+          <button type="button" role="tab" id="tab-n8n" tabindex="-1" aria-selected="false" aria-controls="panel-export" data-export="n8n" class="tab">
             n8n Webhook Payload
           </button>
         </div>

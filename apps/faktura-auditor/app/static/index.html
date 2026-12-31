@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Faktura- &amp; Rabataftale-Revisor — OIOUBL / Peppol XML | Calvin Smith Aalbaek</title>
   <meta name="description" content="Interaktiv dansk demo: kontroller OIOUBL 2.02 og Peppol BIS 3.0 XML-fakturaer mod grossist-rabataftaler og eksportér til e-conomic og n8n.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -56,7 +58,7 @@
         <div class="agreement-panel__head">
           <div>
             <h3 id="agreement-title">Aktiv grossist-rabataftale (fiktiv)</h3>
-            <p class="muted small">Pristolerance: 0,50 kr. / 0,5 % · Forventet moms: 25 % · Uaftalte gebyrer afvises.</p>
+            <p class="muted small">Pristolerance: 0,50 kr. eller 0,5 % · Forventet moms: 25 % · Uaftalte gebyrer afvises.</p>
           </div>
         </div>
         <div class="table-wrap">
@@ -109,7 +111,7 @@
       </form>
     </section>
 
-    <section id="results-section" class="results-stack" aria-labelledby="results-heading" aria-live="polite" hidden>
+    <section id="results-section" class="results-stack" aria-labelledby="results-heading" hidden>
       <div class="card">
         <div class="card__header">
           <div>
@@ -164,13 +166,13 @@
         </div>
 
         <div class="tabs" role="tablist" aria-label="Eksportformater">
-          <button type="button" role="tab" id="tab-economic" aria-selected="true" aria-controls="panel-export" data-export="economic" class="tab is-active">
+          <button type="button" role="tab" id="tab-economic" tabindex="0" aria-selected="true" aria-controls="panel-export" data-export="economic" class="tab is-active">
             e-conomic kladde (JSON)
           </button>
-          <button type="button" role="tab" id="tab-n8n" aria-selected="false" aria-controls="panel-export" data-export="n8n" class="tab">
+          <button type="button" role="tab" id="tab-n8n" tabindex="-1" aria-selected="false" aria-controls="panel-export" data-export="n8n" class="tab">
             n8n Webhook Payload (JSON)
           </button>
-          <button type="button" role="tab" id="tab-dispute" aria-selected="false" aria-controls="panel-export" data-export="dispute" class="tab">
+          <button type="button" role="tab" id="tab-dispute" tabindex="-1" aria-selected="false" aria-controls="panel-export" data-export="dispute" class="tab">
             Reklamationsmail (tekst)
           </button>
         </div>

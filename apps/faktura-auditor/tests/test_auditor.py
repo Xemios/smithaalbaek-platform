@@ -113,3 +113,113 @@ def test_rejects_xxe_payload_safely():
 def test_rejects_non_invoice_xml():
     res = client.post("/api/audit", json={"xml_content": "<Order><ID>123</ID></Order>"})
     assert res.status_code == 422
+
+
+def test_head_requests_and_static_meta_routes():
+    assert client.head("/").status_code == 200
+    assert client.head("/health").status_code == 200
+    assert client.get("/favicon.svg").status_code == 200
+    assert client.get("/favicon.ico").status_code == 200
+    assert client.get("/robots.txt").status_code == 200
+
+
+def test_rejects_nan_infinity_and_huge_exponents_with_422():
+    for bad in ("NaN", "Infinity", "-Infinity", "1e99999999"):
+        xml = SAMPLE_OIOUBL_CLEAN.replace("<cbc:TaxAmount currencyID=\"DKK\">912.75</cbc:TaxAmount>", f"<cbc:TaxAmount currencyID=\"DKK\">{bad}</cbc:TaxAmount>")
+        res = client.post("/api/audit", json={"xml_content": xml})
+        assert res.status_code == 422, f"Expected 422 for {bad}, got {res.status_code}"
+
+
+def test_rejects_zero_or_negative_base_quantity():
+    for bad_bq in ("0", "-2"):
+        xml = SAMPLE_OIOUBL_CLEAN.replace(
+            "<cbc:PriceAmount currencyID=\"DKK\">600.00</cbc:PriceAmount>",
+            f"<cbc:PriceAmount currencyID=\"DKK\">600.00</cbc:PriceAmount><cbc:BaseQuantity unitCode=\"RL\">{bad_bq}</cbc:BaseQuantity>",
+            1,
+        )
+        res = client.post("/api/audit", json={"xml_content": xml})
+        assert res.status_code == 422
+
+
+def test_upload_validates_journal_number_bounds():
+    res = client.post(
+        "/api/audit/upload",
+        files={"file": ("faktura.xml", SAMPLE_OIOUBL_CLEAN.encode("utf-8"), "application/xml")},
+        data={"economic_journal_number": "-5"},
+    )
+    assert res.status_code == 422
+
+
+def test_document_allowance_keeps_economic_draft_balanced():
+    xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+             xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+             xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+      <cbc:CustomizationID>OIOUBL-2.02</cbc:CustomizationID>
+      <cbc:ID>FAK-ALLOW-1</cbc:ID>
+      <cbc:IssueDate>2027-01-05</cbc:IssueDate>
+      <cbc:DocumentCurrencyCode>DKK</cbc:DocumentCurrencyCode>
+      <cac:AccountingSupplierParty><cac:Party><cac:PartyName><cbc:Name>Test Grossist</cbc:Name></cac:PartyName></cac:Party></cac:AccountingSupplierParty>
+      <cac:AccountingCustomerParty><cac:Party><cac:PartyName><cbc:Name>Test Kunde</cbc:Name></cac:PartyName></cac:Party></cac:AccountingCustomerParty>
+      <cac:AllowanceCharge>
+        <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
+        <cbc:AllowanceChargeReason>Kontantrabat</cbc:AllowanceChargeReason>
+        <cbc:Amount currencyID="DKK">50.00</cbc:Amount>
+        <cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>25</cbc:Percent></cac:TaxCategory>
+      </cac:AllowanceCharge>
+      <cac:TaxTotal><cbc:TaxAmount currencyID="DKK">137.50</cbc:TaxAmount></cac:TaxTotal>
+      <cac:LegalMonetaryTotal>
+        <cbc:LineExtensionAmount currencyID="DKK">600.00</cbc:LineExtensionAmount>
+        <cbc:TaxExclusiveAmount currencyID="DKK">550.00</cbc:TaxExclusiveAmount>
+        <cbc:AllowanceTotalAmount currencyID="DKK">50.00</cbc:AllowanceTotalAmount>
+        <cbc:PayableAmount currencyID="DKK">687.50</cbc:PayableAmount>
+      </cac:LegalMonetaryTotal>
+      <cac:InvoiceLine>
+        <cbc:ID>1</cbc:ID>
+        <cbc:InvoicedQuantity unitCode="RL">1</cbc:InvoicedQuantity>
+        <cbc:LineExtensionAmount currencyID="DKK">600.00</cbc:LineExtensionAmount>
+        <cac:Item>
+          <cbc:Name>PEX</cbc:Name>
+          <cac:SellersItemIdentification><cbc:ID>VVS-402190</cbc:ID></cac:SellersItemIdentification>
+          <cac:ClassifiedTaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>25</cbc:Percent></cac:ClassifiedTaxCategory>
+        </cac:Item>
+        <cac:Price><cbc:PriceAmount currencyID="DKK">600.00</cbc:PriceAmount></cac:Price>
+      </cac:InvoiceLine>
+    </Invoice>"""
+    res = client.post("/api/audit", json={"xml_content": xml})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["summary"]["status"] == "approved"
+    vouchers_sum = sum(Decimal(str(v["amount"])) for v in data["economic_draft"]["entries"]["financeVouchers"])
+    vat_amt = Decimal(str(data["economic_draft"]["invoiceReference"]["vatAmount"]))
+    supplier_amt = Decimal(str(data["economic_draft"]["entries"]["supplierInvoices"][0]["amount"]))
+    assert vouchers_sum + vat_amt + supplier_amt == Decimal("0.00")
+
+
+def test_dispute_message_formats_danish_numbers_and_deduplicates_vat():
+    res = client.post("/api/audit", json={"xml_content": SAMPLE_PEPPOL_VAT_MISMATCH})
+    assert res.status_code == 200
+    msg = res.json()["supplier_dispute_message_da"]
+    assert "244,50 kr." in msg
+    assert "-352,00 kr." in msg
+    # Should not repeat the exact same VAT line twice
+    assert msg.count("- Moms:") == 1
+    assert "før betalingen frigives" in msg
+
+
+def test_dispute_message_respects_allow_unagreed_charges_and_el_account_fallback():
+    from app.samples import get_default_agreement
+
+    agreement = get_default_agreement().model_dump(mode="json")
+    agreement["allow_unagreed_charges"] = True
+    res = client.post("/api/audit", json={"xml_content": SAMPLE_OIOUBL_OVERCHARGE, "agreement": agreement})
+    assert res.status_code == 200
+    msg = res.json()["supplier_dispute_message_da"]
+    assert "Tillæg/gebyr:" not in msg
+    assert "1.304,00 kr." in msg
+
+    # Unknown EL SKU in Peppol sample should map to 1320 (El), not 1310 (VVS)
+    res_el = client.post("/api/audit", json={"xml_content": SAMPLE_PEPPOL_VAT_MISMATCH})
+    accts = {v["account"]["accountNumber"] for v in res_el.json()["economic_draft"]["entries"]["financeVouchers"]}
+    assert 1310 not in accts
+    assert 1320 in accts

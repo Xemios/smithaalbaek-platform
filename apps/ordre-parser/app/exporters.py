@@ -29,17 +29,23 @@ def build_economic_order_draft(
     reference_date: str,
 ) -> dict:
     """e-conomic salgsordre-kladde JSON (klargjort til REST API / n8n)."""
+    effective_discount = (
+        float(mentioned_discount_pct)
+        if (mentioned_discount_pct is not None and Decimal("0") < mentioned_discount_pct <= Decimal("100"))
+        else 0.0
+    )
     draft_lines = []
     for line in lines:
+        is_item = line.sku is not None
         draft_lines.append(
             {
                 "lineNumber": line.line_number,
-                "product": {"productNumber": line.sku} if line.sku else None,
+                "product": {"productNumber": line.sku} if is_item else None,
                 "description": line.matched_product_name or line.raw_description,
-                "quantity": float(line.quantity) if line.quantity is not None else None,
-                "unit": {"name": line.unit},
-                "unitNetPrice": _num(line.unit_price_dkk),
-                "discountPercentage": float(mentioned_discount_pct) if mentioned_discount_pct else 0.0,
+                "quantity": float(line.quantity) if (is_item and line.quantity is not None) else None,
+                "unit": {"name": line.unit} if is_item else None,
+                "unitNetPrice": _num(line.unit_price_dkk) if is_item else None,
+                "discountPercentage": effective_discount if is_item else None,
                 "qaStatus": line.status,
                 "parseConfidence": line.confidence,
             }
@@ -91,6 +97,11 @@ def build_bc_uniconta_order_draft(
     reference_date: str,
 ) -> dict:
     """Microsoft Business Central / Uniconta salgsordre-kladde JSON."""
+    effective_discount = (
+        float(mentioned_discount_pct)
+        if (mentioned_discount_pct is not None and Decimal("0") < mentioned_discount_pct <= Decimal("100"))
+        else 0.0
+    )
     return {
         "schema": "dk.smithaalbaek.erp.bc-uniconta-sales-order.v1",
         "demoData": True,
@@ -104,17 +115,22 @@ def build_bc_uniconta_order_draft(
         "sellToCustomerName": customer.name,
         "shipToAddress": delivery.delivery_address,
         "shipmentMethodCode": "AFHENT" if delivery.delivery_method == "pickup" else "FRAGT",
-        "headerDiscountPercent": float(mentioned_discount_pct) if mentioned_discount_pct else 0.0,
+        "headerDiscountPercent": effective_discount,
+        "totals": {
+            "netAmountAfterHeaderDiscountDkk": _num(summary.estimated_subtotal_dkk),
+            "vatAmountDkk": _num(summary.estimated_vat_dkk),
+            "grossAmountDkk": _num(summary.estimated_total_incl_vat_dkk),
+        },
         "salesOrderLines": [
             {
                 "sequence": line.line_number * 10000,
                 "lineType": "Item" if line.sku else "Comment",
                 "itemNumber": line.sku,
                 "description": line.matched_product_name or line.raw_description,
-                "quantity": float(line.quantity) if line.quantity is not None else None,
-                "unitOfMeasureCode": line.unit,
-                "unitPrice": _num(line.unit_price_dkk),
-                "lineAmountExclVat": _num(line.line_total_dkk),
+                "quantity": float(line.quantity) if (line.sku and line.quantity is not None) else None,
+                "unitOfMeasureCode": line.unit if line.sku else None,
+                "unitPrice": _num(line.unit_price_dkk) if line.sku else None,
+                "lineAmountExclVat": _num(line.line_total_dkk) if line.sku else None,
                 "requiresManualCheck": line.status != "matched",
             }
             for line in lines

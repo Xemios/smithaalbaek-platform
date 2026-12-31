@@ -17,6 +17,22 @@ def _num(val: Decimal) -> float:
     return float(val.quantize(Decimal("0.01")))
 
 
+def _fmt_dk(val: Decimal, signed: bool = False) -> str:
+    rounded = val.quantize(Decimal("0.01"))
+    sign = "+" if (signed and rounded > 0) else ""
+    s = f"{rounded:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    return f"{sign}{s}"
+
+
+def _fallback_account(sku: str) -> int:
+    upper = sku.upper()
+    if upper.startswith("EL-"):
+        return 1320
+    if upper.startswith("VVS-"):
+        return 1310
+    return 1399
+
+
 def build_economic_draft(
     invoice: InvoiceMetadata,
     summary: AuditSummary,
@@ -28,20 +44,24 @@ def build_economic_draft(
     """Bygger et e-conomic-klart kassekladde/leverandørfaktura-draft JSON-objekt."""
     sku_accounts = {item.sku.upper(): item.economic_account for item in agreement.items}
 
-    # Gruppér omkostningslinjer pr. e-conomic kontonummer (fx 1310 VVS / 1320 El)
+    # Gruppér omkostningslinjer pr. e-conomic kontonummer (fx 1310 VVS / 1320 El / 1399 ukendt)
     account_totals: dict[int, Decimal] = {}
     for line in lines:
-        account = sku_accounts.get(line.sku.upper(), 1310)
+        account = sku_accounts.get(line.sku.upper(), _fallback_account(line.sku))
         account_totals[account] = account_totals.get(account, Decimal("0.00")) + line.invoiced_line_total_dkk
 
-    if invoice.charge_total_dkk > 0:
-        account_totals[1390] = account_totals.get(1390, Decimal("0.00")) + invoice.charge_total_dkk
+    net_doc_adjustment = invoice.charge_total_dkk - invoice.allowance_total_dkk
+    if net_doc_adjustment != Decimal("0.00"):
+        account_totals[1390] = account_totals.get(1390, Decimal("0.00")) + net_doc_adjustment
 
     voucher_status = "ready_for_booking" if summary.status == "approved" else "hold_for_review"
+    has_vat_finding = any(f.code in ("LINE_VAT_MISMATCH", "CHARGE_VAT_MISMATCH", "HEADER_VAT_MISMATCH") for f in findings)
+    vat_code = "I25" if (summary.vat_discrepancy_dkk == Decimal("0.00") and not has_vat_finding) else "MANUAL_VAT_CHECK"
 
     cost_entries = []
     for account_no, net_amount in sorted(account_totals.items()):
-        vat_code = "I25" if summary.vat_discrepancy_dkk == Decimal("0.00") else "MANUAL_VAT_CHECK"
+        if net_amount == Decimal("0.00"):
+            continue
         cost_entries.append(
             {
                 "entryType": "financeVoucher",
@@ -162,25 +182,46 @@ def build_supplier_dispute_message(
     if summary.critical_count == 0:
         return None
 
+    curr = "kr." if invoice.currency.upper() == "DKK" else invoice.currency.upper()
     bullets: list[str] = []
     for line in lines:
         if line.overcharge_dkk > Decimal("0.00") and line.agreed_net_price_dkk is not None:
             bullets.append(
                 f"- Linje {line.line_id} ({line.sku} — {line.description}): "
-                f"faktureret {line.invoiced_unit_price_dkk:.2f} kr./{line.unit}, "
-                f"aftalt nettopris {line.agreed_net_price_dkk:.2f} kr. "
-                f"(merpris: {line.overcharge_dkk:.2f} kr. ekskl. moms)"
-            )
-    for charge in charges:
-        if charge.is_charge:
-            bullets.append(
-                f"- Tillæg/gebyr ('{charge.reason}'): {charge.amount_dkk:.2f} kr. ekskl. moms er ikke omfattet af rabataftalen"
+                f"faktureret {_fmt_dk(line.invoiced_unit_price_dkk)} {curr}/{line.unit}, "
+                f"aftalt nettopris {_fmt_dk(line.agreed_net_price_dkk)} {curr} "
+                f"(merpris: {_fmt_dk(line.overcharge_dkk)} {curr} ekskl. moms)"
             )
     for finding in findings:
-        if finding.code in ("LINE_VAT_MISMATCH", "HEADER_VAT_MISMATCH"):
+        if finding.code == "UNAGREED_CHARGE":
+            bullets.append(f"- Tillæg/gebyr: {finding.detail}")
+        elif finding.code in ("LINE_MATH_ERROR", "HEADER_PAYABLE_MISMATCH", "HEADER_LINE_SUM_MISMATCH", "HEADER_TAX_EXCL_MISMATCH"):
+            bullets.append(f"- Regnekontrol: {finding.detail}")
+
+    line_vat_findings = [f for f in findings if f.code in ("LINE_VAT_MISMATCH", "CHARGE_VAT_MISMATCH")]
+    header_vat_findings = [f for f in findings if f.code == "HEADER_VAT_MISMATCH"]
+    if line_vat_findings:
+        for finding in line_vat_findings:
+            bullets.append(f"- Moms: {finding.detail}")
+        line_vat_sum = sum((f.financial_impact_dkk for f in line_vat_findings), Decimal("0.00"))
+        if header_vat_findings and abs(line_vat_sum - summary.vat_discrepancy_dkk) > Decimal("0.10"):
+            for finding in header_vat_findings:
+                bullets.append(f"- Moms (hoved): {finding.detail}")
+    else:
+        for finding in header_vat_findings:
             bullets.append(f"- Moms: {finding.detail}")
 
     lines_block = "\n".join(bullets) if bullets else "- Se vedhæftet afvigelsesrapport."
+    summary_parts = [
+        f"Samlet overfakturering ekskl. moms: {_fmt_dk(summary.total_overcharge_excl_vat_dkk)} {curr} "
+        f"({_fmt_dk(summary.total_overcharge_incl_vat_dkk)} {curr} inkl. moms)."
+    ]
+    if abs(summary.vat_discrepancy_dkk) > Decimal("0.10"):
+        summary_parts.append(
+            f"Samlet momsafvigelse på fakturaen: {_fmt_dk(summary.vat_discrepancy_dkk, signed=True)} {curr}."
+        )
+    summary_block = "\n".join(summary_parts)
+
     return (
         f"Emne: Fakturakontrol — anmodning om kreditnota vedr. faktura {invoice.invoice_number}\n\n"
         f"Hej {invoice.supplier_name},\n\n"
@@ -188,9 +229,8 @@ def build_supplier_dispute_message(
         f"{f', ref. {invoice.order_reference}' if invoice.order_reference else ''}) "
         f"har vi fundet følgende afvigelser i forhold til vores rabataftale og gældende momssats:\n\n"
         f"{lines_block}\n\n"
-        f"Samlet overfakturering ekskl. moms: {summary.total_overcharge_excl_vat_dkk:.2f} kr. "
-        f"({summary.total_overcharge_incl_vat_dkk:.2f} kr. inkl. moms).\n"
-        f"Vi afventer kreditnota / korrigeret bilag inden betaling frigives.\n\n"
+        f"{summary_block}\n"
+        f"Vi afventer kreditnota / korrigeret bilag før betalingen frigives.\n\n"
         f"Venlig hilsen\n"
         f"Bogholderiet — {invoice.customer_name}"
     )

@@ -39,6 +39,20 @@ def _q2(value: Decimal) -> Decimal:
     return value.quantize(Q2, rounding=ROUND_HALF_UP)
 
 
+def _fmt_dk(value: Decimal, decimals: int = 2, signed: bool = False) -> str:
+    q = Decimal("1") if decimals == 0 else Decimal(f"0.{'0' * (decimals - 1)}1")
+    rounded = value.quantize(q, rounding=ROUND_HALF_UP)
+    sign = "+" if (signed and rounded > 0) else ""
+    formatted = f"{rounded:,.{decimals}f}"
+    # Swap US grouping/decimal separators to Danish (1.234,56)
+    formatted = formatted.replace(",", "_").replace(".", ",").replace("_", ".")
+    return f"{sign}{formatted}"
+
+
+def _unit_currency(currency: str) -> str:
+    return "kr." if currency.upper() == "DKK" else currency.upper()
+
+
 def _find_text(node: Element, path: str, default: str | None = None) -> str | None:
     found = node.find(path, NS)
     if found is None or found.text is None:
@@ -54,9 +68,12 @@ def _to_decimal(raw: str | None, field_name: str, default: Decimal | None = None
         raise InvoiceParseError(f"Mangler numerisk felt: {field_name}")
     cleaned = raw.strip().replace(",", ".")
     try:
-        return Decimal(cleaned)
+        val = Decimal(cleaned)
     except InvalidOperation as exc:
         raise InvoiceParseError(f"Ugyldigt tal i '{field_name}': {raw!r}") from exc
+    if not val.is_finite() or abs(val.adjusted()) > 15:
+        raise InvoiceParseError(f"Ugyldigt tal i '{field_name}': {raw!r}")
+    return val
 
 
 def _detect_standard(customization_id: str | None, profile_id: str | None) -> str:
@@ -148,9 +165,22 @@ def audit_invoice_xml(
     )
     payable_header = _q2(_to_decimal(_find_text(monetary, "cbc:PayableAmount"), "PayableAmount"))
 
+    tax_amount_raw: str | None = None
+    for tax_total_node in root.findall("cac:TaxTotal", NS):
+        tax_amt_node = tax_total_node.find("cbc:TaxAmount", NS)
+        if tax_amt_node is None or not tax_amt_node.text:
+            continue
+        node_curr = (tax_amt_node.attrib.get("currencyID") or "").upper()
+        if node_curr == currency:
+            tax_amount_raw = tax_amt_node.text.strip()
+            break
+        if tax_amount_raw is None:
+            tax_amount_raw = tax_amt_node.text.strip()
+
     invoiced_vat_total = _q2(
-        _to_decimal(_find_text(root, "cac:TaxTotal/cbc:TaxAmount"), "TaxTotal/TaxAmount", default=Decimal("0.00"))
+        _to_decimal(tax_amount_raw, "TaxTotal/TaxAmount", default=Decimal("0.00"))
     )
+    curr_label = _unit_currency(currency)
 
     agreement_by_sku: dict[str, AgreementItem] = {
         item.sku.strip().upper(): item for item in agreement.items
@@ -192,7 +222,7 @@ def audit_invoice_xml(
                         severity="critical",
                         title=f"Uaftalt gebyr/tillæg: {reason}",
                         detail=(
-                            f"Leverandøren har pålagt {amount:.2f} {currency} ekskl. moms ('{reason}'), "
+                            f"Leverandøren har pålagt {_fmt_dk(amount)} {curr_label} ekskl. moms ('{reason}'), "
                             "som ikke er godkendt i rabataftalen."
                         ),
                         financial_impact_dkk=amount,
@@ -200,6 +230,41 @@ def audit_invoice_xml(
                 )
         else:
             parsed_allowances_sum += amount
+
+        if vat_pct is not None and abs(vat_pct - agreement.expected_vat_pct) > Decimal("0.01"):
+            charge_sign = Decimal("1") if is_charge else Decimal("-1")
+            vat_delta = _q2(
+                charge_sign * amount * ((vat_pct - agreement.expected_vat_pct) / Decimal("100"))
+            )
+            findings.append(
+                AuditFinding(
+                    code="CHARGE_VAT_MISMATCH",
+                    severity="critical",
+                    title=f"Forkert momssats på tillæg/fradrag ('{reason}')",
+                    detail=(
+                        f"Tillæg/fradrag '{reason}' ({_fmt_dk(amount)} {curr_label}) har {_fmt_dk(vat_pct, 0)} % moms, "
+                        f"men forventet {_fmt_dk(agreement.expected_vat_pct, 0)} % dansk moms (difference {_fmt_dk(vat_delta, signed=True)} {curr_label})."
+                    ),
+                    financial_impact_dkk=vat_delta,
+                )
+            )
+
+    if charge_total_header > Decimal("0.00") and abs(charge_total_header - parsed_charges_sum) > Decimal("0.05"):
+        diff_charge = _q2(charge_total_header - parsed_charges_sum)
+        if not agreement.allow_unagreed_charges and diff_charge > Decimal("0.00"):
+            unagreed_charges_total += diff_charge
+        findings.append(
+            AuditFinding(
+                code="UNAGREED_CHARGE" if (not agreement.allow_unagreed_charges and parsed_charges_sum == Decimal("0.00")) else "HEADER_CHARGE_MISMATCH",
+                severity="critical",
+                title="Afvigelse mellem fakturahovedets tillæg og gebyrlinjer",
+                detail=(
+                    f"ChargeTotalAmount angiver {_fmt_dk(charge_total_header)} {curr_label}, men specificerede "
+                    f"AllowanceCharge-tillæg summerer til {_fmt_dk(parsed_charges_sum)} {curr_label}."
+                ),
+                financial_impact_dkk=diff_charge,
+            )
+        )
 
     invoice_lines = root.findall("cac:InvoiceLine", NS)
     if not invoice_lines:
@@ -228,7 +293,11 @@ def audit_invoice_xml(
         base_qty_raw = _find_text(line, "cac:Price/cbc:BaseQuantity")
         if base_qty_raw is not None:
             base_qty = _to_decimal(base_qty_raw, f"Line {line_id} BaseQuantity")
-            if base_qty > 0 and base_qty != Decimal("1"):
+            if base_qty <= Decimal("0"):
+                raise InvoiceParseError(
+                    f"Linje {line_id} har ugyldig BaseQuantity ({base_qty_raw!r}) — skal være større end 0."
+                )
+            if base_qty != Decimal("1"):
                 invoiced_unit_price = _q2(invoiced_unit_price / base_qty)
 
         item_node = line.find("cac:Item", NS)
@@ -250,8 +319,8 @@ def audit_invoice_xml(
         if abs(calc_line_total - invoiced_line_total) > Decimal("0.05"):
             line_status = "discrepancy"
             msg = (
-                f"Linjesum {invoiced_line_total:.2f} {currency} matcher ikke "
-                f"{quantity} × {invoiced_unit_price:.2f} = {calc_line_total:.2f} {currency}."
+                f"Linjesum {_fmt_dk(invoiced_line_total)} {curr_label} matcher ikke "
+                f"{quantity} × {_fmt_dk(invoiced_unit_price)} = {_fmt_dk(calc_line_total)} {curr_label}."
             )
             line_notes.append(msg)
             findings.append(
@@ -306,19 +375,19 @@ def audit_invoice_xml(
                 if agreed_net_price > 0
                 else Decimal("0")
             )
-            if unit_diff > agreement.price_tolerance_dkk and pct_diff > agreement.price_tolerance_pct:
+            if unit_diff > agreement.price_tolerance_dkk or pct_diff > agreement.price_tolerance_pct:
                 line_overcharge = _q2(unit_diff * quantity)
                 line_overcharge_total += line_overcharge
                 line_status = "discrepancy"
                 discount_hint = ""
                 if effective_discount is not None:
                     discount_hint = (
-                        f" (effektiv rabat {effective_discount:.1f} % mod aftalte {agreed_discount:.1f} %)"
+                        f" (effektiv rabat {_fmt_dk(effective_discount, 1)} % mod aftalte {_fmt_dk(agreed_discount, 1)} %)"
                     )
                 msg = (
-                    f"Overfakturering: faktureret {invoiced_unit_price:.2f} kr./{unit} mod aftalt "
-                    f"nettopris {agreed_net_price:.2f} kr.{discount_hint}. "
-                    f"Merpris: +{line_overcharge:.2f} kr. ekskl. moms."
+                    f"Overfakturering: faktureret {_fmt_dk(invoiced_unit_price)} {curr_label}/{unit} mod aftalt "
+                    f"nettopris {_fmt_dk(agreed_net_price)} {curr_label}{discount_hint}. "
+                    f"Merpris: +{_fmt_dk(line_overcharge)} {curr_label} ekskl. moms."
                 )
                 line_notes.append(msg)
                 findings.append(
@@ -327,14 +396,14 @@ def audit_invoice_xml(
                         severity="critical",
                         line_id=line_id,
                         sku=sku,
-                        title=f"Overfakturering på linje {line_id} ({sku}): +{line_overcharge:.2f} kr.",
+                        title=f"Overfakturering på linje {line_id} ({sku}): +{_fmt_dk(line_overcharge)} {curr_label}",
                         detail=msg,
                         financial_impact_dkk=line_overcharge,
                     )
                 )
             elif unit_diff < -agreement.price_tolerance_dkk:
                 line_notes.append(
-                    f"Under aftalepris ({invoiced_unit_price:.2f} kr. mod aftalt {agreed_net_price:.2f} kr.)."
+                    f"Under aftalepris ({_fmt_dk(invoiced_unit_price)} {curr_label} mod aftalt {_fmt_dk(agreed_net_price)} {curr_label})."
                 )
 
         # 3. Momskontrol på linjeniveau
@@ -357,8 +426,8 @@ def audit_invoice_xml(
             line_status = "discrepancy"
             vat_delta = _q2(invoiced_line_total * ((invoiced_vat_pct - expected_vat_pct) / Decimal("100")))
             msg = (
-                f"Momsafvigelse på linje {line_id}: faktureret {invoiced_vat_pct:.0f} % moms, "
-                f"men forventet {expected_vat_pct:.0f} % dansk moms (difference {vat_delta:+.2f} kr.)."
+                f"Momsafvigelse på linje {line_id}: faktureret {_fmt_dk(invoiced_vat_pct, 0)} % moms, "
+                f"men forventet {_fmt_dk(expected_vat_pct, 0)} % dansk moms (difference {_fmt_dk(vat_delta, signed=True)} {curr_label})."
             )
             line_notes.append(msg)
             findings.append(
@@ -367,7 +436,7 @@ def audit_invoice_xml(
                     severity="critical",
                     line_id=line_id,
                     sku=sku,
-                    title=f"Forkert momssats på linje {line_id} ({invoiced_vat_pct:.0f} % vs. {expected_vat_pct:.0f} %)",
+                    title=f"Forkert momssats på linje {line_id} ({_fmt_dk(invoiced_vat_pct, 0)} % vs. {_fmt_dk(expected_vat_pct, 0)} %)",
                     detail=msg,
                     financial_impact_dkk=vat_delta,
                 )
@@ -407,8 +476,8 @@ def audit_invoice_xml(
                 severity="critical",
                 title="Afvigelse mellem varelinjer og fakturahoved",
                 detail=(
-                    f"Sum af linjer ({sum_line_extensions:.2f} kr.) stemmer ikke med "
-                    f"LineExtensionAmount ({line_ext_header:.2f} kr.)."
+                    f"Sum af linjer ({_fmt_dk(sum_line_extensions)} {curr_label}) stemmer ikke med "
+                    f"LineExtensionAmount ({_fmt_dk(line_ext_header)} {curr_label})."
                 ),
                 financial_impact_dkk=_q2(line_ext_header - sum_line_extensions),
             )
@@ -422,8 +491,8 @@ def audit_invoice_xml(
                 severity="critical",
                 title="Afvigelse i beløb ekskl. moms",
                 detail=(
-                    f"Beregnet grundlag ekskl. moms er {expected_tax_excl:.2f} kr., "
-                    f"men faktura angiver {tax_excl_header:.2f} kr."
+                    f"Beregnet grundlag ekskl. moms er {_fmt_dk(expected_tax_excl)} {curr_label}, "
+                    f"men faktura angiver {_fmt_dk(tax_excl_header)} {curr_label}."
                 ),
                 financial_impact_dkk=_q2(tax_excl_header - expected_tax_excl),
             )
@@ -435,10 +504,10 @@ def audit_invoice_xml(
             AuditFinding(
                 code="HEADER_VAT_MISMATCH",
                 severity="critical",
-                title=f"Samlet momsafvigelse: {vat_discrepancy:+.2f} kr.",
+                title=f"Samlet momsafvigelse: {_fmt_dk(vat_discrepancy, signed=True)} {curr_label}",
                 detail=(
-                    f"Fakturaens samlede moms ({invoiced_vat_total:.2f} kr.) afviger fra forventet "
-                    f"{agreement.expected_vat_pct:.0f} % dansk moms ({expected_vat_total:.2f} kr.)."
+                    f"Fakturaens samlede moms ({_fmt_dk(invoiced_vat_total)} {curr_label}) afviger fra forventet "
+                    f"{_fmt_dk(agreement.expected_vat_pct, 0)} % dansk moms ({_fmt_dk(expected_vat_total)} {curr_label})."
                 ),
                 financial_impact_dkk=vat_discrepancy,
             )
@@ -452,8 +521,8 @@ def audit_invoice_xml(
                 severity="critical",
                 title="Totalbeløb til betaling stemmer ikke",
                 detail=(
-                    f"Ekskl. moms ({tax_excl_header:.2f}) + moms ({invoiced_vat_total:.2f}) = "
-                    f"{expected_payable:.2f} kr., men PayableAmount er {payable_header:.2f} kr."
+                    f"Ekskl. moms ({_fmt_dk(tax_excl_header)}) + moms ({_fmt_dk(invoiced_vat_total)}) = "
+                    f"{_fmt_dk(expected_payable)} {curr_label}, men PayableAmount er {_fmt_dk(payable_header)} {curr_label}."
                 ),
                 financial_impact_dkk=_q2(payable_header - expected_payable),
             )
