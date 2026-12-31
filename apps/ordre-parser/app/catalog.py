@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from .db import (
+    count_customers,
     fetch_catalog_items,
     fetch_customers,
     find_customer_by_domain,
@@ -23,6 +24,7 @@ def get_customers() -> list[CustomerRecord]:
 __all__ = [
     "get_catalog",
     "get_customers",
+    "count_customers",
     "find_product_by_sku",
     "find_customer_by_domain",
     "get_catalog_summary",

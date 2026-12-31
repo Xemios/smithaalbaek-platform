@@ -26,5 +26,5 @@ CREATE TABLE agreement_items (
     UNIQUE(agreement_id, sku)
 );
 
-CREATE INDEX idx_agreement_items_lookup ON agreement_items(agreement_id, sku);
 CREATE INDEX idx_agreement_items_account ON agreement_items(economic_account);
+CREATE INDEX idx_agreement_items_upper_sku ON agreement_items(agreement_id, upper(sku));

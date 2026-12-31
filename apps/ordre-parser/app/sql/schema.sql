@@ -26,6 +26,6 @@ CREATE TABLE product_aliases (
     UNIQUE(product_sku, alias)
 );
 
-CREATE INDEX idx_customers_domain ON customers(email_domain);
 CREATE INDEX idx_products_category ON products(category);
-CREATE INDEX idx_product_aliases_sku ON product_aliases(product_sku);
+CREATE INDEX idx_customers_domain_lower ON customers(lower(email_domain));
+CREATE INDEX idx_products_sku_upper ON products(upper(sku));

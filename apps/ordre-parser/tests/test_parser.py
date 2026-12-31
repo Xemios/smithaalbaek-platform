@@ -308,11 +308,34 @@ def test_sql_parameterized_lookups_and_injection_safety():
 
 def test_sql_database_is_read_only():
     conn = get_connection()
-    with pytest.raises(sqlite3.OperationalError):
+    with pytest.raises(sqlite3.OperationalError, match="readonly"):
         conn.execute(
             "INSERT INTO customers (customer_number, name, cvr, email_domain, default_address, payment_terms) "
             "VALUES ('K-9999', 'Injected', 'DK99999999', 'evil.example', 'Nowhere', 'Netto 0')"
         )
+
+
+def test_sql_expression_indexes_used_in_query_plan():
+    conn = get_connection()
+    domain_plan = " | ".join(
+        row[3]
+        for row in conn.execute(
+            "EXPLAIN QUERY PLAN SELECT * FROM customers WHERE lower(email_domain) = lower(?)",
+            ("fjordensvvs-demo.dk",),
+        ).fetchall()
+    )
+    assert "SEARCH" in domain_plan
+    assert "idx_customers_domain_lower" in domain_plan
+
+    sku_plan = " | ".join(
+        row[3]
+        for row in conn.execute(
+            "EXPLAIN QUERY PLAN SELECT * FROM products WHERE upper(sku) = upper(?)",
+            ("VVS-402190",),
+        ).fetchall()
+    )
+    assert "SEARCH" in sku_plan
+    assert "idx_products_sku_upper" in sku_plan
 
 
 def test_catalog_summary_endpoint():

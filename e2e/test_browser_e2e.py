@@ -20,12 +20,13 @@ import re
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Iterator
+from typing import IO, Iterator
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page, expect, sync_playwright
@@ -61,14 +62,18 @@ def _find_free_port() -> int:
 
 def _wait_for_health(
     url: str,
-    proc: subprocess.Popen[str] | None = None,
+    proc: subprocess.Popen[bytes] | None = None,
+    log_file: IO[str] | None = None,
     timeout: float = 20.0,
 ) -> None:
     deadline = time.monotonic() + timeout
     last_err: Exception | None = None
     while time.monotonic() < deadline:
         if proc is not None and proc.poll() is not None:
-            output = proc.stdout.read() if proc.stdout else ""
+            output = ""
+            if log_file is not None:
+                log_file.seek(0)
+                output = log_file.read()
             raise RuntimeError(f"Server exited prematurely (code {proc.returncode}) while waiting for {url}:\n{output}")
         try:
             with urllib.request.urlopen(url, timeout=2.0) as resp:
@@ -96,9 +101,9 @@ class _LandingHandler(http.server.SimpleHTTPRequestHandler):
 
 
 def _start_landing_server() -> tuple[http.server.ThreadingHTTPServer, threading.Thread, str]:
-    port = _find_free_port()
     handler = functools.partial(_LandingHandler, directory=str(LANDING_DIR))
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = server.server_address[1]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     base_url = f"http://127.0.0.1:{port}"
@@ -106,8 +111,9 @@ def _start_landing_server() -> tuple[http.server.ThreadingHTTPServer, threading.
     return server, thread, base_url
 
 
-def _start_uvicorn_service(app_dir: Path) -> tuple[subprocess.Popen[str], str]:
+def _start_uvicorn_service(app_dir: Path) -> tuple[subprocess.Popen[bytes], IO[str], str]:
     port = _find_free_port()
+    log_file = tempfile.TemporaryFile(mode="w+t", encoding="utf-8")
     proc = subprocess.Popen(
         [
             sys.executable,
@@ -122,28 +128,29 @@ def _start_uvicorn_service(app_dir: Path) -> tuple[subprocess.Popen[str], str]:
             "warning",
         ],
         cwd=str(app_dir),
-        stdout=subprocess.PIPE,
+        stdout=log_file,
         stderr=subprocess.STDOUT,
-        text=True,
     )
     base_url = f"http://127.0.0.1:{port}"
     try:
-        _wait_for_health(f"{base_url}/health", proc=proc)
+        _wait_for_health(f"{base_url}/health", proc=proc, log_file=log_file)
     except Exception:
-        _stop_process(proc)
+        _stop_process(proc, log_file)
         raise
-    return proc, base_url
+    return proc, log_file, base_url
 
 
-def _stop_process(proc: subprocess.Popen[str]) -> None:
-    if proc.poll() is not None:
-        return
-    proc.terminate()
+def _stop_process(proc: subprocess.Popen[bytes], log_file: IO[str]) -> None:
     try:
-        proc.wait(timeout=5.0)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.wait(timeout=5.0)
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5.0)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5.0)
+    finally:
+        log_file.close()
 
 
 @pytest.fixture(scope="session")
@@ -154,21 +161,23 @@ def service_urls() -> Iterator[dict[str, str]]:
         return
 
     landing_server, landing_thread, landing_url = _start_landing_server()
-    faktura_proc: subprocess.Popen[str] | None = None
-    ordre_proc: subprocess.Popen[str] | None = None
+    faktura_proc: subprocess.Popen[bytes] | None = None
+    faktura_log: IO[str] | None = None
+    ordre_proc: subprocess.Popen[bytes] | None = None
+    ordre_log: IO[str] | None = None
     try:
-        faktura_proc, faktura_url = _start_uvicorn_service(FAKTURA_DIR)
-        ordre_proc, ordre_url = _start_uvicorn_service(ORDRE_DIR)
+        faktura_proc, faktura_log, faktura_url = _start_uvicorn_service(FAKTURA_DIR)
+        ordre_proc, ordre_log, ordre_url = _start_uvicorn_service(ORDRE_DIR)
         yield {
             "landing": landing_url,
             "faktura": faktura_url,
             "ordre": ordre_url,
         }
     finally:
-        if ordre_proc is not None:
-            _stop_process(ordre_proc)
-        if faktura_proc is not None:
-            _stop_process(faktura_proc)
+        if ordre_proc is not None and ordre_log is not None:
+            _stop_process(ordre_proc, ordre_log)
+        if faktura_proc is not None and faktura_log is not None:
+            _stop_process(faktura_proc, faktura_log)
         landing_server.shutdown()
         landing_server.server_close()
         landing_thread.join(timeout=5.0)
@@ -199,21 +208,26 @@ def page(context: BrowserContext) -> Page:
     return context.new_page()
 
 
-def _attach_error_collectors(page: Page) -> tuple[list[str], list[str]]:
+def _attach_error_collectors(page: Page) -> tuple[list[str], list[str], list[tuple[int, str]]]:
     console_errors: list[str] = []
     page_errors: list[str] = []
+    failed_responses: list[tuple[int, str]] = []
 
     page.on(
         "console",
         lambda msg: console_errors.append(msg.text) if msg.type == "error" else None,
     )
     page.on("pageerror", lambda err: page_errors.append(str(err)))
-    return console_errors, page_errors
+    page.on(
+        "response",
+        lambda resp: failed_responses.append((resp.status, resp.url)) if resp.status >= 400 else None,
+    )
+    return console_errors, page_errors, failed_responses
 
 
 def test_landing_da_and_en_layout_links_and_responsive(page: Page, service_urls: dict[str, str]) -> None:
     base_url = service_urls["landing"].rstrip("/")
-    console_errors, page_errors = _attach_error_collectors(page)
+    console_errors, page_errors, failed_responses = _attach_error_collectors(page)
 
     viewports = [
         {"width": 320, "height": 640},
@@ -234,9 +248,13 @@ def test_landing_da_and_en_layout_links_and_responsive(page: Page, service_urls:
             assert page.locator("#workflow").count() == 1
             expect(page.locator("#workflow")).to_be_visible()
 
-            # Trigger lazy-loaded workflow screenshot so missing assets surface immediately.
+            # Trigger lazy-loaded workflow screenshot and wait for actual image decode.
             page.locator("#workflow img").scroll_into_view_if_needed()
             expect(page.locator("#workflow img")).to_be_visible()
+            page.wait_for_function(
+                "() => { const img = document.querySelector('#workflow img'); "
+                "return Boolean(img && img.complete && img.naturalWidth > 0); }"
+            )
 
             no_overflow = page.evaluate(
                 "() => document.documentElement.scrollWidth <= window.innerWidth + 1"
@@ -269,13 +287,14 @@ def test_landing_da_and_en_layout_links_and_responsive(page: Page, service_urls:
     page.wait_for_url(re.compile(rf"^{re.escape(base_url)}/?$"))
     assert page.locator("html").get_attribute("lang") == "da"
 
+    assert failed_responses == [], f"Unexpected HTTP >=400 responses on landing: {failed_responses}"
     assert console_errors == [], f"Unexpected console errors on landing: {console_errors}"
     assert page_errors == [], f"Unexpected page errors on landing: {page_errors}"
 
 
 def test_faktura_auditor_end_to_end_flow(page: Page, service_urls: dict[str, str]) -> None:
     base_url = service_urls["faktura"].rstrip("/")
-    console_errors, page_errors = _attach_error_collectors(page)
+    console_errors, page_errors, failed_responses = _attach_error_collectors(page)
 
     resp = page.goto(f"{base_url}/", wait_until="load")
     assert resp is not None and resp.status == 200
@@ -291,10 +310,11 @@ def test_faktura_auditor_end_to_end_flow(page: Page, service_urls: dict[str, str
     expect(toggle_btn).to_have_attribute("aria-expanded", "true")
     expect(page.locator("#agreement-tbody tr")).to_have_count(9)
 
-    # Select first sample button and explicitly submit #run-audit-btn.
-    page.locator("#sample-buttons button").first.click()
+    # Select non-default sample button (index 1: Peppol VAT mismatch); click triggers auto-audit.
+    with page.expect_response(lambda r: "/api/audit" in r.url and r.request.method == "POST") as audit_resp_info:
+        page.locator("#sample-buttons button").nth(1).click()
+    assert audit_resp_info.value.status == 200
     expect(page.locator("#run-audit-btn")).to_be_enabled()
-    page.locator("#run-audit-btn").click()
     expect(page.locator("#results-section")).to_be_visible()
     expect(page.locator("#form-status")).to_contain_text("kontrolleret")
 
@@ -313,7 +333,7 @@ def test_faktura_auditor_end_to_end_flow(page: Page, service_urls: dict[str, str
     expect(page.locator("#tab-dispute")).to_have_attribute("aria-selected", "true")
     expect(page.locator("#panel-export")).to_have_attribute("aria-labelledby", "tab-dispute")
     expect(page.locator("#export-preview")).to_contain_text(
-        re.compile(r"reklamation|kreditnota|fakturakontrol", re.IGNORECASE)
+        re.compile(r"reklamation|kreditnota|fakturakontrol|moms", re.IGNORECASE)
     )
 
     page.locator("#tab-economic").click()
@@ -321,7 +341,8 @@ def test_faktura_auditor_end_to_end_flow(page: Page, service_urls: dict[str, str
     expect(page.locator("#panel-export")).to_have_attribute("aria-labelledby", "tab-economic")
     expect(page.locator("#export-preview")).to_contain_text("financeVouchers")
 
-    # Confirm zero console/page errors across all happy-path interactions.
+    # Confirm zero console/page/HTTP errors across all happy-path interactions.
+    assert failed_responses == [], f"Unexpected HTTP >=400 responses on faktura-auditor: {failed_responses}"
     assert console_errors == [], f"Unexpected console errors on faktura-auditor: {console_errors}"
     assert page_errors == [], f"Unexpected page errors on faktura-auditor: {page_errors}"
 
@@ -335,6 +356,9 @@ def test_faktura_auditor_end_to_end_flow(page: Page, service_urls: dict[str, str
     )
     assert malformed_xml != valid_xml, "Expected sample XML to contain <cbc:InvoicedQuantity>"
 
+    before_console = len(console_errors)
+    before_failed = len(failed_responses)
+
     page.locator("#xml-textarea").fill(malformed_xml)
     page.locator("#run-audit-btn").click()
 
@@ -345,22 +369,35 @@ def test_faktura_auditor_end_to_end_flow(page: Page, service_urls: dict[str, str
     assert "[object Object]" not in status_text
     assert "NaN" in status_text or "Ugyldigt tal" in status_text
 
-    # Only allow Chromium's expected HTTP 422 resource error during the negative test.
-    unexpected_console = [
-        err for err in console_errors if "422" not in err
-    ]
-    assert unexpected_console == [], f"Unexpected console errors after NaN XML: {unexpected_console}"
+    # Exactly one expected HTTP 422 response on /api/audit and at most Chromium's single 422 console log.
+    new_failed = failed_responses[before_failed:]
+    assert len(new_failed) == 1 and new_failed[0][0] == 422 and "/api/audit" in new_failed[0][1], (
+        f"Expected single HTTP 422 from /api/audit, got: {new_failed}"
+    )
+    new_console = console_errors[before_console:]
+    assert len(new_console) <= 1 and all("422" in err for err in new_console), (
+        f"Unexpected console errors after NaN XML: {new_console}"
+    )
     assert page_errors == [], f"Unexpected page errors after NaN XML: {page_errors}"
 
-    # Clear form and verify reset.
+    # Clear form and verify reset produces zero additional errors.
+    after_neg_console = len(console_errors)
+    after_neg_failed = len(failed_responses)
     page.locator("#clear-xml-btn").click()
     expect(page.locator("#xml-textarea")).to_have_value("")
     expect(page.locator("#results-section")).to_be_hidden()
+    assert console_errors[after_neg_console:] == [], (
+        f"Unexpected console errors after reset: {console_errors[after_neg_console:]}"
+    )
+    assert failed_responses[after_neg_failed:] == [], (
+        f"Unexpected HTTP >=400 responses after reset: {failed_responses[after_neg_failed:]}"
+    )
+    assert page_errors == [], f"Unexpected page errors after reset: {page_errors}"
 
 
 def test_ordre_parser_end_to_end_flow(page: Page, service_urls: dict[str, str]) -> None:
     base_url = service_urls["ordre"].rstrip("/")
-    console_errors, page_errors = _attach_error_collectors(page)
+    console_errors, page_errors, failed_responses = _attach_error_collectors(page)
 
     resp = page.goto(f"{base_url}/", wait_until="load")
     assert resp is not None and resp.status == 200
@@ -376,10 +413,11 @@ def test_ordre_parser_end_to_end_flow(page: Page, service_urls: dict[str, str]) 
     expect(toggle_btn).to_have_attribute("aria-expanded", "true")
     expect(page.locator("#catalog-tbody tr")).to_have_count(10)
 
-    # Select first sample button and explicitly submit #parse-btn.
-    page.locator("#sample-buttons button").first.click()
+    # Select non-default sample button (index 1: El project discount & week delivery); click triggers auto-parse.
+    with page.expect_response(lambda r: "/api/parse" in r.url and r.request.method == "POST") as parse_resp_info:
+        page.locator("#sample-buttons button").nth(1).click()
+    assert parse_resp_info.value.status == 200
     expect(page.locator("#parse-btn")).to_be_enabled()
-    page.locator("#parse-btn").click()
     expect(page.locator("#results-section")).to_be_visible()
     expect(page.locator("#form-status")).to_contain_text("Udtrukket")
 
@@ -403,9 +441,17 @@ def test_ordre_parser_end_to_end_flow(page: Page, service_urls: dict[str, str]) 
     expect(page.locator("#panel-export")).to_have_attribute("aria-labelledby", "tab-economic")
     expect(page.locator("#export-preview")).to_contain_text("lines")
 
-    # Edge-case email with thousands separator and unit mismatch (10 m vs RL).
+    # Edge-case email with thousands separator (1.000 stk) and unit mismatch (10 m vs RL).
     page.locator("#email-body").fill("- 1.000 stk VVS-309210\n- 10 m NOIKLX 5G2,5\nLevering 2027-01-12")
-    page.locator("#parse-btn").click()
+    with page.expect_response(lambda r: "/api/parse" in r.url and r.request.method == "POST") as edge_resp_info:
+        page.locator("#parse-btn").click()
+    assert edge_resp_info.value.status == 200
+
+    first_row = page.locator("#lines-tbody tr").first
+    expect(first_row).to_contain_text("VVS-309210")
+    expect(first_row).to_contain_text("1.000 STK")
+    expect(first_row).to_contain_text("170.500,00")
+
     expect(page.locator("#flags-list")).to_contain_text(
         re.compile(r"UNIT_MISMATCH|matcher ikke katalogets|enhed.*matcher ikke", re.IGNORECASE)
     )
@@ -416,5 +462,6 @@ def test_ordre_parser_end_to_end_flow(page: Page, service_urls: dict[str, str]) 
     expect(page.locator("#email-body")).to_have_value("")
     expect(page.locator("#results-section")).to_be_hidden()
 
+    assert failed_responses == [], f"Unexpected HTTP >=400 responses on ordre-parser: {failed_responses}"
     assert console_errors == [], f"Unexpected console errors on ordre-parser: {console_errors}"
     assert page_errors == [], f"Unexpected page errors on ordre-parser: {page_errors}"

@@ -1,20 +1,25 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
+from contextlib import closing
 from decimal import Decimal
-from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from .models import CatalogItem, CustomerRecord
 
 SQL_DIR = Path(__file__).parent / "sql"
+_thread_local = threading.local()
 
 
-@lru_cache(maxsize=1)
 def get_connection() -> sqlite3.Connection:
-    """Return a read-only in-memory SQLite connection seeded from checked-in SQL files."""
-    conn = sqlite3.connect(":memory:", check_same_thread=False)
+    """Return a per-thread read-only in-memory SQLite connection seeded from checked-in SQL files."""
+    conn: sqlite3.Connection | None = getattr(_thread_local, "conn", None)
+    if conn is not None:
+        return conn
+
+    conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
 
@@ -22,31 +27,33 @@ def get_connection() -> sqlite3.Connection:
     seed_sql = (SQL_DIR / "seed.sql").read_text(encoding="utf-8")
 
     conn.executescript(schema_sql)
-    conn.execute("PRAGMA foreign_keys = ON;")
     conn.executescript(seed_sql)
-    conn.commit()
     conn.execute("PRAGMA query_only = ON;")
+    _thread_local.conn = conn
     return conn
 
 
 def fetch_catalog_items() -> list[CatalogItem]:
     """Load all products and their ordered aliases via a SQL LEFT JOIN."""
-    rows = get_connection().execute(
-        """
-        SELECT
-            p.id AS product_id,
-            p.sku,
-            p.name,
-            p.category,
-            p.unit,
-            p.unit_price_dkk,
-            p.pack_size,
-            pa.alias
-        FROM products p
-        LEFT JOIN product_aliases pa ON pa.product_sku = p.sku
-        ORDER BY p.id, pa.id
-        """
-    ).fetchall()
+    with closing(
+        get_connection().execute(
+            """
+            SELECT
+                p.id AS product_id,
+                p.sku,
+                p.name,
+                p.category,
+                p.unit,
+                p.unit_price_dkk,
+                p.pack_size,
+                pa.alias
+            FROM products p
+            LEFT JOIN product_aliases pa ON pa.product_sku = p.sku
+            ORDER BY p.id, pa.id
+            """
+        )
+    ) as cur:
+        rows = cur.fetchall()
 
     items_by_id: dict[int, dict[str, Any]] = {}
     for row in rows:
@@ -71,42 +78,55 @@ def fetch_catalog_items() -> list[CatalogItem]:
 
 def fetch_customers() -> list[CustomerRecord]:
     """Load all synthetic B2B customers ordered by customer number."""
-    rows = get_connection().execute(
-        """
-        SELECT
-            customer_number,
-            name,
-            cvr,
-            email_domain,
-            default_address,
-            payment_terms
-        FROM customers
-        ORDER BY customer_number
-        """
-    ).fetchall()
+    with closing(
+        get_connection().execute(
+            """
+            SELECT
+                customer_number,
+                name,
+                cvr,
+                email_domain,
+                default_address,
+                payment_terms
+            FROM customers
+            ORDER BY customer_number
+            """
+        )
+    ) as cur:
+        rows = cur.fetchall()
 
     return [CustomerRecord(**dict(row)) for row in rows]
 
 
+def count_customers() -> int:
+    """Return total customer count via SQL COUNT(*)."""
+    with closing(get_connection().execute("SELECT COUNT(*) FROM customers")) as cur:
+        row = cur.fetchone()
+        return int(row[0]) if row is not None else 0
+
+
 def find_product_by_sku(sku: str) -> CatalogItem | None:
     """Case-insensitive parameterized lookup for a single catalog item and its aliases."""
-    rows = get_connection().execute(
-        """
-        SELECT
-            p.sku,
-            p.name,
-            p.category,
-            p.unit,
-            p.unit_price_dkk,
-            p.pack_size,
-            pa.alias
-        FROM products p
-        LEFT JOIN product_aliases pa ON pa.product_sku = p.sku
-        WHERE upper(p.sku) = upper(?)
-        ORDER BY pa.id
-        """,
-        (sku,),
-    ).fetchall()
+    with closing(
+        get_connection().execute(
+            """
+            SELECT
+                p.sku,
+                p.name,
+                p.category,
+                p.unit,
+                p.unit_price_dkk,
+                p.pack_size,
+                pa.alias
+            FROM products p
+            LEFT JOIN product_aliases pa ON pa.product_sku = p.sku
+            WHERE upper(p.sku) = upper(?)
+            ORDER BY pa.id
+            """,
+            (sku,),
+        )
+    ) as cur:
+        rows = cur.fetchall()
 
     if not rows:
         return None
@@ -126,20 +146,23 @@ def find_product_by_sku(sku: str) -> CatalogItem | None:
 
 def find_customer_by_domain(domain: str) -> CustomerRecord | None:
     """Case-insensitive parameterized lookup for a customer by email domain."""
-    row = get_connection().execute(
-        """
-        SELECT
-            customer_number,
-            name,
-            cvr,
-            email_domain,
-            default_address,
-            payment_terms
-        FROM customers
-        WHERE lower(email_domain) = lower(?)
-        """,
-        (domain,),
-    ).fetchone()
+    with closing(
+        get_connection().execute(
+            """
+            SELECT
+                customer_number,
+                name,
+                cvr,
+                email_domain,
+                default_address,
+                payment_terms
+            FROM customers
+            WHERE lower(email_domain) = lower(?)
+            """,
+            (domain,),
+        )
+    ) as cur:
+        row = cur.fetchone()
 
     if row is None:
         return None
@@ -148,17 +171,20 @@ def find_customer_by_domain(domain: str) -> CustomerRecord | None:
 
 def get_catalog_summary() -> list[dict[str, Any]]:
     """Aggregate product count and min/max unit price per category using SQL GROUP BY."""
-    rows = get_connection().execute(
-        """
-        SELECT
-            category,
-            COUNT(*) AS item_count,
-            MIN(CAST(unit_price_dkk AS REAL)) AS min_price_dkk,
-            MAX(CAST(unit_price_dkk AS REAL)) AS max_price_dkk
-        FROM products
-        GROUP BY category
-        ORDER BY category
-        """
-    ).fetchall()
+    with closing(
+        get_connection().execute(
+            """
+            SELECT
+                category,
+                COUNT(*) AS item_count,
+                MIN(CAST(unit_price_dkk AS REAL)) AS min_price_dkk,
+                MAX(CAST(unit_price_dkk AS REAL)) AS max_price_dkk
+            FROM products
+            GROUP BY category
+            ORDER BY category
+            """
+        )
+    ) as cur:
+        rows = cur.fetchall()
 
     return [dict(row) for row in rows]

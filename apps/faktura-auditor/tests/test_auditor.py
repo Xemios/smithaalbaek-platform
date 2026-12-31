@@ -241,14 +241,33 @@ def test_sql_parameterized_agreement_lookup_and_injection_safety():
 
 def test_sql_agreement_database_is_read_only():
     conn = get_connection()
-    with pytest.raises(sqlite3.OperationalError):
+    with pytest.raises(sqlite3.OperationalError, match="readonly"):
         conn.execute("DELETE FROM agreement_items WHERE sku = 'VVS-402190'")
-    with pytest.raises(sqlite3.OperationalError):
+    with pytest.raises(sqlite3.OperationalError, match="readonly"):
         conn.execute(
             "INSERT INTO agreements (agreement_id, name, supplier_group, currency, expected_vat_pct, "
             "price_tolerance_dkk, price_tolerance_pct, allow_unagreed_charges) "
             "VALUES ('FAKE', 'Fake', 'Fake', 'DKK', '25.0', '0.50', '0.5', 0)"
         )
+
+
+def test_sql_expression_index_used_in_query_plan():
+    conn = get_connection()
+    plan = " | ".join(
+        row[3]
+        for row in conn.execute(
+            """
+            EXPLAIN QUERY PLAN
+            SELECT i.sku, i.name, i.net_price_dkk
+            FROM agreements a
+            JOIN agreement_items i ON i.agreement_id = a.agreement_id
+            WHERE a.agreement_id = ? AND upper(i.sku) = upper(?)
+            """,
+            ("AFT-2027-NORD-01", "VVS-402190"),
+        ).fetchall()
+    )
+    assert "SEARCH" in plan
+    assert "idx_agreement_items_upper_sku" in plan
 
 
 def test_agreement_summary_endpoint():
