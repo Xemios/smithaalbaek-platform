@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { mockApi, renderApp, telemetry } from './helpers';
+import type { TelemetrySummary } from '../types/api';
 
 describe('Telemetry & PostgreSQL health', () => {
   it('renders service cards, database badges, KPIs and recent runs', async () => {
@@ -45,5 +46,25 @@ describe('Telemetry & PostgreSQL health', () => {
     mockApi({ 'GET /api/telemetry/summary': { status: 503, body: { detail: 'db unavailable' } } });
     renderApp();
     expect(await screen.findByRole('alert')).toHaveTextContent('db unavailable');
+  });
+
+  it('translates and styles flagged / unreachable statuses', async () => {
+    const user = userEvent.setup();
+    const data: TelemetrySummary = {
+      ...telemetry,
+      services: [{ name: 'ordre-parser', url: 'https://ordre.smithaalbaek.dk', status: 'unreachable', latency_ms: null }],
+      recent_runs: [{ id: 9, workflow: 'webhook-dup', status: 'flagged', duration_ms: 5, summary: 'dup', created_at: '2026-12-31T11:00:00Z' }],
+    };
+    mockApi({ 'GET /api/telemetry/summary': { body: data } });
+    renderApp();
+
+    const svc = await screen.findByTestId('service-ordre-parser');
+    expect(within(svc).getByText('Utilgængelig')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Seneste automatiseringskørsler' })).toBeInTheDocument();
+    expect(within(screen.getByRole('table')).getByText('Markeret')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'English' }));
+    expect(within(screen.getByTestId('service-ordre-parser')).getByText('Unreachable')).toBeInTheDocument();
+    expect(within(screen.getByRole('table')).getByText('Flagged')).toBeInTheDocument();
   });
 });

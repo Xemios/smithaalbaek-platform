@@ -26,6 +26,7 @@ export function toneFor(status: string): Tone {
       return 'ok';
     case 'degraded':
     case 'pending':
+    case 'flagged':
     case 'dlq':
       return 'warn';
     case 'down':
@@ -33,6 +34,7 @@ export function toneFor(status: string): Tone {
     case 'error':
     case 'failed':
     case 'rejected':
+    case 'unreachable':
       return 'err';
     case 'replayed':
     case 'deduplicated':

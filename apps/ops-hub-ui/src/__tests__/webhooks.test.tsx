@@ -62,6 +62,7 @@ describe('Webhook HMAC, idempotency and DLQ sandbox', () => {
     await user.click(screen.getByRole('button', { name: 'Signér og send' }));
 
     expect(await screen.findByText(/401 Afvist/)).toBeInTheDocument();
+    expect(screen.getByText(/· manipuleret/)).toBeInTheDocument();
     const body = api.callsTo('POST /api/webhooks/ingest')[0]?.body;
     expect(body).not.toBe(signed.canonical_body);
     expect(body).toBe(tamperBody(signed.canonical_body));
@@ -110,7 +111,7 @@ describe('Webhook HMAC, idempotency and DLQ sandbox', () => {
     await user.clear(screen.getByLabelText('Payload (JSON)'));
     await user.type(screen.getByLabelText('Payload (JSON)'), 'not json');
     await user.click(screen.getByRole('button', { name: 'Signér og send' }));
-    expect(await screen.findByText('Payload er ikke gyldig JSON-objekt.')).toBeInTheDocument();
+    expect(await screen.findByText('Payload er ikke et gyldigt JSON-objekt.')).toBeInTheDocument();
   });
 
   it('lists deliveries with status + HMAC badges and replays DLQ rows', async () => {

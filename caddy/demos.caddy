@@ -11,6 +11,7 @@ faktura.smithaalbaek.dk {
 	header {
 		defer
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		?X-Content-Type-Options "nosniff"
 		-Server
 	}
 	reverse_proxy 127.0.0.1:8101 {
@@ -38,6 +39,7 @@ ordre.smithaalbaek.dk {
 	header {
 		defer
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		?X-Content-Type-Options "nosniff"
 		-Server
 	}
 	reverse_proxy 127.0.0.1:8102 {
@@ -60,6 +62,7 @@ hub.smithaalbaek.dk {
 	header {
 		defer
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		?X-Content-Type-Options "nosniff"
 		-Server
 	}
 	handle /metrics* {

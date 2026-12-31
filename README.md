@@ -54,7 +54,7 @@ flowchart LR
   - **Azure Terraform (`infra/terraform/`):** Azure Container Apps, Azure Database for PostgreSQL 16 Flexible Server (`public_network_access_enabled = false`, delegated VNet subnet + Private DNS Zone, enforced TLS), Key Vault RBAC + User-Assigned Managed Identity, and Log Analytics.
   - **Helm & Kubernetes (`infra/helm/smithaalbaek-platform/`, `infra/k8s/`):** Pod Security Standards `restricted`, `runAsNonRoot`, `readOnlyRootFilesystem`, `cap_drop: [ALL]`, default-deny `NetworkPolicy` (Postgres `5432` reachable only from `ops-hub-api`), HPA, PDB, and `ServiceMonitor` — schema-validated against Kubernetes 1.30 via `kubeconform`.
   - **SRE Stack (`infra/observability/`):** Internal-only Prometheus `/metrics` (`403` externally at Caddy), 6 `promtool`-validated SLO alert rules, OpenTelemetry Collector pipeline, `X-Request-ID` structured JSON logs, and pre-provisioned Grafana dashboard overlay.
-- **6-Job DevSecOps CI Pipeline ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)):** Runs **122 automated unit/SQL/Postgres/UI tests** (`67` `ops-hub-api` + `20` `faktura-auditor` + `15` `ordre-parser` + `20` `ops-hub-ui` Vitest) + **`4/4` headless Chromium Playwright E2E suites** + `ruff` & `bandit` SAST + `tsc --noEmit` + `terraform validate`, `helm lint`, `kubeconform`, and `promtool` checks on every push.
+- **6-Job DevSecOps CI Pipeline ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)):** Runs **123 automated unit/SQL/Postgres/UI tests** (`67` `ops-hub-api` + `20` `faktura-auditor` + `15` `ordre-parser` + `21` `ops-hub-ui` Vitest) + **`4/4` headless Chromium Playwright E2E suites** + `ruff` & `bandit` SAST + `tsc --noEmit` + `terraform validate`, `helm lint`, `kubeconform`, and `promtool` checks on every push.
 
 ---
 

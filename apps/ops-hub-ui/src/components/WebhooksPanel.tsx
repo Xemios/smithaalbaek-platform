@@ -266,7 +266,7 @@ export function WebhooksPanel() {
             </p>
             <p className="mt-1 break-all text-xs">
               {t('wh.key')}: <span className="font-mono">{result.key}</span>
-              {result.tampered ? ' · tampered' : ''}
+              {result.tampered ? ` · ${t('wh.tampered')}` : ''}
             </p>
             <details className="mt-3 text-ink">
               <summary className="cursor-pointer text-sm font-medium">{t('wh.details')}</summary>
