@@ -25,7 +25,20 @@
       margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
+      align-items: center;
+    }
+    .identity {
+      display: flex;
+      align-items: center;
+    }
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid #cbd5e1;
+      margin-right: 10px;
+      flex-shrink: 0;
     }
     .name {
       font-size: 18.5pt;
@@ -155,13 +168,16 @@
 </head>
 <body>
   <header>
-    <div>
-      <h1 class="name">Calvin Smith Aalbaek</h1>
-      <p class="subtitle">Software, AI/RAG, Cloud Infrastructure &amp; Test Automation Engineer</p>
-      <p class="lang-bar">Aarhus, Denmark (CET) · Danish (native) · English (fluent)</p>
+    <div class="identity">
+      <img class="avatar" src="../landing/calvin-headshot.jpg" alt="Calvin Smith Aalbaek">
+      <div>
+        <h1 class="name">Calvin Smith Aalbaek</h1>
+        <p class="subtitle">Software, AI/RAG, Cloud Infrastructure &amp; Test Automation Engineer</p>
+        <p class="lang-bar">Aarhus, Denmark (CET) · Danish (native) · English (fluent)</p>
+      </div>
     </div>
     <div class="contact">
-      <div><a href="https://smithaalbaek.dk/en/">smithaalbaek.dk/en/</a></div>
+      <div><a href="https://smithaalbaek.dk/en/">smithaalbaek.dk/en/</a> · <a href="https://cal.com/smithaalbaek">cal.com/smithaalbaek</a></div>
       <div><a href="mailto:aalbaekc@gmail.com">aalbaekc@gmail.com</a></div>
       <div><a href="https://github.com/Xemios/smithaalbaek-platform">github.com/Xemios/smithaalbaek-platform</a></div>
       <div>Full-Time Remote (EU) · Aarhus Hybrid</div>
@@ -175,7 +191,7 @@
   <div class="metrics-row">
     <div class="metric-pill"><strong>3 Live Microservices</strong>Hardened non-root containers + HTTP/3</div>
     <div class="metric-pill"><strong>PostgreSQL 16 + pgvector</strong>Hybrid GIN + HNSW RRF (<code>k=60</code>)</div>
-    <div class="metric-pill"><strong>6-Job DevSecOps CI</strong>123+ unit/DB/UI tests + Playwright E2E</div>
+    <div class="metric-pill"><strong>6-Job DevSecOps CI</strong>130 unit/DB/UI tests + Playwright E2E</div>
     <div class="metric-pill"><strong>Azure Terraform &amp; K8s</strong>Private VNet DB, Helm, <code>kubeconform</code></div>
   </div>
 

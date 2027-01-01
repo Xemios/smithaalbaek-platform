@@ -25,7 +25,20 @@
       margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
+      align-items: center;
+    }
+    .identity {
+      display: flex;
+      align-items: center;
+    }
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid #cbd5e1;
+      margin-right: 10px;
+      flex-shrink: 0;
     }
     .name {
       font-size: 18.5pt;
@@ -130,13 +143,16 @@
 </head>
 <body>
   <header>
-    <div>
-      <h1 class="name">Calvin Smith Aalbaek</h1>
-      <p class="subtitle">AI/RAG, Procesautomatisering, ERP-integration &amp; Cloud/DevOps</p>
-      <p class="lang-bar">Aarhus, Danmark · Dansk (modersmål) · Engelsk (flydende)</p>
+    <div class="identity">
+      <img class="avatar" src="../landing/calvin-headshot.jpg" alt="Calvin Smith Aalbaek">
+      <div>
+        <h1 class="name">Calvin Smith Aalbaek</h1>
+        <p class="subtitle">AI/RAG, Procesautomatisering, ERP-integration &amp; Cloud/DevOps</p>
+        <p class="lang-bar">Aarhus, Danmark · Dansk (modersmål) · Engelsk (flydende)</p>
+      </div>
     </div>
     <div class="contact">
-      <div><a href="https://smithaalbaek.dk">smithaalbaek.dk</a></div>
+      <div><a href="https://smithaalbaek.dk">smithaalbaek.dk</a> · <a href="https://cal.com/smithaalbaek">cal.com/smithaalbaek</a></div>
       <div><a href="mailto:aalbaekc@gmail.com">aalbaekc@gmail.com</a></div>
       <div><a href="https://github.com/Xemios">github.com/Xemios</a></div>
       <div>Fuldtid remote / hybrid i Aarhus</div>
