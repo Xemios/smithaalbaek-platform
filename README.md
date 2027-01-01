@@ -2,7 +2,7 @@
 
 [![CI — Tests, SAST, IaC & Browser E2E](https://github.com/Xemios/smithaalbaek-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Xemios/smithaalbaek-platform/actions/workflows/ci.yml)
 
-Production-hosted portfolio, **three live Danish B2B automation & AI microservices**, enterprise workflow blueprints (**n8n**, **Microsoft Power Automate**, **Make.com**), and schema-validated Cloud IaC (**Azure Terraform**, **Kubernetes / Helm**, **Prometheus / OpenTelemetry / Grafana**) built and operated by **Calvin Smith Aalbaek** (Aarhus, Denmark — **Danish native · English fluent**).
+Production-hosted portfolio, **three live Danish B2B automation & AI microservices**, enterprise workflow blueprints (**n8n**, **Microsoft Power Automate**, **Make.com**), and schema-validated Cloud IaC (**Azure Terraform**, **Kubernetes / Helm**, **Prometheus / OpenTelemetry / Grafana**) built and operated by **Calvin Smith Aalbaek** (Aarhus, Denmark — **Trilingual native: Danish, English & French**).
 
 > **100% synthetic data & hardened runtime:** All four live app containers run on synthetic Danish B2B test data inside non-root, `read_only: true`, capability-dropped (`cap_drop: [ALL]`) Docker containers (with PostgreSQL 16 on an internal-only Docker network) behind Caddy HTTP/3 + HSTS + strict CSP. Architectural trade-offs are documented in **[`docs/ADR-001-architecture-tradeoffs.md`](./docs/ADR-001-architecture-tradeoffs.md)**.
 
@@ -91,7 +91,7 @@ docker run --rm -v "$PWD/infra/helm/smithaalbaek-platform:/chart" alpine/helm:3.
 
 ## Dansk oversigt
 
-Produktionskørende ingeniør- og automatiseringsportefølje, tre interaktive applikationer og fuld Cloud/DevSecOps-infrastruktur bygget og driftet af **Calvin Smith Aalbaek** (Aarhus · **Dansk modersmål · Engelsk flydende** — tilgængelig for fuldtid hybrid i Aarhus / remote eller teknisk projektansættelse):
+Produktionskørende ingeniør- og automatiseringsportefølje, tre interaktive applikationer og fuld Cloud/DevSecOps-infrastruktur bygget og driftet af **Calvin Smith Aalbaek** (Aarhus · **Dansk, engelsk & fransk som modersmål** — tilgængelig for fuldtid hybrid i Aarhus / remote eller teknisk projektansættelse):
 
 - **[hub.smithaalbaek.dk](https://hub.smithaalbaek.dk) ([OpenAPI](https://hub.smithaalbaek.dk/api/docs)):** Tosproget (DA/EN) Operations, Hybrid RAG & Webhook Hub i strict TypeScript/React 19, FastAPI og PostgreSQL 16 (`pgvector` + Alembic) med dansk/engelsk Reciprocal Rank Fusion RAG + 28-case eval-scorecard (`100 %` Precision@3 · `1,000` MRR), HMAC-SHA256 webhooks med `UNIQUE`-idempotens og Dead-Letter Queue replay samt JSON-blueprints til **Power Automate**, **Make.com** og **n8n**.
 - **[faktura.smithaalbaek.dk](https://faktura.smithaalbaek.dk) ([OpenAPI](https://faktura.smithaalbaek.dk/api/docs)):** Kontrollerer danske OIOUBL 2.02 / Peppol BIS 3.0 XML-leverandørfakturaer linje for linje mod rabataftaler og 25 % moms (`Decimal` + `defusedxml`) → e-conomic leverandørkladde, n8n-payload og reklamationsmail.
