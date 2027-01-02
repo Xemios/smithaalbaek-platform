@@ -61,6 +61,8 @@ class AuditedLine(BaseModel):
     effective_discount_pct: Decimal | None = None
     invoiced_line_total_dkk: Decimal
     expected_line_total_dkk: Decimal | None = None
+    line_allowance_dkk: Decimal = Decimal("0.00")
+    line_charge_dkk: Decimal = Decimal("0.00")
     overcharge_dkk: Decimal = Decimal("0.00")
     invoiced_vat_pct: Decimal | None = None
     expected_vat_pct: Decimal = Decimal("25.0")
@@ -79,8 +81,10 @@ class AuditFinding(BaseModel):
 
 
 class InvoiceMetadata(BaseModel):
+    document_type: Literal["Invoice", "CreditNote"] = "Invoice"
     standard: Literal["OIOUBL 2.02", "Peppol BIS 3.0", "UBL 2.1"]
     invoice_number: str
+    billing_reference: str | None = None
     issue_date: str
     due_date: str | None = None
     order_reference: str | None = None

@@ -437,26 +437,130 @@ SAMPLE_OIOUBL_CLEAN = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
+SAMPLE_PEPPOL_CREDIT_NOTE = """<?xml version="1.0" encoding="UTF-8"?>
+<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"
+            xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+            xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>
+  <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
+  <cbc:ID>KRN-2027-0194</cbc:ID>
+  <cbc:IssueDate>2027-01-08</cbc:IssueDate>
+  <cbc:DocumentCurrencyCode>DKK</cbc:DocumentCurrencyCode>
+  <cac:OrderReference>
+    <cbc:ID>SAG-2027-104</cbc:ID>
+  </cac:OrderReference>
+  <cac:BillingReference>
+    <cac:InvoiceDocumentReference>
+      <cbc:ID>FAK-2027-4812</cbc:ID>
+    </cac:InvoiceDocumentReference>
+  </cac:BillingReference>
+  <cac:AccountingSupplierParty>
+    <cac:Party>
+      <cbc:EndpointID schemeID="0184">DK10000011</cbc:EndpointID>
+      <cac:PartyName>
+        <cbc:Name>Nordjysk VVS-Engros A/S (Fiktiv)</cbc:Name>
+      </cac:PartyName>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>Nordjysk VVS-Engros A/S (Fiktiv)</cbc:RegistrationName>
+        <cbc:CompanyID>DK10000011</cbc:CompanyID>
+      </cac:PartyLegalEntity>
+    </cac:Party>
+  </cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty>
+    <cac:Party>
+      <cbc:EndpointID schemeID="0184">DK10000099</cbc:EndpointID>
+      <cac:PartyName>
+        <cbc:Name>Fjordens VVS &amp; Klimateknik ApS (Fiktiv)</cbc:Name>
+      </cac:PartyName>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>Fjordens VVS &amp; Klimateknik ApS (Fiktiv)</cbc:RegistrationName>
+        <cbc:CompanyID>DK10000099</cbc:CompanyID>
+      </cac:PartyLegalEntity>
+    </cac:Party>
+  </cac:AccountingCustomerParty>
+  <cac:TaxTotal>
+    <cbc:TaxAmount currencyID="DKK">300.00</cbc:TaxAmount>
+    <cac:TaxSubtotal>
+      <cbc:TaxableAmount currencyID="DKK">1200.00</cbc:TaxableAmount>
+      <cbc:TaxAmount currencyID="DKK">300.00</cbc:TaxAmount>
+      <cac:TaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>25</cbc:Percent>
+      </cac:TaxCategory>
+    </cac:TaxSubtotal>
+  </cac:TaxTotal>
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="DKK">1200.00</cbc:LineExtensionAmount>
+    <cbc:TaxExclusiveAmount currencyID="DKK">1200.00</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="DKK">1500.00</cbc:TaxInclusiveAmount>
+    <cbc:PayableAmount currencyID="DKK">1500.00</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+  <cac:CreditNoteLine>
+    <cbc:ID>1</cbc:ID>
+    <cbc:CreditedQuantity unitCode="RL">2</cbc:CreditedQuantity>
+    <cbc:LineExtensionAmount currencyID="DKK">1200.00</cbc:LineExtensionAmount>
+    <cac:AllowanceCharge>
+      <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
+      <cbc:AllowanceChargeReason>Aftalt grossistrabat 52 %</cbc:AllowanceChargeReason>
+      <cbc:Amount currencyID="DKK">1300.00</cbc:Amount>
+    </cac:AllowanceCharge>
+    <cac:Item>
+      <cbc:Name>Uponor PEX-a rør i rør 15 mm (50 m rulle)</cbc:Name>
+      <cac:SellersItemIdentification>
+        <cbc:ID>VVS-402190</cbc:ID>
+      </cac:SellersItemIdentification>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>25</cbc:Percent>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price>
+      <cbc:PriceAmount currencyID="DKK">1250.00</cbc:PriceAmount>
+    </cac:Price>
+  </cac:CreditNoteLine>
+</CreditNote>
+"""
+
+
 SAMPLE_INVOICES = [
     {
         "id": "oioubl-vvs-overcharge",
         "label": "VVS-faktura m. overfakturering & gebyr (OIOUBL 2.02)",
+        "label_en": "Plumbing invoice w/ overbilling & unagreed fee (OIOUBL 2.02)",
         "badge": "Afvigelse",
+        "badge_en": "Discrepancy",
         "description": "5 varelinjer fra fiktiv VVS-grossist: 2 linjer faktureret over rabataftalen + 145 kr. uaftalt miljøgebyr.",
+        "description_en": "5 lines from synthetic plumbing wholesaler: 2 lines billed above discount agreement + 145 DKK unagreed environmental fee.",
         "xml": SAMPLE_OIOUBL_OVERCHARGE,
     },
     {
         "id": "peppol-el-vat-mismatch",
         "label": "El-faktura m. momsafvigelse & ukendt vare (Peppol 3.0)",
+        "label_en": "Electrical invoice w/ VAT mismatch & unknown SKU (Peppol 3.0)",
         "badge": "Momsfejl",
+        "badge_en": "VAT Error",
         "description": "4 varelinjer fra fiktiv el-grossist: forkert 0 % moms på dansk varelinje, prisafvigelse og ukendt skaffevare-SKU.",
+        "description_en": "4 lines from synthetic electrical wholesaler: wrong 0% VAT on Danish line, price overcharge, and unknown special-order SKU.",
         "xml": SAMPLE_PEPPOL_VAT_MISMATCH,
     },
     {
         "id": "oioubl-clean-approved",
         "label": "Godkendt VVS-faktura — 0 afvigelser (OIOUBL 2.02)",
+        "label_en": "Approved invoice — 0 discrepancies (OIOUBL 2.02)",
         "badge": "Godkendt",
+        "badge_en": "Approved",
         "description": "4 varelinjer der matcher rabataftalen 100 % — klar til automatisk e-conomic leverandørkladde.",
+        "description_en": "4 lines matching net agreement prices & 25% VAT 100% — ready for automated e-conomic supplier draft.",
         "xml": SAMPLE_OIOUBL_CLEAN,
+    },
+    {
+        "id": "peppol-creditnote-allowance",
+        "label": "Kreditnota m. linjerabat — Peppol BIS 3.0 <CreditNote>",
+        "label_en": "Credit note w/ line allowance — Peppol BIS 3.0 <CreditNote>",
+        "badge": "Godkendt",
+        "badge_en": "Approved",
+        "description": "Peppol <CreditNote> (ref. FAK-2027-4812) med listepris + linjeniveau AllowanceCharge (52 % rabat) og afbalanceret modpostering.",
+        "description_en": "Peppol <CreditNote> (ref. FAK-2027-4812) using list price + line-level AllowanceCharge (52% discount) and balanced credit reversal.",
+        "xml": SAMPLE_PEPPOL_CREDIT_NOTE,
     },
 ]

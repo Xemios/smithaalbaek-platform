@@ -58,6 +58,11 @@ def build_economic_draft(
     has_vat_finding = any(f.code in ("LINE_VAT_MISMATCH", "CHARGE_VAT_MISMATCH", "HEADER_VAT_MISMATCH") for f in findings)
     vat_code = "I25" if (summary.vat_discrepancy_dkk == Decimal("0.00") and not has_vat_finding) else "MANUAL_VAT_CHECK"
 
+    is_credit = invoice.document_type == "CreditNote"
+    sign = Decimal("-1") if is_credit else Decimal("1")
+    doc_label = "Kreditnota" if is_credit else "Faktura"
+    ref_suffix = f" (ref. {invoice.billing_reference})" if invoice.billing_reference else ""
+
     cost_entries = []
     for account_no, net_amount in sorted(account_totals.items()):
         if net_amount == Decimal("0.00"):
@@ -67,15 +72,15 @@ def build_economic_draft(
                 "entryType": "financeVoucher",
                 "account": {"accountNumber": account_no},
                 "vatAccount": {"vatCode": vat_code},
-                "amount": _num(net_amount),
+                "amount": _num(sign * net_amount),
                 "currency": {"code": invoice.currency},
-                "text": f"Faktura {invoice.invoice_number} — {invoice.supplier_name}",
+                "text": f"{doc_label} {invoice.invoice_number}{ref_suffix} — {invoice.supplier_name}",
                 "project": {"reference": invoice.order_reference} if invoice.order_reference else None,
             }
         )
 
     supplier_entry = {
-        "entryType": "supplierInvoice",
+        "entryType": "supplierCreditNote" if is_credit else "supplierInvoice",
         "supplier": {
             "name": invoice.supplier_name,
             "corporateIdentificationNumber": invoice.supplier_cvr,
@@ -84,8 +89,8 @@ def build_economic_draft(
         "date": invoice.issue_date,
         "dueDate": invoice.due_date,
         "currency": {"code": invoice.currency},
-        "amount": -_num(invoice.payable_total_dkk),
-        "text": f"Leverandørfaktura {invoice.invoice_number} ({invoice.standard})",
+        "amount": _num(-sign * invoice.payable_total_dkk),
+        "text": f"Leverandør{'kreditnota' if is_credit else 'faktura'} {invoice.invoice_number}{ref_suffix} ({invoice.standard})",
     }
 
     return {
@@ -95,15 +100,17 @@ def build_economic_draft(
         "voucherStatus": voucher_status,
         "bookingBlocked": summary.status != "approved",
         "invoiceReference": {
+            "documentType": invoice.document_type,
             "invoiceNumber": invoice.invoice_number,
+            "billingReference": invoice.billing_reference,
             "standard": invoice.standard,
             "orderReference": invoice.order_reference,
             "issueDate": invoice.issue_date,
             "dueDate": invoice.due_date,
             "currency": invoice.currency,
-            "taxExclusiveAmount": _num(invoice.tax_exclusive_total_dkk),
-            "vatAmount": _num(invoice.invoiced_vat_total_dkk),
-            "payableAmount": _num(invoice.payable_total_dkk),
+            "taxExclusiveAmount": _num(sign * invoice.tax_exclusive_total_dkk),
+            "vatAmount": _num(sign * invoice.invoiced_vat_total_dkk),
+            "payableAmount": _num(sign * invoice.payable_total_dkk),
         },
         "entries": {
             "supplierInvoices": [supplier_entry],
@@ -138,7 +145,9 @@ def build_n8n_webhook_payload(
         "routingAction": routing_action,
         "notifyChannel": "#bogholderi-afvigelser" if summary.status != "approved" else "#bogholderi-auto",
         "invoice": {
+            "documentType": invoice.document_type,
             "number": invoice.invoice_number,
+            "billingReference": invoice.billing_reference,
             "standard": invoice.standard,
             "supplier": invoice.supplier_name,
             "supplierCvr": invoice.supplier_cvr,
@@ -193,8 +202,10 @@ def build_supplier_dispute_message(
                 f"(merpris: {_fmt_dk(line.overcharge_dkk)} {curr} ekskl. moms)"
             )
     for finding in findings:
-        if finding.code == "UNAGREED_CHARGE":
+        if finding.code in ("UNAGREED_CHARGE", "UNAGREED_LINE_CHARGE"):
             bullets.append(f"- Tillæg/gebyr: {finding.detail}")
+        elif finding.code == "CREDIT_UNDERPAY":
+            bullets.append(f"- Kreditnota-afvigelse: {finding.detail}")
         elif finding.code in ("LINE_MATH_ERROR", "HEADER_PAYABLE_MISMATCH", "HEADER_LINE_SUM_MISMATCH", "HEADER_TAX_EXCL_MISMATCH"):
             bullets.append(f"- Regnekontrol: {finding.detail}")
 
