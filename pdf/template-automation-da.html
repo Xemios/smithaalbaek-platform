@@ -6,7 +6,7 @@
   <style>
     @page {
       size: A4;
-      margin: 10.5mm 13mm;
+      margin: 9.5mm 12.5mm;
       background: #ffffff;
     }
     * { box-sizing: border-box; }
@@ -15,17 +15,30 @@
       background: #ffffff;
       font-family: "Lato", "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
       color: #0f172a;
-      font-size: 8.8pt;
+      font-size: 8.75pt;
       line-height: 1.38;
     }
     a { color: #0f3d5e; text-decoration: none; font-weight: 700; }
     header {
       border-bottom: 2px solid #0f3d5e;
-      padding-bottom: 6px;
-      margin-bottom: 8px;
+      padding-bottom: 5px;
+      margin-bottom: 6.5px;
+    }
+    .header-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
+    }
+    .hiring-bar {
+      margin-top: 4.5px;
+      padding: 2.5px 6px;
+      background: #e8f1f8;
+      border-radius: 3px;
+      font-size: 7.2pt;
+      font-weight: 700;
+      color: #0f3d5e;
+      text-align: center;
+      white-space: nowrap;
     }
     .identity {
       display: flex;
@@ -48,16 +61,18 @@
       color: #0f172a;
     }
     .subtitle {
-      font-size: 9.2pt;
+      font-size: 8.4pt;
       color: #0f3d5e;
       font-weight: 700;
       margin: 0 0 2px;
+      white-space: nowrap;
     }
     .lang-bar {
-      font-size: 8.1pt;
+      font-size: 7.8pt;
       color: #334155;
       font-weight: 600;
       margin: 0;
+      white-space: nowrap;
     }
     .contact {
       text-align: right;
@@ -69,50 +84,57 @@
     .contact div { white-space: nowrap; }
 
     h2 {
-      font-size: 9.3pt;
+      font-size: 9.1pt;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: #0f3d5e;
-      margin: 8px 0 4.5px;
-      padding-bottom: 2px;
+      margin: 6.5px 0 4px;
+      padding-bottom: 1.5px;
       border-bottom: 1px solid #cbd5e1;
     }
-    p { margin: 0 0 4px; }
+    p { margin: 0 0 3.5px; }
 
     .intro-box {
       background: #f4f7fa;
       border-left: 3.5px solid #0f3d5e;
-      padding: 6.5px 9.5px;
-      margin-bottom: 7px;
-      font-size: 8.55pt;
+      padding: 5.5px 8.5px;
+      margin-bottom: 6px;
+      font-size: 8.35pt;
+    }
+    .timeline-line {
+      margin-top: 3.5px;
+      padding-top: 3.5px;
+      border-top: 1px solid #d5dfe9;
+      font-size: 8.05pt;
+      color: #1e293b;
     }
 
     .metrics-row {
       display: flex;
-      margin-bottom: 7px;
+      margin-bottom: 6px;
     }
     .metric-pill {
       flex: 1;
       background: #f8fafc;
       border: 1px solid #cbd5e1;
       border-radius: 5px;
-      padding: 4.5px 7px;
+      padding: 4px 6.5px;
       margin-right: 6px;
-      font-size: 7.95pt;
+      font-size: 7.85pt;
       color: #334155;
     }
     .metric-pill:last-child { margin-right: 0; }
     .metric-pill strong {
       display: block;
       color: #0f3d5e;
-      font-size: 8.5pt;
+      font-size: 8.35pt;
     }
 
     .project {
       border: 1px solid #dbe2ea;
       border-radius: 5px;
-      padding: 6.5px 9.5px;
-      margin-bottom: 5.5px;
+      padding: 5.5px 8.5px;
+      margin-bottom: 4.5px;
       background: #ffffff;
     }
     .project--lead {
@@ -139,6 +161,7 @@
       background: #f1f5f9;
       padding: 0 2px;
       border-radius: 2px;
+      white-space: nowrap;
     }
 
     .two-col {
@@ -168,44 +191,50 @@
 </head>
 <body>
   <header>
-    <div class="identity">
-      <img class="avatar" src="../landing/calvin-headshot.jpg" alt="Calvin Smith Aalbaek">
-      <div>
-        <h1 class="name">Calvin Smith Aalbaek</h1>
-        <p class="subtitle">Forretningsautomatisering, API- &amp; ERP-integration · AI/Workflow-specialist</p>
-        <p class="lang-bar">Aarhus, Danmark · Dansk, engelsk &amp; fransk (modersmål)</p>
+    <div class="header-top">
+      <div class="identity">
+        <img class="avatar" src="../landing/calvin-headshot.jpg" alt="Calvin Smith Aalbaek">
+        <div>
+          <h1 class="name">Calvin Smith Aalbaek</h1>
+          <p class="subtitle">Forretningsautomatisering, E-fakturering &amp; ERP-integration</p>
+          <p class="lang-bar">Aarhus, Danmark · Dansk, engelsk &amp; fransk (modersmål)</p>
+        </div>
+      </div>
+      <div class="contact">
+        <div><a href="https://smithaalbaek.dk">smithaalbaek.dk</a> · <a href="https://cal.com/smithaalbaek">cal.com/smithaalbaek</a></div>
+        <div><a href="mailto:aalbaekc@gmail.com">aalbaekc@gmail.com</a> · <a href="https://www.linkedin.com/in/smithaalbaek/">linkedin.com/in/smithaalbaek</a></div>
+        <div><a href="https://github.com/Xemios/smithaalbaek-platform">github.com/Xemios/smithaalbaek-platform</a></div>
+        <div>Kun betalt samarbejde · Aarhus / Remote EU</div>
       </div>
     </div>
-    <div class="contact">
-      <div><a href="https://smithaalbaek.dk">smithaalbaek.dk</a> · <a href="https://cal.com/smithaalbaek">cal.com/smithaalbaek</a></div>
-      <div><a href="mailto:aalbaekc@gmail.com">aalbaekc@gmail.com</a> · <a href="https://www.linkedin.com/in/smithaalbaek/">linkedin.com/in/smithaalbaek</a></div>
-      <div><a href="https://github.com/Xemios/smithaalbaek-platform">github.com/Xemios/smithaalbaek-platform</a></div>
-      <div>Fuldtid (Aarhus hybrid / remote)</div>
+    <div class="hiring-bar">
+      1) Fuldtid (Hybrid Aarhus 1–3 dage/uge eller Remote EU) · 2) Betalt deltid (15–25 timer/uge) · 3) Betalt 1–2 ugers prøvesprint (15–20 t · Factofly / Worksome / CVR)
     </div>
   </header>
 
   <div class="intro-box">
-    <strong>Fokus på sikker drift &amp; målbar tidsbesparelse:</strong> Jeg forbinder økonomi-, ordre- og forretningssystemer med driftssikre integrationer i Microsoft Power Automate, Make.com, n8n, Python/FastAPI og SQL. Mine løsninger følger altid et strikst <strong>kladde-først princip</strong>: rutinebilag klargøres automatisk til ERP, mens prisafvigelser og tvivlslinjer stoppes overskueligt til medarbejdergodkendelse — uden sorte bokse eller tavse fejl.
+    <div><strong>Fokus på sikker drift &amp; målbar tidsbesparelse:</strong> Jeg forbinder økonomi-, ordre- og forretningssystemer med driftssikre integrationer i Microsoft Power Automate, Make.com, n8n, Python/FastAPI og SQL. Mine løsninger følger altid et strikst <strong>kladde-først princip</strong>: rutinebilag klargøres automatisk til ERP, mens prisafvigelser og tvivlslinjer stoppes overskueligt til medarbejdergodkendelse — uden sorte bokse eller tavse fejl.</div>
+    <div class="timeline-line"><strong>Selvstændig software- &amp; automatiseringsingeniør (2021–nu, Aarhus):</strong> Flerårig selvlært baggrund inden for Linux, Python/API-scripting, SQL, infrastruktur og workflow-automatisering, kulminerende i produktionssuiten <code>smithaalbaek-platform</code>. Modersmålstalende på dansk, engelsk og fransk (opvokset i Skotland, Frankrig og Danmark).</div>
   </div>
 
   <div class="metrics-row">
     <div class="metric-pill"><strong>Kladde-først sikkerhed</strong>Ingen blind auto-bogføring i ERP</div>
-    <div class="metric-pill"><strong>OIOUBL &amp; Peppol XML</strong>Eksakt krone/øre- og 25 % momstjek</div>
+    <div class="metric-pill"><strong>OIOUBL · Peppol · Factur-X</strong>Eksakt DKK/EUR- &amp; moms/TVA-tjek</div>
     <div class="metric-pill"><strong>Nul tabte integrationer</strong>Webhook-kø (DLQ) med 1-kliks gensend</div>
-    <div class="metric-pill"><strong>3 Live Produktions-Apps</strong>Afprøv direkte i browseren i dag</div>
+    <div class="metric-pill"><strong>3 Live Produktions-Apps</strong>Afprøv direkte i browseren (DA/EN/FR)</div>
   </div>
 
-  <h2>Tre kørende danske automatiseringsløsninger (100 % fiktive testdata)</h2>
+  <h2>Tre kørende automatiseringsløsninger (100 % fiktive testdata)</h2>
 
   <div class="project project--lead">
     <div class="project__head">
-      <span class="project__title">1. Dansk OIOUBL- &amp; Peppol-fakturarevisor (Automatisk prisaftale- &amp; momskontrol)</span>
+      <span class="project__title">1. OIOUBL-, Peppol- &amp; Factur-X Fakturarevisor (Automatisk aftale- &amp; momskontrol · DA/EN/FR)</span>
       <a class="project__link" href="https://faktura.smithaalbaek.dk">faktura.smithaalbaek.dk</a>
     </div>
-    <p>Gennemgår elektroniske leverandørfakturaer (OIOUBL 2.02 og Peppol BIS 3.0 XML) linje for linje mod indkøbs- og rabataftaler, før bilaget når bogholderiet.</p>
+    <p>Gennemgår elektroniske leverandørfakturaer (OIOUBL 2.02, Peppol BIS 3.0 XML samt fransk <strong>Factur-X CII &amp; PDF/A-3</strong>) linje for linje mod indkøbs- og rabataftaler, før bilaget når bogholderiet.</p>
     <ul>
-      <li><strong>Fanger overfakturering i DKK:</strong> Afslører for høje enhedspriser, manglende aftalerabat, uaftalte miljø-/ekspeditionsgebyrer samt fejl i 25 % dansk moms med eksakt regnepræcision (nul AI-gæt på beløb).</li>
-      <li><strong>Direkte til økonomi &amp; opfølgning:</strong> Genererer struktureret e-conomic-leverandørkladde, status til automatisk routing (godkendt kladde vs. manuel kontrol) samt færdigformuleret dansk reklamationsmail til leverandøren.</li>
+      <li><strong>Fanger overfakturering i DKK &amp; EUR:</strong> Afslører for høje enhedspriser, manglende aftalerabat, uaftalte miljø-/ekspeditionsgebyrer samt moms/TVA-fejl (bl.a. 25 % DK og 20 % FR) med eksakt regnepræcision (nul AI-gæt på beløb).</li>
+      <li><strong>Direkte til økonomi &amp; opfølgning:</strong> Genererer udkast/JSON-skema til e-conomic, status til automatisk routing (godkendt kladde vs. manuel kontrol) samt færdigformuleret reklamationsmail på dansk, engelsk eller fransk.</li>
     </ul>
   </div>
 
@@ -214,22 +243,22 @@
       <span class="project__title">2. B2B-ordremail → Struktureret ERP-ordrekladde &amp; QA-kontrol</span>
       <a class="project__link" href="https://ordre.smithaalbaek.dk">ordre.smithaalbaek.dk</a>
     </div>
-    <p>Eliminerer manuel indtastning fra <code>ordre@</code>-indbakken ved at omsætte ustrukturerede danske bestillingsmails til færdige ERP-ordrekladder.</p>
+    <p>Eliminerer manuel indtastning fra <code>ordre@</code>-indbakken ved at omsætte ustrukturerede B2B-bestillingsmails (DA/EN/FR) til strukturerede ERP-ordrekladder.</p>
     <ul>
-      <li><strong>Forstår dansk B2B-hverdag:</strong> Udtrækker varenumre, pakkemultiplikatorer (<em>"2 kasser à 10 stk"</em>), PO-referencer, uge-leveringsdatoer og afvigende leveringsadresser mod virksomhedens varekatalog.</li>
-      <li><strong>Tydelige QA-stop før ERP:</strong> Markerer automatisk uklare bestillinger (<em>"samme som sidst"</em>), enhedsfejl (meter vs. rulle), hasteordrer og særrabatter — og danner kladder klar til <strong>e-conomic</strong>, <strong>Business Central</strong> og <strong>Uniconta</strong>.</li>
+      <li><strong>Forstår B2B-hverdag:</strong> Udtrækker varenumre/EAN-13, pakkemultiplikatorer (<em>"2 kasser à 10 stk"</em>), PO-referencer, uge-leveringsdatoer og afvigende leveringsadresser mod virksomhedens varekatalog.</li>
+      <li><strong>Tydelige QA-stop før ERP:</strong> Markerer automatisk uklare bestillinger (<em>"samme som sidst"</em>), enhedsfejl (meter vs. rulle), hasteordrer og særrabatter — og danner udkasts- og JSON-skemaer til <strong>e-conomic</strong>, <strong>Business Central</strong> og <strong>Uniconta</strong>.</li>
     </ul>
   </div>
 
   <div class="project">
     <div class="project__head">
-      <span class="project__title">3. Power Automate / Make / n8n Orkestrering, Webhook-sikkerhedskø &amp; Intern Videns-Hub</span>
+      <span class="project__title">3. Power Automate / Make / n8n Orkestrering, Webhook-kø &amp; Neural Videns-Hub</span>
       <a class="project__link" href="https://hub.smithaalbaek.dk">hub.smithaalbaek.dk</a>
     </div>
-    <p>Samlet tosproget (DA/EN) drifts- og integrationsportal i TypeScript/React, FastAPI og PostgreSQL 16, der binder arbejdsgangene sikkert sammen:</p>
+    <p>Samlet tosproget (DA/EN) drifts- og integrationsportal i TypeScript/React, FastAPI og PostgreSQL 16 (<code>pgvector</code> + multilingual ONNX <code>fastembed</code>):</p>
     <ul>
-      <li><strong>Human-in-the-loop workflows:</strong> Færdige, dokumenterede integrationsflows til <strong>Microsoft Power Automate</strong>, <strong>Make.com</strong> og <strong>n8n</strong>, hvor rene ordrer/fakturaer glider igennem som kladde, mens undtagelser sendes til godkendelse.</li>
-      <li><strong>Nul tabte data &amp; kilde-forankret SOP-søgning:</strong> Signerede webhooks med automatisk dublet-spærring og fejlkø (Dead-Letter Queue med 1-kliks genafspilning ved ERP-nedetid) samt intern vidensassistent, der svarer præcist med kildehenvisning til forretningsregler og kontoplan.</li>
+      <li><strong>Human-in-the-loop workflows:</strong> Dokumenterede integrationsflows til <strong>Microsoft Power Automate</strong>, <strong>Make.com</strong> og <strong>n8n</strong>, hvor rene ordrer/fakturaer rutes til kladde, mens undtagelser sendes til godkendelse.</li>
+      <li><strong>Nul tabte data &amp; kilde-forankret SOP-søgning:</strong> Signerede webhooks med dublet-spærring og fejlkø (Dead-Letter Queue med 1-kliks replay) samt Hybrid RAG-vidensassistent med deterministisk CI-eval-harness.</li>
     </ul>
   </div>
 
@@ -237,20 +266,20 @@
     <div class="col">
       <h2>Hvor jeg skaber værdi i teamet</h2>
       <div class="offer-item">
-        <strong>Brobygger mellem forretning &amp; teknik:</strong> Oversætter økonomi-, indkøbs- og kundeserviceprocesser til skarpe, dokumenterede integrationer, som kolleger trygt kan arbejde i.
+        <strong>Brobygger mellem forretning &amp; teknik:</strong> Oversætter økonomi-, indkøbs- og ordreprocesser til skarpe, dokumenterede integrationer på dansk, engelsk og fransk.
       </div>
       <div class="offer-item">
-        <strong>Stabil drift &amp; høj datakvalitet:</strong> Bygger med grundige automatiske tests (130 tests + browser-E2E), struktureret fejlhåndtering, GDPR-omtanke og fuld tilgængelighed (WCAG 2.1 AA).
+        <strong>Stabil drift &amp; høj datakvalitet:</strong> Bygger med 6-jobs CI (149 <code>pytest</code>/<code>Vitest</code>-tests + 4/4 Playwright E2E), hærdet Docker-drift, GDPR-omtanke og WCAG 2.1 AA.
       </div>
     </div>
 
     <div class="col">
-      <h2>Systemer, værktøjer &amp; tilgængelighed</h2>
+      <h2>Systemer, værktøjer &amp; samarbejdsformer</h2>
       <div class="stack-block">
-        <span class="stack-label">ERP, Økonomi &amp; E-handel:</span> e-conomic, Microsoft Dynamics 365 Business Central, Uniconta, Minuba / Ordrestyring, OIOUBL 2.02 / Peppol BIS 3.0, Shopify, WooCommerce.
+        <span class="stack-label">E-fakturering, ERP &amp; E-handel:</span> OIOUBL 2.02, Peppol BIS 3.0, Factur-X (CII &amp; PDF/A-3), udkasts-/JSON-skemaer til e-conomic, Business Central &amp; Uniconta, Shopify, WooCommerce.
       </div>
       <div class="stack-block">
-        <span class="stack-label">Automatisering, Data &amp; Kode:</span> Power Automate, n8n, Make.com, REST API'er &amp; Webhooks, SQL (PostgreSQL / SQLite), Python (FastAPI), TypeScript / React, Excel/CSV/XML · <strong>Fuldtid (Aarhus hybrid 1–2 d/u eller remote) &amp; projektansættelse</strong>.
+        <span class="stack-label">Automatisering, Data &amp; Modeller:</span> Power Automate, n8n, Make.com, REST/Webhooks, SQL (PostgreSQL/SQLite), Python (FastAPI), TypeScript/React · <strong>Fuldtid, betalt deltid (15–25 t/u) eller 1–2 ugers betalt prøvesprint</strong>.
       </div>
     </div>
   </div>

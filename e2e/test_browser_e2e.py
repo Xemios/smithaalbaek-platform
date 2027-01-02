@@ -283,6 +283,7 @@ def service_urls() -> Iterator[dict[str, str]]:
                 "FAKTURA_URL": f"{faktura_url}/health",
                 "ORDRE_URL": f"{ordre_url}/health",
                 "MAX_ROWS_PER_TABLE": "100",
+                "EMBEDDING_PROVIDER": os.getenv("EMBEDDING_PROVIDER", "deterministic"),
             }
             hub_api_proc, hub_api_log, hub_api_url = _start_uvicorn_service(OPS_HUB_API_DIR, extra_env=hub_env)
             hub_ui_server, hub_ui_thread, hub_ui_url = _start_ops_hub_ui_proxy(OPS_HUB_UI_DIST, hub_api_url)
@@ -398,6 +399,33 @@ def test_landing_da_and_en_layout_links_and_responsive(page: Page, service_urls:
             assert page.locator(f'a[href="{expected_pdf_href}"]').count() >= 1
             _assert_og_image(page, f"landing{path}")
 
+    # Verify 3-Door Hiring Menu, 2021-Present background strip, and French Factur-X callout.
+    screenshot_dir = Path(SCREENSHOT_DIR) if SCREENSHOT_DIR else None
+    if screenshot_dir is not None:
+        screenshot_dir.mkdir(parents=True, exist_ok=True)
+
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.goto(f"{base_url}/", wait_until="load")
+    expect(page.locator(".hiring-doors")).to_be_visible()
+    expect(page.locator(".hiring-doors")).to_contain_text("Fuldtid")
+    expect(page.locator(".hiring-doors")).to_contain_text("15–25 t/u")
+    expect(page.locator(".hiring-doors")).to_contain_text("prøvesprint")
+    expect(page.locator(".timeline-strip")).to_be_visible()
+    expect(page.locator(".timeline-strip")).to_contain_text("2021")
+    if screenshot_dir is not None:
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(screenshot_dir / "landing-da-hero.png"), full_page=False)
+
+    page.goto(f"{base_url}/en/", wait_until="load")
+    expect(page.locator(".hiring-doors")).to_be_visible()
+    expect(page.locator(".hiring-doors")).to_contain_text("Full-Time")
+    expect(page.locator(".hiring-doors")).to_contain_text("15–25h/wk")
+    expect(page.locator(".hiring-doors")).to_contain_text("Trial Sprint")
+    expect(page.locator(".timeline-strip")).to_be_visible()
+    expect(page.locator(".timeline-strip")).to_contain_text("2021")
+    expect(page.locator(".fr-callout")).to_be_visible()
+    assert page.locator('.fr-callout a[href*="faktura.smithaalbaek.dk/?lang=fr"]').count() >= 1
+
     # Verify unlisted /pilot/ page renders with 200, og:image, and zero overflow at 320px & 1280px.
     for viewport in viewports:
         page.set_viewport_size(viewport)
@@ -504,6 +532,39 @@ def test_faktura_auditor_end_to_end_flow(page: Page, service_urls: dict[str, str
     expect(page.locator("#lang-en-btn")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("h1")).to_contain_text("Invoice & Discount Auditor")
     _assert_no_horizontal_overflow(page, "faktura-en")
+
+    # Verify ?lang=fr trilingual Factur-X UI, 4-item French EUR/20% TVA agreement, and French dispute email
+    screenshot_dir = Path(SCREENSHOT_DIR) if SCREENSHOT_DIR else None
+    if screenshot_dir is not None:
+        screenshot_dir.mkdir(parents=True, exist_ok=True)
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.goto(f"{base_url}/?lang=fr", wait_until="load")
+    assert page.locator("html").get_attribute("lang") == "fr"
+    expect(page.locator("#lang-fr-btn")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("h1")).to_contain_text("Factur-X")
+    expect(page.locator("#results-section")).to_be_visible()
+    expect(page.locator("#invoice-standard-label")).to_contain_text("Factur-X EN 16931")
+    expect(page.locator("#invoice-standard-label")).to_contain_text("FX-2027-0842")
+    expect(page.locator("#overall-badge")).to_contain_text("Écart détecté")
+    expect(page.locator("#kpi-grid")).to_contain_text("379,00")
+    expect(page.locator("#kpi-grid")).to_contain_text("454,80")
+    if screenshot_dir is not None:
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(screenshot_dir / "faktura-fr-facturx.png"), full_page=False)
+
+    fr_toggle_btn = page.locator("#toggle-agreement-btn")
+    fr_toggle_btn.click()
+    expect(fr_toggle_btn).to_have_attribute("aria-expanded", "true")
+    expect(page.locator("#agreement-tbody tr")).to_have_count(4)
+    expect(page.locator("#agreement-note")).to_contain_text("20 %")
+
+    page.locator("#tab-dispute").click()
+    expect(page.locator("#tab-dispute")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#export-preview")).to_contain_text("Objet : Contrôle facture")
+    expect(page.locator("#export-preview")).to_contain_text("demande d'avoir")
+    expect(page.locator("#export-preview")).to_contain_text("FX-2027-0842")
+    expect(page.locator("#export-preview")).to_contain_text("379,00 EUR HT")
+    _assert_no_horizontal_overflow(page, "faktura-fr")
 
     # Switch back to DA for malformed-XML error-handling test below
     page.goto(f"{base_url}/?lang=da", wait_until="load")

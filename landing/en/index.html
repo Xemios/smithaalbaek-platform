@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calvin Smith Aalbaek — AI/RAG, Automation &amp; ERP/Cloud Engineering</title>
-  <meta name="description" content="Engineering &amp; automation portfolio of Calvin Smith Aalbaek (Aarhus, Denmark): live Operations, Hybrid RAG &amp; Webhook Hub (PostgreSQL 16 + pgvector + TypeScript/React), OIOUBL/Peppol XML invoice auditor, B2B order-email parser, and Azure Terraform / K8s Helm IaC.">
+  <meta name="description" content="Engineering &amp; automation portfolio of Calvin Smith Aalbaek (Aarhus, Denmark): live Operations, Hybrid RAG &amp; Webhook Hub (PostgreSQL 16 + pgvector + multilingual ONNX fastembed + TypeScript/React), OIOUBL/Peppol/Factur-X e-invoice auditor (DA/EN/FR), B2B order-email parser, and validated Azure Terraform / K8s Helm IaC.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="canonical" href="https://smithaalbaek.dk/en/">
@@ -16,13 +16,13 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="da_DK">
   <meta property="og:title" content="Calvin Smith Aalbaek — AI/RAG, Automation &amp; ERP/Cloud Engineering">
-  <meta property="og:description" content="Three live production apps: Hybrid RAG &amp; Idempotent Webhook Hub (PostgreSQL 16 + pgvector + React 19/TS), OIOUBL/Peppol XML invoice auditor, and B2B order parser — backed by Azure Terraform, Helm/K8s, and 6-job DevSecOps CI.">
+  <meta property="og:description" content="Three live production apps: Hybrid RAG (ONNX fastembed + pgvector) &amp; Idempotent Webhook Hub, OIOUBL/Peppol/Factur-X invoice auditor (DA/EN/FR), and B2B order parser — backed by validated Azure Terraform, Helm/K8s, and 6-job DevSecOps CI.">
   <meta property="og:url" content="https://smithaalbaek.dk/en/">
   <meta property="og:image" content="https://smithaalbaek.dk/og-card-en.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Calvin Smith Aalbaek — AI/RAG, Automation &amp; ERP/Cloud Engineering: 3 Live Production Apps, Postgres/pgvector · React/TS, 135 Tests · 6-Job CI">
+  <meta property="og:image:alt" content="Calvin Smith Aalbaek — AI/RAG, Automation &amp; ERP/Cloud Engineering: 3 Live Production Apps, Postgres/pgvector · React/TS, 6-Job DevSecOps CI">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Calvin Smith Aalbaek — AI/RAG, Automation &amp; ERP/Cloud Engineering">
   <meta name="twitter:description" content="Three deployed microservices in Python/FastAPI, strict TypeScript/React, PostgreSQL 16 (pgvector), and Power Automate / Make / n8n with Azure Terraform, K8s/Helm, and 6-job CI.">
@@ -54,14 +54,19 @@
         <div class="hero__identity">
           <img class="hero__avatar" src="/calvin-headshot.jpg" alt="Portrait of Calvin Smith Aalbaek" width="84" height="84">
           <div class="hero__identity-text">
-            <p class="eyebrow">Aarhus, Denmark (CET) · Full-Time Remote (EU) · Aarhus Hybrid</p>
+            <p class="eyebrow">Aarhus (CET) · Full-Time · Paid Part-Time (15–25h/wk) · Paid 1–2 Week Trial Sprint</p>
             <p class="hero__identity-name">Calvin Smith Aalbaek · <a href="https://cal.com/smithaalbaek">Book a 15-min intro (Cal.com)</a> · <a href="https://www.linkedin.com/in/smithaalbaek/">LinkedIn</a></p>
           </div>
         </div>
         <h1>Production AI/RAG, idempotent webhooks, e-invoicing &amp; ERP automation.</h1>
         <p class="hero__lead">
-          I design, build, test, and operate deterministic Python/FastAPI, strict TypeScript/React, PostgreSQL (<code>pgvector</code>), and Power Automate / Make / n8n systems that eliminate fragile back-office work — backed by strict verification gates, three live deployed apps, and open-source Cloud IaC.
+          I design, build, test, and operate deterministic Python/FastAPI, strict TypeScript/React, PostgreSQL (<code>pgvector</code> + neural ONNX), and Power Automate / Make / n8n systems that eliminate fragile back-office work — backed by strict verification gates, three live deployed apps, and open-source Cloud IaC.
         </p>
+        <ul class="hiring-doors" aria-label="Paid hiring options">
+          <li><strong>1.</strong> Full-Time (Aarhus Hybrid 1–3d/wk or EU Remote)</li>
+          <li><strong>2.</strong> Paid Part-Time (15–25h/wk)</li>
+          <li><strong>3.</strong> Paid 1–2 Week Backlog Trial Sprint (15–20h · Factofly / Worksome / CVR)</li>
+        </ul>
         <div class="hero__actions">
           <a class="btn btn--primary" href="#demos">Open live apps &amp; demos ↓</a>
           <a class="btn btn--secondary" href="/Calvin-Smith-Aalbaek-Profile-and-Projects-EN.pdf">Download 1-Page PDF (EN)</a>
@@ -69,9 +74,18 @@
         <ul class="trust-strip" aria-label="Engineering highlights and languages">
           <li><strong>Danish, English &amp; French (native)</strong></li>
           <li>100% synthetic data · hardened non-root containers</li>
-          <li>6-job DevSecOps CI (<code>pytest</code>, <code>Vitest</code>, Playwright E2E)</li>
-          <li>Azure Terraform, Helm/K8s &amp; ADR on <a href="https://github.com/Xemios/smithaalbaek-platform">GitHub</a></li>
+          <li>6-job DevSecOps CI (149 tests + 4/4 Playwright E2E)</li>
+          <li>Validated Azure Terraform, Helm/K8s &amp; ADR on <a href="https://github.com/Xemios/smithaalbaek-platform">GitHub</a></li>
         </ul>
+        <p class="timeline-strip">
+          <strong>Independent Software &amp; Automation Engineer (2021–Present, Aarhus):</strong> Multi-year self-taught background in Linux, Python/API scripting, SQL, infrastructure, and workflow automation, culminating in the production <code>smithaalbaek-platform</code> suite. Native trilingual in Danish, English, and French (raised in Scotland, France, and Denmark).
+        </p>
+        <div class="fr-callout" lang="fr">
+          <p class="fr-callout__text">
+            <strong>Français (Langue maternelle) :</strong> Factur-X / Plateforme Agréée 2026–2027 · Peppol BIS 3.0 · Intégration ERP &amp; API. Disponible en CDI remote UE, temps partiel rémunéré (15–25 h/sem.) ou sprint d'essai payé (1–2 sem.).
+          </p>
+          <a class="btn btn--secondary fr-callout__cta" href="https://faktura.smithaalbaek.dk/?lang=fr">Démo Factur-X (FR) →</a>
+        </div>
       </div>
     </section>
 
@@ -95,7 +109,7 @@
               Bilingual (DA/EN) strict TypeScript + React 19 SPA and FastAPI service backed by PostgreSQL 16, <code>pgvector</code>, SQLAlchemy 2.0, and Alembic migrations.
             </p>
             <ul class="check-list">
-              <li>Hybrid RAG (<code>tsvector</code> GIN + <code>pgvector</code> HNSW RRF), extractive citation grounding, prompt-injection defense, and automated eval scorecard</li>
+              <li>Hybrid RAG (<code>tsvector</code> GIN + multilingual neural ONNX embeddings via <code>fastembed</code> &amp; <code>pgvector</code> HNSW RRF), extractive citation grounding, and deterministic CI eval harness</li>
               <li>HMAC-SHA256 constant-time webhook auth, PostgreSQL <code>UNIQUE</code> idempotency, and Dead-Letter Queue (DLQ) 1-click replay</li>
               <li>Live service telemetry (Prometheus / OpenTelemetry) plus Power Automate, Make.com, and n8n JSON blueprints</li>
             </ul>
@@ -108,21 +122,22 @@
 
           <article class="demo-card">
             <div class="demo-card__top">
-              <span class="tag">OIOUBL 2.02 · Peppol BIS 3.0</span>
-              <span class="status-dot">Live</span>
+              <span class="tag">OIOUBL · Peppol · Factur-X</span>
+              <span class="status-dot">DA / EN / FR</span>
             </div>
-            <h3>XML Invoice &amp; Discount Agreement Auditor</h3>
+            <h3>XML &amp; Factur-X Invoice Auditor</h3>
             <p class="demo-card__url">faktura.smithaalbaek.dk</p>
             <p>
-              Parses electronic B2B supplier XML invoices &amp; credit notes (<code>&lt;Invoice&gt;</code> &amp; <code>&lt;CreditNote&gt;</code>) with XXE-safe <code>defusedxml</code> and validates every line and <code>AllowanceCharge</code> against supplier discount agreements using exact <code>Decimal</code> arithmetic.
+              Trilingual (<code>DA / EN / FR</code>) auditor for electronic B2B supplier invoices &amp; credit notes — OIOUBL 2.02, Peppol BIS 3.0 &amp; French <strong>Factur-X (CII XML &amp; PDF/A-3)</strong> — with XXE-safe <code>defusedxml</code> and exact <code>Decimal</code> arithmetic.
             </p>
             <ul class="check-list">
-              <li>Catches unit-price overbilling, line-level allowances/surcharges, unagreed fees, and 25% VAT mismatches</li>
+              <li>Catches unit-price overbilling, line-level allowances/surcharges, unagreed fees, and declared VAT/TVA mismatches (e.g. 25% DK &amp; 20% FR)</li>
               <li>Zero floating-point drift or blind LLM math on financial amounts (incl. balanced credit reversals)</li>
-              <li>Exports e-conomic draft JSON, n8n routing payloads, and dispute draft emails</li>
+              <li>Exports e-conomic draft JSON schemas, n8n routing payloads, and DA/EN/FR dispute draft emails</li>
             </ul>
             <div class="demo-card__actions">
               <a class="btn btn--primary" href="https://faktura.smithaalbaek.dk/?lang=en">Try live demo (EN) →</a>
+              <a class="btn btn--ghost" href="https://faktura.smithaalbaek.dk/?lang=fr" lang="fr">FR</a>
               <a class="btn btn--ghost" href="https://faktura.smithaalbaek.dk/api/docs">OpenAPI</a>
             </div>
           </article>
@@ -140,7 +155,7 @@
             <ul class="check-list">
               <li>Parses SKUs, EAN-13 codes, pack multipliers (<em>"2 cases of 10"</em> / <em>"2 cartons de 10"</em>), PO references, and dates</li>
               <li>Explicitly flags unknown items, unit mismatches, missing POs, rush orders, and discounts</li>
-              <li>Switches cleanly between e-conomic, Business Central / Uniconta, and n8n JSON schemas</li>
+              <li>Exports draft connectors/schemas for e-conomic, Business Central / Uniconta, and n8n JSON</li>
             </ul>
             <div class="demo-card__actions">
               <a class="btn btn--primary" href="https://ordre.smithaalbaek.dk/?lang=en">Try live demo (EN) →</a>
@@ -188,21 +203,21 @@
           <article class="offer-card">
             <h3>1. Grounded AI / RAG &amp; Automation</h3>
             <p>
-              Hybrid <code>pgvector</code> + lexical RRF retrieval with deterministic citation grounding, prompt-injection defense, and automated Precision@3 / MRR evaluation gates — paired with Power Automate, Make, and n8n human-in-the-loop workflows.
+              Hybrid multilingual ONNX (<code>fastembed</code>) + <code>pgvector</code> HNSW + lexical RRF retrieval with deterministic citation grounding, prompt-injection defense, and CI eval gates — paired with Power Automate, Make, and n8n human-in-the-loop workflows.
             </p>
           </article>
 
           <article class="offer-card">
             <h3>2. Idempotent Webhooks &amp; ERP Glue</h3>
             <p>
-              HMAC-SHA256 webhook verification, PostgreSQL <code>UNIQUE</code> deduplication, Dead-Letter Queue replay, and OIOUBL 2.02 / Peppol BIS 3.0 XML reconciliation across e-conomic, Business Central, Uniconta, and Shopify.
+              HMAC-SHA256 webhook verification, PostgreSQL <code>UNIQUE</code> deduplication, Dead-Letter Queue replay, and OIOUBL 2.02 / Peppol BIS 3.0 / Factur-X (CII &amp; PDF/A-3) reconciliation with draft connectors/schemas for e-conomic, Business Central, and Uniconta.
             </p>
           </article>
 
           <article class="offer-card">
             <h3>3. Cloud IaC, SRE &amp; Quality Gates</h3>
             <p>
-              Modular Azure Terraform, hardened Kubernetes/Helm manifests (<code>cap_drop: [ALL]</code>), Prometheus/OpenTelemetry/Grafana observability, Ubuntu/Docker hardening, encrypted Restic backups, and 6-job DevSecOps CI with Playwright browser E2E.
+              Production Ubuntu/Docker hardening (<code>cap_drop: [ALL]</code>, Caddy HTTP/3), validated Azure Terraform &amp; Kubernetes/Helm IaC, Prometheus/OpenTelemetry/Grafana observability, encrypted Restic backups, and 6-job DevSecOps CI with Playwright browser E2E.
             </p>
           </article>
         </div>
@@ -234,10 +249,10 @@
           <div class="stack-group">
             <h3>Cloud IaC, SRE &amp; QA</h3>
             <div class="chip-list">
-              <span class="chip">Terraform (Microsoft Azure)</span>
-              <span class="chip">Kubernetes &amp; Helm</span>
-              <span class="chip">Docker &amp; Compose</span>
+              <span class="chip">Docker &amp; Compose (prod)</span>
               <span class="chip">Ubuntu 24.04 / Caddy HTTPS</span>
+              <span class="chip">Terraform (Azure · validated)</span>
+              <span class="chip">Kubernetes &amp; Helm (validated)</span>
               <span class="chip">Prometheus &amp; Grafana</span>
               <span class="chip">OpenTelemetry</span>
               <span class="chip">pytest / Vitest / Playwright</span>
@@ -247,15 +262,15 @@
           </div>
 
           <div class="stack-group">
-            <h3>Automation &amp; ERP Ecosystem</h3>
+            <h3>Automation, E-Invoicing &amp; ERP</h3>
             <div class="chip-list">
               <span class="chip">Power Automate</span>
               <span class="chip">n8n &amp; Make.com</span>
               <span class="chip">OIOUBL 2.02 / Peppol 3.0</span>
-              <span class="chip">e-conomic</span>
-              <span class="chip">Business Central</span>
-              <span class="chip">Uniconta / Tracezilla</span>
-              <span class="chip">Minuba / Ordrestyring</span>
+              <span class="chip">Factur-X (CII &amp; PDF/A-3)</span>
+              <span class="chip">e-conomic (draft JSON)</span>
+              <span class="chip">Business Central (schema)</span>
+              <span class="chip">Uniconta (schema)</span>
               <span class="chip">Shopify / WooCommerce</span>
             </div>
           </div>
@@ -269,12 +284,12 @@
           <div class="contact-profile">
             <img class="contact-avatar" src="/calvin-headshot.jpg" alt="Calvin Smith Aalbaek" width="64" height="64" loading="lazy">
             <div>
-              <p class="eyebrow">Career Availability</p>
-              <h2>Open to full-time remote (EU/CET), Aarhus hybrid, or technical project employment</h2>
+              <p class="eyebrow">Career Availability &amp; Paid Engagement Options</p>
+              <h2>Full-Time, Paid Part-Time (15–25h/wk), or Paid 1–2 Week Trial Sprint</h2>
             </div>
           </div>
           <p class="muted">
-            Based in Aarhus, Denmark (CET) — <strong>Trilingual native: Danish, English &amp; French</strong>. Available for permanent full-time remote roles across the EU/CET time zone, hybrid engineering or automation roles in the Aarhus area (1–2 days/week), or technical project / part-time employment.
+            Based in Aarhus, Denmark (CET) — <strong>Trilingual native: Danish, English &amp; French</strong>. Open to three paid options: <strong>1) Full-Time</strong> (Aarhus Hybrid 1–3d/wk or EU Remote), <strong>2) Paid Part-Time</strong> (<code>15–25h/wk</code>), or <strong>3) Paid 1–2 Week Backlog Trial Sprint</strong> (<code>15–20h</code> via Factofly / Worksome / CVR on a real backlog task). Paid work only.
           </p>
           <p class="pdf-tracks">
             Role-focused 1-pagers:
