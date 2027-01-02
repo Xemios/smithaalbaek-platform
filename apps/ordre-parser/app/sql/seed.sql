@@ -60,9 +60,22 @@ INSERT INTO product_aliases (product_sku, alias) VALUES
     ('EL-512040', 'sg led'),
     ('IND-604100', 'spændebånd 20-32'),
     ('IND-604100', 'rustfri spændebånd'),
-    ('IND-604100', 'spændebånd');
+    ('IND-604100', 'spændebånd'),
+    ('VVS-118450', '5701234118450'),
+    ('VVS-118450', 'coude cuivre 22'),
+    ('VVS-118450', 'copper elbow 22'),
+    ('VVS-773100', '5701234773100'),
+    ('VVS-773100', 'pompe de circulation'),
+    ('VVS-773100', 'circulation pump'),
+    ('VVS-309210', '5701234309210'),
+    ('VVS-309210', '3092104'),
+    ('VVS-309210', 'vanne thermostatique'),
+    ('VVS-309210', 'thermostatic valve'),
+    ('VVS-309225', '5701234309225'),
+    ('IND-604100', '5701234604100');
 
 INSERT INTO customers (customer_number, name, cvr, email_domain, default_address, payment_terms) VALUES
     ('K-1042', 'Fjordens VVS & Klimateknik ApS (Fiktiv)', 'DK10000099', 'fjordensvvs-demo.dk', 'Håndværkervej 8, 9000 Aalborg', 'Netto 30 dage'),
     ('K-1088', 'Limfjord El & Automation A/S (Fiktiv)', 'DK10000077', 'limfjordel-demo.dk', 'Transformervej 22, 9200 Aalborg SV', 'Netto 30 dage'),
-    ('K-1120', 'Jysk Industri & Montage ApS (Fiktiv)', 'DK10000055', 'jyskmontage-demo.dk', 'Fabriksvej 4, 8900 Randers C', 'Netto 14 dage');
+    ('K-1120', 'Jysk Industri & Montage ApS (Fiktiv)', 'DK10000055', 'jyskmontage-demo.dk', 'Fabriksvej 4, 8900 Randers C', 'Netto 14 dage'),
+    ('K-1250', 'Lyon Thermique Distribution SAS (Fiktiv)', 'FR42100000881', 'lyonthermique-demo.fr', '18 Rue de la République, 69002 Lyon, France', 'Netto 30 dage');

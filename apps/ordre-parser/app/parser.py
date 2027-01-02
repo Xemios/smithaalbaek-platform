@@ -25,18 +25,18 @@ from .models import (
 Q2 = Decimal("0.01")
 
 DANISH_MONTHS = {
-    "jan": 1, "januar": 1,
-    "feb": 2, "februar": 2,
-    "mar": 3, "marts": 3,
-    "apr": 4, "april": 4,
-    "maj": 5,
-    "jun": 6, "juni": 6,
-    "jul": 7, "juli": 7,
-    "aug": 8, "august": 8,
-    "sep": 9, "sept": 9, "september": 9,
-    "okt": 10, "oktober": 10,
-    "nov": 11, "november": 11,
-    "dec": 12, "december": 12,
+    "jan": 1, "januar": 1, "january": 1, "janvier": 1,
+    "feb": 2, "februar": 2, "february": 2, "février": 2, "fevrier": 2,
+    "mar": 3, "marts": 3, "march": 3, "mars": 3,
+    "apr": 4, "april": 4, "avril": 4,
+    "maj": 5, "may": 5, "mai": 5,
+    "jun": 6, "juni": 6, "june": 6, "juin": 6,
+    "jul": 7, "juli": 7, "july": 7, "juillet": 7,
+    "aug": 8, "august": 8, "août": 8, "aout": 8,
+    "sep": 9, "sept": 9, "september": 9, "septembre": 9,
+    "okt": 10, "oktober": 10, "oct": 10, "october": 10, "octobre": 10,
+    "nov": 11, "november": 11, "novembre": 11,
+    "dec": 12, "december": 12, "décembre": 12, "decembre": 12,
 }
 
 DANISH_WEEKDAYS = {
@@ -51,56 +51,68 @@ DANISH_WEEKDAYS = {
 
 UNIT_NORMALIZATION = {
     "stk": "STK", "stk.": "STK", "styk": "STK", "stykker": "STK", "x": "STK",
+    "pcs": "STK", "pc": "STK", "pce": "STK", "pces": "STK",
+    "piece": "STK", "pieces": "STK", "pièce": "STK", "pièces": "STK",
+    "unit": "STK", "units": "STK", "unité": "STK", "unités": "STK",
     "rl": "RL", "rl.": "RL", "rulle": "RL", "ruller": "RL",
-    "m": "M", "meter": "M",
+    "roll": "RL", "rolls": "RL", "rouleau": "RL", "rouleaux": "RL",
+    "m": "M", "meter": "M", "meters": "M", "mètre": "M", "mètres": "M",
     "æsk": "ÆSK", "æske": "ÆSK", "æsker": "ÆSK", "pk": "PK", "pakke": "PK", "pakker": "PK",
+    "box": "ÆSK", "boxes": "ÆSK", "boîte": "ÆSK", "boîtes": "ÆSK", "boite": "ÆSK", "boites": "ÆSK",
     "kasse": "KASSE", "kasser": "KASSE", "ks": "KASSE",
+    "carton": "KASSE", "cartons": "KASSE", "case": "KASSE", "cases": "KASSE",
+    "pack": "PK", "packs": "PK", "colis": "KASSE",
 }
 
 SIGNATURE_MARKERS = re.compile(
-    r"^\s*(?:---+|_{2,}|(?:med\s+venlig\s+hilsen|venlig\s+hilsen|mvh\.?|bedste\s+hilsner|sendt\s+fra\s+min)\b)",
+    r"^\s*(?:---+|_{2,}|(?:med\s+venlig\s+hilsen|venlig\s+hilsen|mvh\.?|bedste\s+hilsner|sendt\s+fra\s+min|best\s+regards|kind\s+regards|regards,|cordialement|bien\s+cordialement|envoyé\s+de\s+mon)\b)",
     re.IGNORECASE,
 )
 
 METADATA_LINE_RE = re.compile(
-    r"^\s*(kundenr\.?|kunde|rekvisitionsnr\.?|rekvisition|po[\s-]?nr\.?|ønsket\s+levering|leveringsdato|leveringsadresse|leveres|adresse|tlf\.?|telefon|mobil|husk\s+venligst|ring\s+til|skal\s+leveres|hej|kære|hermed|vi\s+vil\s+gerne|vi\s+står|varer:?)\b",
+    r"^\s*(kundenr\.?|kunde|rekvisitionsnr\.?|rekvisition|po[\s-]?nr\.?|bon\s+de\s+commande|purchase\s+order|ønsket\s+levering|leveringsdato|leveringsadresse|leveres|adresse(?:\s+de\s+livraison)?|delivery\s+address|requested\s+delivery|livraison\s+souhaitée|tlf\.?|tél\.?|telefon|mobil|husk\s+venligst|ring\s+til|skal\s+leveres|hej|kære|bonjour|hi\b|hello\b|hermed|vi\s+vil\s+gerne|vi\s+står|varer:?|articles:?|items:?|client:?)\b",
     re.IGNORECASE,
 )
 
 VAGUE_PHRASES_RE = re.compile(
-    r"\b(samme\s+som\s+sidst|dem\s+vi\s+fik\s+sidst|som\s+sidst|et\s+par|en\s+pose|lidt\s+ekstra|som\s+aftalt|sædvanlige)\b",
+    r"\b(samme\s+som\s+sidst|dem\s+vi\s+fik\s+sidst|som\s+sidst|et\s+par|en\s+pose|lidt\s+ekstra|som\s+aftalt|sædvanlige|same\s+as\s+last\s+time|comme\s+la\s+dernière\s+fois)\b",
     re.IGNORECASE,
 )
 
 SKU_CODE_RE = re.compile(r"\b((?:VVS|EL|IND|SKU)-\d{4,8})\b", re.IGNORECASE)
+EAN_CODE_RE = re.compile(r"\b(\d{13})\b")
+FLEX_ARTICLE_RE = re.compile(
+    r"\b(?:art\.?|ref\.?|varenr\.?|item(?:\s*no\.?)?|ean)\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{4,14})\b",
+    re.IGNORECASE,
+)
 
 PACK_QTY_RE = re.compile(
-    r"(?P<packs>\d+)\s*(?P<pack_unit>kasser|kasse|ks\.?|pakker|pakke|pk\.?|æsker|æske)\s*(?:à|a|á|x|med)\s*(?P<per_pack>\d+)\s*(?P<unit>stk\.?|ruller|rulle|rl\.?|m)?",
+    r"(?P<packs>\d+)\s*(?P<pack_unit>kasser|kasse|ks\.?|pakker|pakke|pk\.?|æsker|æske|cartons|carton|cases|case|boxes|box|boîtes|boîte|boites|boite)\s*(?:à|a|á|x|med|de|of)\s*(?P<per_pack>\d+)\s*(?P<unit>stk\.?|ruller|rulle|rl\.?|pcs\.?|pc\.?|pces?\.?|pièces?|pieces?|units?|rolls?|rouleaux?|m)?",
     re.IGNORECASE,
 )
 
 MULT_QTY_RE = re.compile(
-    r"(?:^|[\s•*-])(?P<packs>\d+)\s*[x×]\s*(?P<per_pack>\d+)\s*(?P<unit>stk\.?|ruller|rulle|rl\.?|æsker|æske|æsk\.?|m)?\b",
+    r"(?:^|[\s•*-])(?P<packs>\d+)\s*[x×]\s*(?P<per_pack>\d+)\s*(?P<unit>stk\.?|ruller|rulle|rl\.?|æsker|æske|æsk\.?|pcs\.?|pces?\.?|pièces?|pieces?|rolls?|m)?\b",
     re.IGNORECASE,
 )
 
 NEG_QTY_RE = re.compile(
-    r"^(?:[-•*]\s+)?-(?P<qty>\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|stykker|styk|ruller|rulle|rl\.?|æsker|æske|æsk\.?|pakker|pakke|pk\.?|kasser|kasse|ks\.?|meter|m)\b",
+    r"^(?:[-•*]\s+)?-(?P<qty>\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|stykker|styk|ruller|rulle|rl\.?|æsker|æske|æsk\.?|pakker|pakke|pk\.?|kasser|kasse|ks\.?|pcs\.?|pc\.?|pces?\.?|pièces?|pieces?|rolls?|rouleaux?|cartons?|cases?|boxes|box|boîtes?|boites?|meter|m)\b",
     re.IGNORECASE,
 )
 
 LEAD_QTY_RE = re.compile(
-    r"^(?:[-•*]\s+)?(?P<qty>\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|stykker|styk|ruller|rulle|rl\.?|æsker|æske|æsk\.?|pakker|pakke|pk\.?|kasser|kasse|ks\.?|meter|m|x)\b\s*(?P<rest>.*)$",
+    r"^(?:[-•*]\s+)?(?P<qty>\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|stykker|styk|ruller|rulle|rl\.?|æsker|æske|æsk\.?|pakker|pakke|pk\.?|kasser|kasse|ks\.?|pcs\.?|pc\.?|pces?\.?|pièces?|pieces?|units?|rolls?|rouleaux?|cartons?|cases?|boxes|box|boîtes?|boites?|meter|m|x)\b\s*(?P<rest>.*)$",
     re.IGNORECASE,
 )
 
 PAREN_QTY_RE = re.compile(
-    r"\(\s*(?P<qty>\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|rl\.?|ruller|æsk\.?|pk\.?|kasser)?\s*\)",
+    r"\(\s*(?P<qty>\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|rl\.?|ruller|æsk\.?|pk\.?|kasser|pcs\.?|pièces?|boxes|cartons)?\s*\)",
     re.IGNORECASE,
 )
 
 TRAIL_QTY_RE = re.compile(
-    r"\b(?P<qty>\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|rl\.?|ruller|rulle|æsker|æske|æsk\.?|pk\.?|kasser|kasse)\b",
+    r"\b(?P<qty>\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(?P<unit>stk\.?|rl\.?|ruller|rulle|æsker|æske|æsk\.?|pk\.?|kasser|kasse|pcs\.?|pces?\.?|pièces?|pieces?|rolls?|rouleaux?|cartons?|cases?|boxes|boîtes?)\b",
     re.IGNORECASE,
 )
 
@@ -189,8 +201,8 @@ def _extract_contact_and_phone(signature_text: str, full_text: str) -> tuple[str
 def _extract_po_reference(subject: str, body: str) -> str | None:
     combined = f"{subject}\n{body}"
     for pattern in (
-        r"(?:rekvisitionsnr\.?|rekvisition|po[\s-]?nr\.?|indkøbsordre|ordre[\s-]?ref\.?|sagsnr\.?|ref\.?)[:\s#]*([A-ZÆØÅ0-9][A-ZÆØÅ0-9/_-]{2,24})",
-        r"\b((?:PO|SAG|REK)-\d{4}-\d{2,6})\b",
+        r"(?:rekvisitionsnr\.?|rekvisition|bon\s+de\s+commande|purchase\s+order|po[\s-]?nr\.?|indkøbsordre|ordre[\s-]?ref\.?|sagsnr\.?|ref\.?)[:\s#]*([A-ZÆØÅ0-9][A-ZÆØÅ0-9/_-]{2,24})",
+        r"\b((?:PO|SAG|REK)(?:-[A-Z]{2})?-\d{4}-\d{2,6})\b",
     ):
         match = re.search(pattern, combined, re.IGNORECASE)
         if match:
@@ -230,16 +242,21 @@ def _extract_delivery(
     )
     delivery_method = "pickup" if is_pickup else "shipping"
 
-    # Dansk gadeadresse + 4-cifret postnummer + by (inkl. é/É i Allé og talvejnavne som "1. maj vej")
+    # Dansk gadeadresse (4 cifre) eller europæisk/fransk adresse (fx "18 Rue de la République, 69002 Lyon, France")
     addr_match = re.search(
         r"((?:\d+\.\s+[A-ZÆØÅÉa-zæøåé.-]+\s+[A-ZÆØÅÉa-zæøåé.-]+|[A-ZÆØÅÉ][a-zæøåéA-ZÆØÅÉ.-]+(?:\s+[A-ZÆØÅÉa-zæøåé.-]+){0,3})\s+\d{1,4}[A-Za-z]?(?:,\s*\d+\.?\s*(?:tv|th|mf))?,\s*\d{4}\s+[A-ZÆØÅÉ][a-zæøåéA-ZÆØÅÉ-]+(?:\s+(?:[A-ZÆØÅ]{1,2}|[A-ZÆØÅÉ][a-zæøåé]+))?)",
         main_body,
     )
+    if not addr_match:
+        addr_match = re.search(
+            r"(\d{1,4}\s+[A-ZÆØÅÉa-zæøåé'’-]+(?:\s+[A-ZÆØÅÉa-zæøåé'’-]+){1,5},\s*\d{5}\s+[A-ZÆØÅÉa-zæøåé-]+(?:,\s*[A-Za-z]+)?)",
+            main_body,
+        )
     delivery_address: str | None = None
     if addr_match:
         delivery_address = re.sub(r"\s+", " ", addr_match.group(1)).strip(" .")
         delivery_address = re.sub(
-            r"^(?:leveres\s+til|leveres\s+på|levering\s+til|leveringsadresse:?|sendes\s+til|til\s+vores\s+lager\s+på|på\s+byggepladsen|på|til|ved|adresse:?)\s+",
+            r"^(?:leveres\s+til|leveres\s+på|levering\s+til|leveringsadresse:?|adresse\s+de\s+livraison:?|delivery\s+address:?|sendes\s+til|til\s+vores\s+lager\s+på|på\s+byggepladsen|på|til|ved|adresse:?)\s+",
             "",
             delivery_address,
             flags=re.IGNORECASE,
@@ -287,10 +304,10 @@ def _extract_delivery(
         except ValueError:
             pass
 
-    # 2. Dansk tekst-dato (12. januar 2027 / 12. jan)
+    # 2. Dansk/engelsk/fransk tekst-dato (12. januar 2027 / 14 janvier 2027 / 14 Jan 2027)
     if requested_date is None:
         dk_text_m = re.search(
-            r"\b(\d{1,2})\.?\s+(januar|jan|februar|feb|marts|mar|april|apr|maj|juni|jun|juli|jul|august|aug|september|sept|sep|oktober|okt|november|nov|december|dec)(?:\s+(20\d{2}))?\b",
+            r"\b(\d{1,2})\.?\s+(januar|january|janvier|jan|februar|february|février|fevrier|feb|marts|march|mars|mar|april|avril|apr|maj|may|mai|juni|june|juin|jun|juli|july|juillet|jul|august|août|aout|aug|september|septembre|sept|sep|oktober|october|octobre|okt|oct|november|novembre|nov|december|décembre|decembre|dec)(?:\s+(20\d{2}))?\b",
             combined,
             re.IGNORECASE,
         )
@@ -487,6 +504,22 @@ def _match_catalog_item(text: str, catalog: list[CatalogItem]) -> tuple[CatalogI
                 return (item, f"Eksakt SKU-match ({item.sku})")
         return (None, f"Ukendt varenummer '{sku}' — findes ikke i varekatalog")
 
+    # Fleksibel EAN-13-stregkode eller eksplicit artikelnummer (Art. / Ref. / Varenr.)
+    ean_m = EAN_CODE_RE.search(text)
+    if ean_m:
+        ean = ean_m.group(1)
+        for item in catalog:
+            if any(a.strip() == ean for a in item.aliases):
+                return (item, f"Eksakt EAN-13 match ({ean} → {item.sku})")
+        return (None, f"Ukendt EAN-13 '{ean}' — findes ikke i varekatalog")
+
+    flex_m = FLEX_ARTICLE_RE.search(text)
+    if flex_m:
+        code = flex_m.group(1).strip().lower()
+        for item in catalog:
+            if item.sku.lower() == code or any(a.lower() == code for a in item.aliases):
+                return (item, f"Eksakt varenr.-match ({flex_m.group(1)} → {item.sku})")
+
     lowered = text.lower()
     best_item: CatalogItem | None = None
     best_alias_len = 0
@@ -513,7 +546,7 @@ def _extract_lines(main_body: str, catalog: list[CatalogItem]) -> tuple[list[Par
 
         is_bullet = bool(re.match(r"^[-•*]\s+", cleaned))
         has_neg_qty = bool(NEG_QTY_RE.match(cleaned))
-        has_sku = bool(SKU_CODE_RE.search(cleaned))
+        has_sku = bool(SKU_CODE_RE.search(cleaned) or EAN_CODE_RE.search(cleaned))
         has_lead_qty = bool(LEAD_QTY_RE.match(cleaned))
         has_pack_qty = bool(PACK_QTY_RE.search(cleaned))
         has_mult_qty = bool(MULT_QTY_RE.search(cleaned))
