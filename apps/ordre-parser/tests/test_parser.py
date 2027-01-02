@@ -35,9 +35,9 @@ def test_samples_endpoint():
     res = client.get("/api/samples")
     assert res.status_code == 200
     data = res.json()
-    assert len(data["samples"]) == 3
+    assert len(data["samples"]) == 4
     assert len(data["catalog"]) == 10
-    assert len(data["customers"]) == 3
+    assert len(data["customers"]) == 4
 
 
 def test_parse_messy_vvs_rush_email():
@@ -344,10 +344,72 @@ def test_catalog_summary_endpoint():
     data = res.json()
     assert data["database"] == "sqlite3 (read-only in-memory reference catalog)"
     assert data["total_products"] == 10
-    assert data["total_customers"] == 3
+    assert data["total_customers"] == 4
     assert len(data["categories"]) == 9
     assert sum(cat["item_count"] for cat in data["categories"]) == 10
     ventiler = next(c for c in data["categories"] if c["category"] == "VVS — Ventiler")
     assert ventiler["item_count"] == 2
     assert ventiler["min_price_dkk"] == 143.0
     assert ventiler["max_price_dkk"] == 170.5
+
+
+def test_parse_trilingual_fr_en_export_order_with_ean13_and_pack_multiplier():
+    sample = SAMPLE_EMAILS[3]
+    res = client.post(
+        "/api/parse",
+        json={
+            "sender_email": sample["sender_email"],
+            "subject": sample["subject"],
+            "email_body": sample["email_body"],
+            "reference_date": sample["reference_date"],
+            "target_erp": "business_central",
+        },
+    )
+    assert res.status_code == 200
+    data = res.json()
+
+    assert data["customer"]["customer_number"] == "K-1250"
+    assert data["customer"]["matched_in_erp"] is True
+    assert data["po_reference"] == "PO-FR-2027-0412"
+    assert data["delivery"]["requested_date"] == "2027-01-14"
+    assert "69002 Lyon, France" in data["delivery"]["delivery_address"]
+    assert data["delivery"]["differs_from_default_address"] is False
+    assert data["summary"]["status"] == "ready_for_erp"
+    assert data["summary"]["critical_flags"] == 0
+    assert data["summary"]["lines_matched"] == 3
+
+    # Line 1: EAN-13 5701234773100 -> VVS-773100 (2 STK)
+    assert data["lines"][0]["sku"] == "VVS-773100"
+    assert Decimal(data["lines"][0]["quantity"]) == Decimal("2")
+    # Line 2: 2 cartons de 10 pcs -> 20 STK VVS-118450
+    assert data["lines"][1]["sku"] == "VVS-118450"
+    assert Decimal(data["lines"][1]["quantity"]) == Decimal("20")
+    # Line 3: numeric article code 3092104 -> VVS-309210 (10 STK)
+    assert data["lines"][2]["sku"] == "VVS-309210"
+    assert Decimal(data["lines"][2]["quantity"]) == Decimal("10")
+
+
+def test_unknown_ean13_and_english_pack_with_signature_cutoff():
+    res = client.post(
+        "/api/parse",
+        json={
+            "sender_email": "achats@lyonthermique-demo.fr",
+            "subject": "Purchase Order PO-2027-5555",
+            "reference_date": "2027-01-04",
+            "email_body": (
+                "- 2 cases of 10 pcs copper elbow 22\n"
+                "- 5 pcs EAN 5709999999999 unknown widget\n"
+                "Requested delivery: 15 January 2027\n"
+                "Best regards,\n"
+                "- 9 pcs VVS-773100\n"
+            ),
+        },
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert len(data["lines"]) == 2
+    assert data["lines"][0]["sku"] == "VVS-118450"
+    assert Decimal(data["lines"][0]["quantity"]) == Decimal("20")
+    assert data["lines"][1]["status"] == "needs_review"
+    assert "UNKNOWN_OR_AMBIGUOUS_ITEM" in {f["code"] for f in data["qa_flags"]}
+    assert data["delivery"]["requested_date"] == "2027-01-15"
