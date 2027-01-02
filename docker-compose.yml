@@ -60,7 +60,7 @@ services:
     security_opt:
       - no-new-privileges:true
     pids_limit: 128
-    mem_limit: 512m
+    mem_limit: 1g
     cpus: "1.0"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U opshub -d opshub"]
@@ -97,7 +97,7 @@ services:
     security_opt:
       - no-new-privileges:true
     pids_limit: 128
-    mem_limit: 512m
+    mem_limit: 1536m
     cpus: "1.0"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3); assert r.status == 200"]

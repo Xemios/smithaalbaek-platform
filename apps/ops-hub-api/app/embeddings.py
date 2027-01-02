@@ -97,6 +97,7 @@ if len(CONCEPTS) != CONCEPT_DIMS:  # import-time invariant
     raise RuntimeError("concept lexicon must fill exactly CONCEPT_DIMS dimensions")
 
 _onnx_lock = threading.Lock()
+_onnx_infer_lock = threading.Lock()
 _onnx_models: dict[tuple[str, str], object] = {}
 _custom_registered = False
 
@@ -316,7 +317,11 @@ def embed_many(texts: Sequence[str]) -> list[list[float]]:
     if not non_empty_indices:
         return out
     non_empty_texts = [texts[i] for i in non_empty_indices]
-    for idx, raw_vec in zip(non_empty_indices, model.embed(non_empty_texts), strict=True):
+    # Serialize ONNX Runtime inference across FastAPI threadpool workers to avoid
+    # concurrent arena spikes and thread-safety races inside the shared session.
+    with _onnx_infer_lock:
+        raw_vecs = list(model.embed(non_empty_texts))
+    for idx, raw_vec in zip(non_empty_indices, raw_vecs, strict=True):
         vec = [float(x) for x in raw_vec]
         if len(vec) != EMBEDDING_DIM:
             raise RuntimeError(f"ONNX model {settings.embedding_model} returned {len(vec)} dims, expected {EMBEDDING_DIM}")

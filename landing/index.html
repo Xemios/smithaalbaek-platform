@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP Engineering (Aarhus)</title>
-  <meta name="description" content="Ingeniør- og automatiseringsportefølje for Calvin Smith Aalbaek (Aarhus): tre kørende produktionsapplikationer i Python/FastAPI, strict TypeScript/React, PostgreSQL/pgvector med multilinguale ONNX-embeddings, OIOUBL/Peppol/Factur-X e-fakturering og Power Automate / Make / n8n.">
+  <meta name="description" content="Ingeniør- og automatiseringsportefølje for Calvin Smith Aalbaek (Aarhus): tre kørende produktionsapplikationer i Python/FastAPI, strict TypeScript/React, PostgreSQL/pgvector med multilinguale INT8 ONNX-embeddings, OIOUBL/Peppol/Factur-X e-fakturering, Power Automate / Make / n8n og 6-jobs CI (154 tests).">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="canonical" href="https://smithaalbaek.dk/">
@@ -16,18 +16,18 @@
   <meta property="og:locale" content="da_DK">
   <meta property="og:locale:alternate" content="en_US">
   <meta property="og:title" content="Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP Engineering">
-  <meta property="og:description" content="Tre live produktionsapplikationer: Hybrid RAG (ONNX fastembed + pgvector) &amp; Idempotent Webhook Hub, OIOUBL/Peppol/Factur-X e-fakturarevisor (DA/EN/FR) og B2B-ordremail til ERP-kladde — bakket op af valideret Azure Terraform, Helm/K8s og 6-jobs DevSecOps CI.">
+  <meta property="og:description" content="Tre live produktionsapplikationer: Hybrid RAG (INT8 ONNX fastembed + pgvector) &amp; Idempotent Webhook Hub, OIOUBL/Peppol/Factur-X e-fakturarevisor (DA/EN/FR) og B2B-ordremail til ERP-kladde — bakket op af valideret Azure Terraform, Helm/K8s og 6-jobs DevSecOps CI (154 tests: 150 unit/DB/UI + 4/4 Playwright E2E).">
   <meta property="og:url" content="https://smithaalbaek.dk/">
   <meta property="og:image" content="https://smithaalbaek.dk/og-card.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP Engineering: 3 Live Produktions-Apps, Postgres/pgvector · React/TS, 6-Jobs DevSecOps CI">
+  <meta property="og:image:alt" content="Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP Engineering: 3 Live Produktions-Apps, INT8 ONNX · Peppol &amp; Factur-X, 150+ Automated Tests · 6-Job CI (150+4 tests, DA/EN/FR)">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP Engineering">
-  <meta name="twitter:description" content="Tre kørende applikationer i Python/FastAPI, strict TypeScript/React, PostgreSQL 16 (pgvector) og Power Automate / Make / n8n med fuld kildekode og 6-jobs CI.">
+  <meta name="twitter:description" content="Tre kørende applikationer i Python/FastAPI, strict TypeScript/React, PostgreSQL 16 (pgvector + INT8 ONNX), OIOUBL/Peppol/Factur-X og Power Automate / Make / n8n med 6-jobs CI (154 tests).">
   <meta name="twitter:image" content="https://smithaalbaek.dk/og-card.png">
-  <meta name="twitter:image:alt" content="Calvin Smith Aalbaek — AI/RAG, Automation &amp; ERP Engineering (smithaalbaek.dk)">
+  <meta name="twitter:image:alt" content="Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP Engineering: 3 Live Produktions-Apps, INT8 ONNX · Peppol &amp; Factur-X, 150+ Automated Tests · 6-Job CI">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -74,7 +74,7 @@
         <ul class="trust-strip" aria-label="Tekniske kendetegn og sprog">
           <li><strong>Dansk, engelsk &amp; fransk (modersmål)</strong></li>
           <li>100 % fiktive danske testdata · hærdede containere</li>
-          <li>6-jobs DevSecOps CI (149 tests + 4/4 Playwright E2E)</li>
+          <li>6-jobs DevSecOps CI (150 tests + 4/4 Playwright E2E)</li>
           <li>Valideret Azure Terraform, Helm/K8s &amp; ADR på <a href="https://github.com/Xemios/smithaalbaek-platform">GitHub</a></li>
         </ul>
         <p class="timeline-strip">
@@ -267,6 +267,39 @@
               <span class="chip">Shopify / WooCommerce</span>
             </div>
           </div>
+        </div>
+
+        <div id="oss" class="oss-box">
+          <div class="oss-box__head">
+            <div>
+              <p class="eyebrow">Upstream Open Source</p>
+              <h3>Udvalgte eksterne open source-bidrag</h3>
+            </div>
+            <a class="btn btn--ghost" href="https://github.com/Xemios">GitHub (@Xemios) →</a>
+          </div>
+          <ul class="oss-list">
+            <li class="oss-item">
+              <div class="oss-item__top">
+                <a class="oss-item__pr" href="https://github.com/dreamshiftdev/dreamshift/pull/9380">dreamshiftdev/dreamshift#9380</a>
+                <span class="status-dot">Merged</span>
+              </div>
+              <p>Rettede fejl hvor udløbne <code>resets_at</code> live-forbrugsvinduer overskrev aktive rate-limit-blokeringer i <code>kit/lib/limits.mjs</code> &amp; <code>watch.mjs</code> (+ regressionstest, <code>867</code> tests grønne).</p>
+            </li>
+            <li class="oss-item">
+              <div class="oss-item__top">
+                <a class="oss-item__pr" href="https://github.com/akretion/factur-x/pull/118">akretion/factur-x#118</a>
+                <span class="tag">Open PR</span>
+              </div>
+              <p>Koblede <code>check_schematron</code> &amp; <code>saxon_server_url</code> igennem i <code>parse_ubl_cii_xml()</code> på tværs af CII og UBL 2.1 e-fakturaer.</p>
+            </li>
+            <li class="oss-item">
+              <div class="oss-item__top">
+                <a class="oss-item__pr" href="https://github.com/delmalih/n8n-nodes-pennylane/pull/2">delmalih/n8n-nodes-pennylane#2</a>
+                <span class="tag">Open PR</span>
+              </div>
+              <p>Løste issue <code>#1</code> samt 11 beslægtede <code>fixedCollection</code> UI- og runtime-fejl på tværs af 10 franske Pennylane-regnskabsressourcer til n8n.</p>
+            </li>
+          </ul>
         </div>
       </div>
     </section>
