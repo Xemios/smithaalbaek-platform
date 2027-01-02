@@ -8,10 +8,12 @@ from defusedxml import ElementTree as DefusedET
 from defusedxml.common import DefusedXmlException
 
 from .exporters import (
+    build_bc_ekomplet_draft,
     build_economic_draft,
     build_n8n_webhook_payload,
     build_supplier_dispute_message,
     build_supplier_dispute_message_fr,
+    build_uniconta_draft,
 )
 from .models import (
     AgreementItem,
@@ -1417,6 +1419,21 @@ def audit_invoice_xml(
         findings=findings,
         journal_number=economic_journal_number,
     )
+    uniconta_draft = build_uniconta_draft(
+        invoice=invoice_meta,
+        summary=summary,
+        lines=audited_lines,
+        agreement=agreement,
+        findings=findings,
+        journal_number=economic_journal_number,
+    )
+    bc_ekomplet_draft = build_bc_ekomplet_draft(
+        invoice=invoice_meta,
+        summary=summary,
+        lines=audited_lines,
+        agreement=agreement,
+        findings=findings,
+    )
     n8n_payload = build_n8n_webhook_payload(
         invoice=invoice_meta,
         summary=summary,
@@ -1446,6 +1463,8 @@ def audit_invoice_xml(
         charges=charges,
         findings=findings,
         economic_draft=economic_draft,
+        uniconta_draft=uniconta_draft,
+        bc_ekomplet_draft=bc_ekomplet_draft,
         n8n_webhook_payload=n8n_payload,
         supplier_dispute_message_da=dispute_msg_da,
         supplier_dispute_message_fr=dispute_msg_fr,

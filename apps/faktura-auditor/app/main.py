@@ -32,7 +32,7 @@ app = FastAPI(
     title="Dansk & Europæisk Faktura-Revisor — OIOUBL / Peppol / Factur-X",
     description=(
         "OIOUBL 2.02, Peppol BIS 3.0 og fransk Factur-X EN 16931 (CII XML + hybrid PDF/A-3) "
-        "fakturakontrol mod grossist-rabataftaler med eksport til e-conomic og n8n."
+        "fakturakontrol mod grossist-rabataftaler med eksport til e-conomic, Uniconta, Business Central / E-Komplet og n8n."
     ),
     version=APP_VERSION,
     docs_url="/api/docs",

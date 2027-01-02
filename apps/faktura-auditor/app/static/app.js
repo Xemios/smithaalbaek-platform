@@ -52,12 +52,14 @@
       thVat: "Moms",
       thOver: "Overfakturering",
       thStatus: "Status",
-      sec3Title: "3. Eksport til e-conomic, n8n & leverandør",
+      sec3Title: "3. Eksport til e-conomic, Uniconta, BC / E-Komplet, n8n & leverandør",
       sec3Sub: "Klar til direkte integration i bogføringsflow eller reklamationsmail.",
       btnCopy: "Kopiér indhold",
       btnCopied: "Kopieret!",
       btnDownload: "Download fil",
       tabEco: "e-conomic kladde (JSON)",
+      tabUniconta: "Uniconta kladde (JSON)",
+      tabBcEkomplet: "BC / E-Komplet (JSON)",
       tabN8n: "n8n Webhook Payload (JSON)",
       tabDispute: "Reklamationsmail (tekst)",
       footerCopy: "Bygget af Calvin Smith Aalbaek · 100 % fiktive testdata · Ingen data gemmes på serveren.",
@@ -161,12 +163,14 @@
       thVat: "VAT",
       thOver: "Overcharge",
       thStatus: "Status",
-      sec3Title: "3. Export to e-conomic, n8n & Supplier",
+      sec3Title: "3. Export to e-conomic, Uniconta, BC / E-Komplet, n8n & Supplier",
       sec3Sub: "Ready for direct ERP draft integration or supplier credit-note dispute routing.",
       btnCopy: "Copy content",
       btnCopied: "Copied!",
       btnDownload: "Download file",
       tabEco: "e-conomic Draft (JSON)",
+      tabUniconta: "Uniconta Journal Draft (JSON)",
+      tabBcEkomplet: "Business Central / E-Komplet (JSON)",
       tabN8n: "n8n Webhook Payload (JSON)",
       tabDispute: "Supplier Dispute Draft",
       footerCopy: "Built by Calvin Smith Aalbaek · 100% synthetic test data · Zero server-side data retention.",
@@ -277,12 +281,14 @@
       thVat: "TVA",
       thOver: "Surfacturation",
       thStatus: "Statut",
-      sec3Title: "3. Export ERP, webhook n8n & réclamation fournisseur",
+      sec3Title: "3. Export e-conomic, Uniconta, BC / E-Komplet, n8n & réclamation",
       sec3Sub: "Prêt pour intégration ERP, routage Plateforme Agréée / n8n ou demande d'avoir fournisseur.",
       btnCopy: "Copier le contenu",
       btnCopied: "Copié !",
       btnDownload: "Télécharger",
       tabEco: "Brouillard ERP (JSON)",
+      tabUniconta: "Brouillard Uniconta (JSON)",
+      tabBcEkomplet: "Business Central / E-Komplet (JSON)",
       tabN8n: "Payload Webhook n8n (JSON)",
       tabDispute: "Courriel de réclamation (FR)",
       footerCopy: "Développé par Calvin Smith Aalbaek · Données de démonstration 100 % fictives · Aucune conservation serveur.",
@@ -903,6 +909,20 @@
       return {
         text: JSON.stringify(state.lastResult.economic_draft, null, 2),
         filename: `economic-kladde-${invNo}.json`,
+        mime: "application/json",
+      };
+    }
+    if (state.activeExport === "uniconta") {
+      return {
+        text: JSON.stringify(state.lastResult.uniconta_draft, null, 2),
+        filename: `uniconta-kladde-${invNo}.json`,
+        mime: "application/json",
+      };
+    }
+    if (state.activeExport === "bc_ekomplet") {
+      return {
+        text: JSON.stringify(state.lastResult.bc_ekomplet_draft, null, 2),
+        filename: `bc-ekomplet-kladde-${invNo}.json`,
         mime: "application/json",
       };
     }

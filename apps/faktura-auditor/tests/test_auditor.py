@@ -735,8 +735,110 @@ def test_index_html_trilingual_toggle_pdf_accept_and_strict_csp():
     assert 'id="lang-da-btn"' in html
     assert 'id="lang-en-btn"' in html
     assert 'id="lang-fr-btn"' in html
+    assert 'id="tab-uniconta"' in html
+    assert 'id="tab-bc-ekomplet"' in html
     assert 'accept=".xml,.pdf' in html
     # Strict CSP: zero inline scripts, zero inline event handlers, zero inline style attributes
     assert not re.search(r"<script(?![^>]*\bsrc=)", html, re.IGNORECASE)
     assert not re.search(r"\bon[a-z]+\s*=", html, re.IGNORECASE)
     assert not re.search(r"\bstyle\s*=", html, re.IGNORECASE)
+
+
+def test_uniconta_and_bc_ekomplet_drafts_are_balanced_and_preserve_hold_and_job_ref():
+    res = client.post(
+        "/api/audit",
+        json={
+            "xml_content": SAMPLE_OIOUBL_OVERCHARGE,
+            "project_reference": "SAG-2027-402",
+        },
+    )
+    assert res.status_code == 200
+    data = res.json()
+
+    uni = data["uniconta_draft"]
+    assert uni["schema"] == "dk.smithaalbaek.uniconta.gl-daily-journal-draft.v1"
+    assert uni["postingBlocked"] is True
+    assert uni["voucherStatus"] == "hold_for_review"
+    csv_lines = uni["csvPreview"].splitlines()
+    assert csv_lines[0] == "Dato;Bilag;Faktura;Kontotype;Konto;Tekst;Moms;Valuta;Beloeb;Projekt;Status"
+    assert len(csv_lines) == len(uni["journalLines"]) + 1
+    assert all("SAG-2027-402" in line for line in csv_lines[1:])
+    ledger_sum = sum(
+        (Decimal(str(jl["amount"])) for jl in uni["journalLines"] if jl["accountType"] == "Ledger"),
+        Decimal("0.00"),
+    )
+    creditor_sum = sum(
+        (Decimal(str(jl["amount"])) for jl in uni["journalLines"] if jl["accountType"] == "Creditor"),
+        Decimal("0.00"),
+    )
+    uni_vat = Decimal(str(uni["invoiceReference"]["vatAmount"]))
+    assert ledger_sum + uni_vat + creditor_sum == Decimal("0.00")
+
+    bc = data["bc_ekomplet_draft"]
+    assert bc["schema"] == "dk.smithaalbaek.erp.bc-ekomplet-purchase-draft.v1"
+    assert "E-Komplet" in bc["targetSystems"]
+    assert bc["documentType"] == "PurchaseInvoiceDraft"
+    assert bc["postingHold"] is True
+    assert bc["jobNo"] == "SAG-2027-402"
+    assert any(pl["ekompletCostType"] == "VVS-materialer" for pl in bc["purchaseLines"])
+    bc_lines_sum = sum(
+        (Decimal(str(pl["lineAmountExclVat"])) for pl in bc["purchaseLines"]),
+        Decimal("0.00"),
+    )
+    bc_vat = Decimal(str(bc["totals"]["vatAmount"]))
+    bc_incl = Decimal(str(bc["totals"]["amountIncludingVat"]))
+    assert bc_lines_sum == Decimal(str(bc["totals"]["amountExcludingVat"]))
+    assert bc_lines_sum + bc_vat == bc_incl
+
+
+def test_uniconta_and_bc_ekomplet_drafts_handle_credit_notes_and_french_facturx():
+    res_cn = client.post("/api/audit", json={"xml_content": SAMPLE_PEPPOL_CREDIT_NOTE})
+    assert res_cn.status_code == 200
+    d_cn = res_cn.json()
+    assert d_cn["invoice"]["invoice_number"] == "KRN-2027-0194"
+
+    uni_cn = d_cn["uniconta_draft"]
+    assert uni_cn["postingBlocked"] is False
+    assert uni_cn["voucherStatus"] == "ready_for_booking"
+    assert (
+        sum((Decimal(str(jl["amount"])) for jl in uni_cn["journalLines"]), Decimal("0.00"))
+        + Decimal(str(uni_cn["invoiceReference"]["vatAmount"]))
+        == Decimal("0.00")
+    )
+
+    bc_cn = d_cn["bc_ekomplet_draft"]
+    assert bc_cn["documentType"] == "PurchaseCreditMemoDraft"
+    assert bc_cn["postingHold"] is False
+    assert bc_cn["appliesToDocNo"] is not None
+    bc_cn_sum = sum(
+        (Decimal(str(pl["lineAmountExclVat"])) for pl in bc_cn["purchaseLines"]),
+        Decimal("0.00"),
+    )
+    assert bc_cn_sum + Decimal(str(bc_cn["totals"]["vatAmount"])) == Decimal(
+        str(bc_cn["totals"]["amountIncludingVat"])
+    )
+
+    res_fr = client.post("/api/audit", json={"xml_content": SAMPLE_FACTURX_FR, "lang": "fr"})
+    assert res_fr.status_code == 200
+    d_fr = res_fr.json()
+    assert d_fr["invoice"]["invoice_number"] == "FX-2027-0842"
+
+    uni_fr = d_fr["uniconta_draft"]
+    assert uni_fr["invoiceReference"]["currency"] == "EUR"
+    assert all(jl["vat"] == "K20" for jl in uni_fr["journalLines"] if jl["accountType"] == "Ledger")
+    assert (
+        sum((Decimal(str(jl["amount"])) for jl in uni_fr["journalLines"]), Decimal("0.00"))
+        + Decimal(str(uni_fr["invoiceReference"]["vatAmount"]))
+        == Decimal("0.00")
+    )
+
+    bc_fr = d_fr["bc_ekomplet_draft"]
+    assert bc_fr["currencyCode"] == "EUR"
+    assert all(pl["vatProdPostingGroup"] == "I20" for pl in bc_fr["purchaseLines"])
+    bc_fr_sum = sum(
+        (Decimal(str(pl["lineAmountExclVat"])) for pl in bc_fr["purchaseLines"]),
+        Decimal("0.00"),
+    )
+    assert bc_fr_sum + Decimal(str(bc_fr["totals"]["vatAmount"])) == Decimal(
+        str(bc_fr["totals"]["amountIncludingVat"])
+    )

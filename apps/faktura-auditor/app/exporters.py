@@ -44,18 +44,23 @@ def _fallback_account(sku: str) -> int:
     return 1399
 
 
-def build_economic_draft(
+def _csv_safe(value: object) -> str:
+    if value is None:
+        return ""
+    return str(value).replace(";", ",").replace("\r", " ").replace("\n", " ").strip()
+
+
+def _compute_posting_breakdown(
     invoice: InvoiceMetadata,
     summary: AuditSummary,
     lines: list[AuditedLine],
     agreement: DiscountAgreement,
     findings: list[AuditFinding],
-    journal_number: int = 2,
-) -> dict:
-    """Bygger et e-conomic-klart kassekladde/leverandørfaktura-draft JSON-objekt."""
+) -> tuple[dict[str, int], dict[int, Decimal], Decimal, str, str, bool, Decimal, str, str]:
+    """Deler konto-gruppering, momskode, kreditnota-fortegn og status på tværs af ERP-eksportører."""
     sku_accounts = {item.sku.upper(): item.economic_account for item in agreement.items}
 
-    # Gruppér omkostningslinjer pr. e-conomic kontonummer (fx 1310 VVS / 1320 El / 1399 ukendt)
+    # Gruppér omkostningslinjer pr. kontonummer (fx 1310 VVS / 1320 El / 1399 ukendt)
     account_totals: dict[int, Decimal] = {}
     for line in lines:
         account = sku_accounts.get(line.sku.upper(), _fallback_account(line.sku))
@@ -82,6 +87,70 @@ def build_economic_draft(
     sign = Decimal("-1") if is_credit else Decimal("1")
     doc_label = "Kreditnota" if is_credit else "Faktura"
     ref_suffix = f" (ref. {invoice.billing_reference})" if invoice.billing_reference else ""
+
+    return (
+        sku_accounts,
+        account_totals,
+        net_doc_adjustment,
+        voucher_status,
+        vat_code,
+        is_credit,
+        sign,
+        doc_label,
+        ref_suffix,
+    )
+
+
+def _invoice_reference_dict(invoice: InvoiceMetadata, sign: Decimal) -> dict:
+    return {
+        "documentType": invoice.document_type,
+        "invoiceNumber": invoice.invoice_number,
+        "billingReference": invoice.billing_reference,
+        "standard": invoice.standard,
+        "orderReference": invoice.order_reference,
+        "issueDate": invoice.issue_date,
+        "dueDate": invoice.due_date,
+        "currency": invoice.currency,
+        "taxExclusiveAmount": _num(sign * invoice.tax_exclusive_total_dkk),
+        "vatAmount": _num(sign * invoice.invoiced_vat_total_dkk),
+        "payableAmount": _num(sign * invoice.payable_total_dkk),
+    }
+
+
+def _audit_metadata_dict(
+    agreement: DiscountAgreement,
+    summary: AuditSummary,
+    findings: list[AuditFinding],
+) -> dict:
+    return {
+        "agreementId": agreement.agreement_id,
+        "auditStatus": summary.status,
+        "totalOverchargeExclVatDkk": _num(summary.total_overcharge_excl_vat_dkk),
+        "vatDiscrepancyDkk": _num(summary.vat_discrepancy_dkk),
+        "findingCodes": [f.code for f in findings],
+    }
+
+
+def build_economic_draft(
+    invoice: InvoiceMetadata,
+    summary: AuditSummary,
+    lines: list[AuditedLine],
+    agreement: DiscountAgreement,
+    findings: list[AuditFinding],
+    journal_number: int = 2,
+) -> dict:
+    """Bygger et e-conomic-klart kassekladde/leverandørfaktura-draft JSON-objekt."""
+    (
+        _sku_accounts,
+        account_totals,
+        _net_doc_adjustment,
+        voucher_status,
+        vat_code,
+        is_credit,
+        sign,
+        doc_label,
+        ref_suffix,
+    ) = _compute_posting_breakdown(invoice, summary, lines, agreement, findings)
 
     cost_entries = []
     for account_no, net_amount in sorted(account_totals.items()):
@@ -119,28 +188,208 @@ def build_economic_draft(
         "journal": {"journalNumber": journal_number, "name": "Kreditor- og varekladde"},
         "voucherStatus": voucher_status,
         "bookingBlocked": summary.status != "approved",
-        "invoiceReference": {
-            "documentType": invoice.document_type,
-            "invoiceNumber": invoice.invoice_number,
-            "billingReference": invoice.billing_reference,
-            "standard": invoice.standard,
-            "orderReference": invoice.order_reference,
-            "issueDate": invoice.issue_date,
-            "dueDate": invoice.due_date,
-            "currency": invoice.currency,
-            "taxExclusiveAmount": _num(sign * invoice.tax_exclusive_total_dkk),
-            "vatAmount": _num(sign * invoice.invoiced_vat_total_dkk),
-            "payableAmount": _num(sign * invoice.payable_total_dkk),
-        },
+        "invoiceReference": _invoice_reference_dict(invoice, sign),
         "entries": {
             "supplierInvoices": [supplier_entry],
             "financeVouchers": cost_entries,
         },
+        "auditMetadata": _audit_metadata_dict(agreement, summary, findings),
+    }
+
+
+def build_uniconta_draft(
+    invoice: InvoiceMetadata,
+    summary: AuditSummary,
+    lines: list[AuditedLine],
+    agreement: DiscountAgreement,
+    findings: list[AuditFinding],
+    journal_number: int = 2,
+) -> dict:
+    """Bygger en Uniconta kassekladde/bogføringskladde-draft (JSON + semikolon-CSV preview)."""
+    (
+        _sku_accounts,
+        account_totals,
+        _net_doc_adjustment,
+        voucher_status,
+        vat_code,
+        is_credit,
+        sign,
+        doc_label,
+        ref_suffix,
+    ) = _compute_posting_breakdown(invoice, summary, lines, agreement, findings)
+
+    uniconta_vat = "MANUAL_VAT_CHECK" if vat_code == "MANUAL_VAT_CHECK" else vat_code.replace("I", "K", 1)
+    posting_blocked = summary.status != "approved"
+    creditor_amount = -sign * invoice.payable_total_dkk
+    creditor_text = f"Leverandør{'kreditnota' if is_credit else 'faktura'} {invoice.invoice_number}{ref_suffix} ({invoice.standard})"
+
+    journal_lines: list[dict] = [
+        {
+            "accountType": "Creditor",
+            "account": invoice.supplier_cvr or invoice.supplier_name,
+            "invoice": invoice.invoice_number,
+            "date": invoice.issue_date,
+            "dueDate": invoice.due_date,
+            "currency": invoice.currency,
+            "text": creditor_text,
+            "vat": None,
+            "amount": _num(creditor_amount),
+            "debit": _num(creditor_amount) if creditor_amount > Decimal("0.00") else 0.0,
+            "credit": _num(-creditor_amount) if creditor_amount < Decimal("0.00") else 0.0,
+            "project": invoice.order_reference,
+        }
+    ]
+
+    for account_no, net_amount in sorted(account_totals.items()):
+        if net_amount == Decimal("0.00"):
+            continue
+        signed_amt = sign * net_amount
+        journal_lines.append(
+            {
+                "accountType": "Ledger",
+                "account": str(account_no),
+                "invoice": invoice.invoice_number,
+                "date": invoice.issue_date,
+                "dueDate": invoice.due_date,
+                "currency": invoice.currency,
+                "text": f"{doc_label} {invoice.invoice_number}{ref_suffix} — {invoice.supplier_name}",
+                "vat": uniconta_vat,
+                "amount": _num(signed_amt),
+                "debit": _num(signed_amt) if signed_amt > Decimal("0.00") else 0.0,
+                "credit": _num(-signed_amt) if signed_amt < Decimal("0.00") else 0.0,
+                "project": invoice.order_reference,
+            }
+        )
+
+    csv_rows = ["Dato;Bilag;Faktura;Kontotype;Konto;Tekst;Moms;Valuta;Beloeb;Projekt;Status"]
+    for jl in journal_lines:
+        csv_rows.append(
+            ";".join(
+                _csv_safe(col)
+                for col in (
+                    jl["date"],
+                    journal_number,
+                    jl["invoice"],
+                    jl["accountType"],
+                    jl["account"],
+                    jl["text"],
+                    jl["vat"] or "",
+                    jl["currency"],
+                    f"{jl['amount']:.2f}",
+                    jl["project"] or "",
+                    voucher_status,
+                )
+            )
+        )
+
+    return {
+        "schema": "dk.smithaalbaek.uniconta.gl-daily-journal-draft.v1",
+        "demoData": True,
+        "journal": {"journalNumber": journal_number, "name": "Kreditor"},
+        "voucherStatus": voucher_status,
+        "postingBlocked": posting_blocked,
+        "invoiceReference": _invoice_reference_dict(invoice, sign),
+        "journalLines": journal_lines,
+        "csvPreview": "\n".join(csv_rows),
+        "auditMetadata": _audit_metadata_dict(agreement, summary, findings),
+    }
+
+
+def _ekomplet_cost_type(sku: str) -> str:
+    upper = sku.upper()
+    if upper.startswith("VVS-"):
+        return "VVS-materialer"
+    if upper.startswith("EL-"):
+        return "El-materialer"
+    return "Materialer"
+
+
+def build_bc_ekomplet_draft(
+    invoice: InvoiceMetadata,
+    summary: AuditSummary,
+    lines: list[AuditedLine],
+    agreement: DiscountAgreement,
+    findings: list[AuditFinding],
+) -> dict:
+    """Bygger en Business Central / E-Komplet købsfaktura- eller kreditnotakladde (JSON)."""
+    (
+        sku_accounts,
+        _account_totals,
+        net_doc_adjustment,
+        voucher_status,
+        vat_code,
+        is_credit,
+        sign,
+        _doc_label,
+        _ref_suffix,
+    ) = _compute_posting_breakdown(invoice, summary, lines, agreement, findings)
+
+    purchase_lines: list[dict] = []
+    for idx, line in enumerate(lines):
+        account_no = sku_accounts.get(line.sku.upper(), _fallback_account(line.sku))
+        purchase_lines.append(
+            {
+                "lineNo": (idx + 1) * 10000,
+                "type": "G/L Account",
+                "no": str(account_no),
+                "vendorItemNo": line.sku,
+                "description": line.description,
+                "quantity": float(sign * line.quantity),
+                "unitOfMeasureCode": line.unit,
+                "directUnitCost": _num(line.invoiced_unit_price_dkk),
+                "lineAmountExclVat": _num(sign * line.invoiced_line_total_dkk),
+                "vatProdPostingGroup": vat_code,
+                "jobNo": invoice.order_reference,
+                "ekompletCostType": _ekomplet_cost_type(line.sku),
+                "requiresApproval": line.status != "ok",
+            }
+        )
+
+    if net_doc_adjustment != Decimal("0.00"):
+        purchase_lines.append(
+            {
+                "lineNo": (len(lines) + 1) * 10000,
+                "type": "G/L Account",
+                "no": "1390",
+                "vendorItemNo": None,
+                "description": "Dokumenttillæg / -fradrag",
+                "quantity": float(sign),
+                "unitOfMeasureCode": "STK",
+                "directUnitCost": _num(net_doc_adjustment),
+                "lineAmountExclVat": _num(sign * net_doc_adjustment),
+                "vatProdPostingGroup": vat_code,
+                "jobNo": invoice.order_reference,
+                "ekompletCostType": "Gebyr / tillæg",
+                "requiresApproval": summary.status != "approved",
+            }
+        )
+
+    return {
+        "schema": "dk.smithaalbaek.erp.bc-ekomplet-purchase-draft.v1",
+        "demoData": True,
+        "targetSystems": ["Microsoft Dynamics 365 Business Central", "E-Komplet"],
+        "documentType": "PurchaseCreditMemoDraft" if is_credit else "PurchaseInvoiceDraft",
+        "voucherStatus": voucher_status,
+        "postingHold": summary.status != "approved",
+        "vendor": {
+            "name": invoice.supplier_name,
+            "vatRegistrationNo": invoice.supplier_cvr,
+        },
+        "externalDocumentNumber": invoice.invoice_number,
+        "appliesToDocNo": invoice.billing_reference,
+        "jobNo": invoice.order_reference,
+        "postingDate": invoice.issue_date,
+        "dueDate": invoice.due_date,
+        "currencyCode": invoice.currency,
+        "totals": {
+            "amountExcludingVat": _num(sign * invoice.tax_exclusive_total_dkk),
+            "vatAmount": _num(sign * invoice.invoiced_vat_total_dkk),
+            "amountIncludingVat": _num(sign * invoice.payable_total_dkk),
+        },
+        "purchaseLines": purchase_lines,
         "auditMetadata": {
             "agreementId": agreement.agreement_id,
             "auditStatus": summary.status,
-            "totalOverchargeExclVatDkk": _num(summary.total_overcharge_excl_vat_dkk),
-            "vatDiscrepancyDkk": _num(summary.vat_discrepancy_dkk),
             "findingCodes": [f.code for f in findings],
         },
     }
