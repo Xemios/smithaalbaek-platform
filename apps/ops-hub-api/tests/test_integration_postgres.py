@@ -46,7 +46,7 @@ def _metric(client, line_prefix: str) -> float:
 # ---------------------------------------------------------------- migrations & schema
 def test_alembic_head_and_schema(pg_engine):
     with pg_engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0001_initial"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0002_embedding_dim_768"
         assert conn.execute(text("SELECT extname FROM pg_extension WHERE extname='vector'")).scalar() == "vector"
         assert conn.execute(text("SHOW server_version")).scalar().startswith("16")
         indexes = {r[0] for r in conn.execute(text("SELECT indexname FROM pg_indexes WHERE schemaname='public'"))}
@@ -62,7 +62,7 @@ def test_alembic_head_and_schema(pg_engine):
             "JOIN pg_attribute a ON a.attname = c.column_name AND a.attrelid = 'knowledge_chunks'::regclass "
             "WHERE c.table_name = 'knowledge_chunks'"
         )).all())
-        assert coltypes["embedding"] == "vector(64)"
+        assert coltypes["embedding"] == "vector(768)"
         assert coltypes["search_vector"] == "tsvector"
         assert coltypes["tags"] == "jsonb"
         assert coltypes["created_at"] == "timestamp with time zone"
@@ -179,6 +179,14 @@ def test_lexical_and_vector_modes(pg_client):
     assert vec["citations"][0]["chunk_id"] == "moms-25-procent-beregning"  # English question -> Danish chunk
     assert all(c["lexical_rank"] is None for c in vec["citations"])
     assert "HNSW" in vec["query_plan_note"]
+    assert "vector(768)" in vec["query_plan_note"]
+
+    vec_fr = pg_client.post(
+        "/api/rag/query",
+        json={"query": "Quel est le taux de TVA applicable aux factures danoises ?", "mode": "vector"},
+    ).json()
+    assert vec_fr["citations"][0]["chunk_id"] == "moms-25-procent-beregning"  # French question -> Danish chunk
+    assert all(c["lexical_rank"] is None for c in vec_fr["citations"])
 
 
 def test_danish_presets_on_postgres(pg_client):
@@ -360,7 +368,7 @@ def test_telemetry_summary_on_postgres(pg_client):
     body = pg_client.get("/api/telemetry/summary").json()
     dbi = body["database"]
     assert dbi["engine"] == "PostgreSQL" and dbi["version"].startswith("16")
-    assert dbi["pgvector_enabled"] is True and dbi["schema_revision"] == "0001_initial"
+    assert dbi["pgvector_enabled"] is True and dbi["schema_revision"] == "0002_embedding_dim_768"
     assert dbi["tables"]["knowledge_chunks"] == EXPECTED_CHUNK_COUNT
     assert {s["name"]: s["status"] for s in body["services"]} == {
         "faktura-auditor": "unreachable", "ordre-parser": "unreachable", "ops-hub-api": "ok"

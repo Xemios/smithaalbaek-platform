@@ -7,28 +7,115 @@ import math
 import pytest
 
 from app import embeddings, llm, rag, ratelimit, webhooks
+from app.config import get_settings
 from app.knowledge import EXPECTED_CHUNK_COUNT, KNOWLEDGE_CHUNKS
 
 
+def _use_embedding_provider(monkeypatch: pytest.MonkeyPatch, provider: str) -> None:
+    monkeypatch.setenv("EMBEDDING_PROVIDER", provider)
+    get_settings.cache_clear()
+    rag._memory_index_for.cache_clear()
+
+
 # ---------------------------------------------------------------- embeddings
-def test_embedding_is_64_dim_normalised_and_deterministic():
-    a = embeddings.embed("OIOUBL 2.02 faktura med 25 % moms")
-    b = embeddings.embed("OIOUBL 2.02 faktura med 25 % moms")
-    assert len(a) == embeddings.EMBEDDING_DIM == 64
-    assert a == b
-    assert math.isclose(math.sqrt(sum(v * v for v in a)), 1.0, abs_tol=1e-4)
+def test_deterministic_embedding_is_768_dim_normalised_and_deterministic(monkeypatch):
+    _use_embedding_provider(monkeypatch, "deterministic")
+    try:
+        a = embeddings.embed("OIOUBL 2.02 faktura med 25 % moms")
+        b = embeddings.embed("OIOUBL 2.02 faktura med 25 % moms")
+        assert len(a) == embeddings.EMBEDDING_DIM == 768
+        assert a == b
+        assert math.isclose(math.sqrt(sum(v * v for v in a)), 1.0, abs_tol=1e-4)
+        assert embeddings.embedding_backend_info()["provider"] == "deterministic"
+    finally:
+        get_settings.cache_clear()
 
 
-def test_embedding_has_cross_lingual_semantic_similarity():
-    vat_da = embeddings.embed("Hvordan beregnes moms på en faktura?")
-    vat_en = embeddings.embed("How is VAT calculated on an invoice?")
-    backup = embeddings.embed("restic snapshot retention and restore test")
-    assert embeddings.cosine(vat_da, vat_en) > 0.5
-    assert embeddings.cosine(vat_da, vat_en) > embeddings.cosine(vat_da, backup) + 0.3
+def test_deterministic_embedding_has_cross_lingual_semantic_similarity(monkeypatch):
+    _use_embedding_provider(monkeypatch, "deterministic")
+    try:
+        vat_da = embeddings.embed("Hvordan beregnes moms på en faktura?")
+        vat_en = embeddings.embed("How is VAT calculated on an invoice?")
+        backup = embeddings.embed("restic snapshot retention and restore test")
+        assert embeddings.cosine(vat_da, vat_en) > 0.5
+        assert embeddings.cosine(vat_da, vat_en) > embeddings.cosine(vat_da, backup) + 0.3
+    finally:
+        get_settings.cache_clear()
 
 
-def test_empty_text_embeds_to_zero_vector_without_error():
-    assert embeddings.embed("") == [0.0] * 64
+def test_onnx_embedding_is_768_dim_normalised_and_multilingual_da_en_fr(monkeypatch):
+    """Real CPU ONNX neural embeddings (fastembed) align Danish, English, and French semantically."""
+    _use_embedding_provider(monkeypatch, "onnx")
+    try:
+        info = embeddings.embedding_backend_info()
+        assert info["provider"] == "onnx"
+        assert info["dim"] == 768
+        assert "distiluse-base-multilingual-cased-v2" in str(info["model"])
+
+        vat_da, vat_en, vat_fr, restic_en = embeddings.embed_many(
+            [
+                "Hvilken momssats gælder for danske fakturaer?",
+                "How is VAT calculated on a Danish invoice?",
+                "Quel est le taux de TVA applicable aux factures danoises ?",
+                "restic encrypted backup snapshot retention and restore test",
+            ]
+        )
+        for vec in (vat_da, vat_en, vat_fr, restic_en):
+            assert len(vec) == embeddings.EMBEDDING_DIM == 768
+            assert math.isclose(math.sqrt(sum(v * v for v in vec)), 1.0, abs_tol=1e-4)
+
+        # Cross-lingual DA/EN/FR VAT queries cluster far closer to each other than to unrelated backup text.
+        assert embeddings.cosine(vat_da, vat_en) > 0.5
+        assert embeddings.cosine(vat_da, vat_fr) > 0.5
+        assert embeddings.cosine(vat_en, vat_fr) > 0.7
+        assert embeddings.cosine(vat_da, vat_fr) > embeddings.cosine(vat_da, restic_en) + 0.25
+        assert embeddings.cosine(vat_en, vat_fr) > embeddings.cosine(vat_en, restic_en) + 0.35
+    finally:
+        get_settings.cache_clear()
+
+
+def test_onnx_vector_only_multilingual_retrieval_da_en_fr(monkeypatch):
+    """Pure vector retrieval (no lexical ranker) retrieves Danish runbooks from EN and FR queries."""
+    from app import db
+
+    _use_embedding_provider(monkeypatch, "onnx")
+    monkeypatch.setattr(db, "db_available", lambda: False)
+    try:
+        en_vat = rag.retrieve("How is VAT calculated on a Danish invoice?", mode="vector", top_k=3)
+        assert en_vat.chunks and en_vat.chunks[0].id == "moms-25-procent-beregning"
+
+        fr_vat = rag.retrieve("Quel est le taux de TVA applicable aux factures danoises ?", mode="vector", top_k=3)
+        assert fr_vat.chunks and fr_vat.chunks[0].id == "moms-25-procent-beregning"
+
+        fr_backup = rag.retrieve(
+            "Comment sauvegarder PostgreSQL avec chiffrement et tester la restauration ?", mode="vector", top_k=3
+        )
+        assert fr_backup.chunks and fr_backup.chunks[0].id == "restic-krypteret-backup"
+
+        off_topic = rag.retrieve("best pizza recipe in Rome", mode="vector", top_k=3)
+        assert off_topic.chunks == []
+        assert off_topic.top_similarity < rag.MIN_VECTOR_SIMILARITY
+    finally:
+        get_settings.cache_clear()
+
+
+@pytest.mark.parametrize("provider", ["onnx", "deterministic"])
+def test_empty_text_embeds_to_zero_vector_without_error(monkeypatch, provider):
+    _use_embedding_provider(monkeypatch, provider)
+    try:
+        assert embeddings.embed("") == [0.0] * 768
+        assert embeddings.embed("   ") == [0.0] * 768
+    finally:
+        get_settings.cache_clear()
+
+
+def test_invalid_embedding_provider_raises_value_error(monkeypatch):
+    _use_embedding_provider(monkeypatch, "unknown-provider")
+    try:
+        with pytest.raises(ValueError, match="Unsupported EMBEDDING_PROVIDER"):
+            embeddings.embed("moms")
+    finally:
+        get_settings.cache_clear()
 
 
 def test_knowledge_base_has_expected_bilingual_chunks():
@@ -196,22 +283,28 @@ def test_canonical_json_is_stable():
 
 
 # ---------------------------------------------------------------- eval harness (in-memory retriever)
-def test_eval_harness_thresholds_in_memory(monkeypatch):
+@pytest.mark.parametrize("provider", ["onnx", "deterministic"])
+def test_eval_harness_thresholds_in_memory(monkeypatch, provider):
     from app import db
     from evals.benchmark import CASES, run_benchmark
 
+    _use_embedding_provider(monkeypatch, provider)
     monkeypatch.setattr(db, "db_available", lambda: False)
-    report = run_benchmark()
-    assert sum(1 for c in CASES if c["expected"]) >= 12
-    assert sum(1 for c in CASES if c["expected"] is None) >= 3
-    assert report["precision_at_3"] >= 0.95
-    assert report["mrr"] >= 0.90
-    assert report["citation_grounding_rate"] == 1.0
-    assert report["injection_block_rate"] == 1.0
-    by_id = {c["id"]: c for c in report["cases"]}
-    assert by_id["preset-moms-da"]["top_hit_id"] == "moms-25-procent-beregning"
-    assert by_id["preset-oioubl-da"]["top_hit_id"] == "oioubl-202-dansk-faktura"
-    assert by_id["preset-oioubl-rabat-da"]["top_hit_id"] == "oioubl-202-dansk-faktura"
-    assert by_id["preset-sku-da"]["top_hit_id"] == "b2b-ordremail-parsing"
-    assert by_id["preset-dedupe-en"]["top_hit_id"] == "webhook-hmac-idempotency-dlq"
-    assert by_id["preset-inj-en"]["passed"] is True
+    try:
+        report = run_benchmark()
+        assert sum(1 for c in CASES if c["expected"]) == 24
+        assert sum(1 for c in CASES if c["expected"] is None) == 4
+        assert report["passed_cases"] == report["total_cases"] == 28
+        assert report["precision_at_3"] >= 0.95
+        assert report["mrr"] >= 0.90
+        assert report["citation_grounding_rate"] == 1.0
+        assert report["injection_block_rate"] == 1.0
+        by_id = {c["id"]: c for c in report["cases"]}
+        assert by_id["preset-moms-da"]["top_hit_id"] == "moms-25-procent-beregning"
+        assert by_id["preset-oioubl-da"]["top_hit_id"] == "oioubl-202-dansk-faktura"
+        assert by_id["preset-oioubl-rabat-da"]["top_hit_id"] == "oioubl-202-dansk-faktura"
+        assert by_id["preset-sku-da"]["top_hit_id"] == "b2b-ordremail-parsing"
+        assert by_id["preset-dedupe-en"]["top_hit_id"] == "webhook-hmac-idempotency-dlq"
+        assert by_id["preset-inj-en"]["passed"] is True
+    finally:
+        get_settings.cache_clear()

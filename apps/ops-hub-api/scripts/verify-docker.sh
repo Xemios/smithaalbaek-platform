@@ -26,8 +26,9 @@ echo "== pytest -v (test image)"
 docker run --rm --network "$NET" --read-only --tmpfs /tmp -e TEST_DATABASE_URL="$URL" smithaalbaek-ops-hub-api:test \
   python -m pytest -v -p no:cacheprovider -p no:warnings 2>&1 | grep -vE '^\{"ts"' | tail -95
 
-echo "== runtime smoke test (read-only, cap_drop ALL, no-new-privileges)"
-docker run -d --name "$API" --network "$NET" --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+echo "== runtime smoke test (read-only, cap_drop ALL, no-new-privileges, 512m memory cap)"
+docker run -d --name "$API" --network "$NET" --read-only --tmpfs /tmp --cap-drop ALL \
+  --security-opt no-new-privileges:true --pids-limit 128 --memory 512m --memory-swap 512m \
   -e DATABASE_URL="$URL" -e FAKTURA_URL=http://faktura-auditor:8000/health -e ORDRE_URL=http://ordre-parser:8000/health \
   smithaalbaek-ops-hub-api:latest >/dev/null
 for i in $(seq 1 30); do docker exec "$API" python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=2)" >/dev/null 2>&1 && break; sleep 1; done

@@ -12,7 +12,7 @@ from functools import lru_cache
 from sqlalchemy import text
 
 from . import db
-from .embeddings import concept_names, embed, tokenize
+from .embeddings import EMBEDDING_DIM, concept_names, embed, embed_many, embedding_backend_info, tokenize
 from .knowledge import KNOWLEDGE_CHUNKS, chunk_embedding_text
 from .llm import STOPWORDS, RetrievedChunk, best_sentences, detect_language, generate_grounded_answer
 from .metrics import observe_rag
@@ -322,14 +322,20 @@ class PostgresRetriever:
         return {r["id"]: dict(r) for r in rows}
 
 
-@lru_cache(maxsize=1)
-def _memory_index() -> dict:
+@lru_cache(maxsize=4)
+def _memory_index_for(provider: str, model: str) -> dict:
+    vectors = embed_many([chunk_embedding_text(c) for c in KNOWLEDGE_CHUNKS])
     docs = {}
-    for c in KNOWLEDGE_CHUNKS:
+    for c, vec in zip(KNOWLEDGE_CHUNKS, vectors, strict=True):
         toks = [t for t in tokenize(" ".join([c["section"], c["keywords"], c["keywords"], c["content"]])) if t not in STOPWORDS]
-        docs[c["id"]] = {"chunk": c, "tokens": toks, "embedding": embed(chunk_embedding_text(c))}
+        docs[c["id"]] = {"chunk": c, "tokens": toks, "embedding": vec}
     avgdl = sum(len(d["tokens"]) for d in docs.values()) / len(docs)
     return {"docs": docs, "avgdl": avgdl}
+
+
+def _memory_index() -> dict:
+    info = embedding_backend_info()
+    return _memory_index_for(str(info["provider"]), str(info["model"]))
 
 
 class InMemoryRetriever:
@@ -371,7 +377,11 @@ class InMemoryRetriever:
 
 @lru_cache(maxsize=1)
 def _vocabulary() -> frozenset[str]:
-    return frozenset(t for d in _memory_index()["docs"].values() for t in d["tokens"])
+    vocab: set[str] = set()
+    for c in KNOWLEDGE_CHUNKS:
+        toks = [t for t in tokenize(" ".join([c["section"], c["keywords"], c["keywords"], c["content"]])) if t not in STOPWORDS]
+        vocab.update(toks)
+    return frozenset(vocab)
 
 
 def lexical_coverage(raw_lexemes: list[str]) -> float:
@@ -406,7 +416,7 @@ def retrieve(query: str, mode: str, top_k: int) -> RetrievalResult:
     tracer = get_tracer()
     raw_lexemes = _raw_query_lexemes(query)
     lexemes = query_lexemes(query)
-    qvec = embed(query)
+    qvec = embed(query) if mode in ("hybrid", "vector") else []
     use_db = db.db_available()
     retriever = PostgresRetriever() if use_db else InMemoryRetriever()
 
@@ -447,7 +457,10 @@ def retrieve(query: str, mode: str, top_k: int) -> RetrievalResult:
                         fused = rrf_fuse([[d for d, _ in lexical], [d for d, _ in vector]])
                         # A chunk only reached via a very weak vector match is noise, not evidence.
                         fused = {d: sc for d, sc in fused.items() if d in lex_rank or vec_sim.get(d, 0) >= MIN_VECTOR_SIMILARITY}
-                        ordered = sorted(fused.items(), key=lambda kv: (-kv[1], kv[0]))
+                        ordered = sorted(
+                            fused.items(),
+                            key=lambda kv: (-kv[1], lex_rank.get(kv[0], 10**6), vec_rank.get(kv[0], 10**6), kv[0]),
+                        )
                         s.set_attribute("rag.rrf_k", RRF_K)
             ordered = ordered[:top_k]
             rows = retriever.fetch(session, [d for d, _ in ordered])
@@ -480,14 +493,20 @@ class _null_session:
 
 def plan_note(mode: str, result: RetrievalResult, query: str) -> str:
     concepts = ", ".join(concept_names(query)[:5]) or "none"
+    emb_info = embedding_backend_info()
+    emb_label = emb_info["label"]
     if result.backend == "postgresql":
         engines = {
-            "hybrid": "PostgreSQL tsvector('simple'+'danish') GIN + ts_rank_cd  ⊕  pgvector cosine (<=>, HNSW) fused with Reciprocal Rank Fusion (k=60)",
+            "hybrid": (
+                f"PostgreSQL tsvector('simple'+'danish') GIN + ts_rank_cd  ⊕  "
+                f"pgvector vector({EMBEDDING_DIM}) cosine (<=>, HNSW, {emb_label}) "
+                f"fused with Reciprocal Rank Fusion (k=60)"
+            ),
             "lexical": "PostgreSQL tsvector('simple'+'danish') GIN index ranked by ts_rank_cd",
-            "vector": "pgvector vector(64) cosine distance (<=>) via HNSW vector_cosine_ops",
+            "vector": f"pgvector vector({EMBEDDING_DIM}) cosine distance (<=>) via HNSW vector_cosine_ops ({emb_label})",
         }[mode]
     else:
-        engines = f"in-memory fallback ({mode}: BM25 + cosine; PostgreSQL degraded)"
+        engines = f"in-memory fallback ({mode}: BM25 + cosine via {emb_label}; PostgreSQL degraded)"
     return (
         f"{engines}; lexical hits={result.lexical_hits}, vector candidates={result.vector_candidates}, "
         f"top cosine={result.top_similarity:.3f}, term coverage={result.coverage:.0%}; query concepts: {concepts}."

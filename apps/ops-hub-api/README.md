@@ -6,12 +6,12 @@ All data is synthetic.
 
 | Capability | Implementation |
 | --- | --- |
-| Schema & migrations | Alembic (`alembic/versions/0001_initial.py`). Runs at startup under `pg_advisory_xact_lock`. |
-| Hybrid RAG | Two rankers. Lexical: tsvector (`simple` config) with a GIN index and `ts_rank_cd`. Vector: pgvector `vector(64)` cosine `<=>` on an HNSW index. The two ranked lists are fused with **RRF (k = 60)**. |
-| Embeddings | Deterministic 64-dim vectors built in pure Python: a bilingual DA/EN domain-concept block plus hashed character trigrams (`app/embeddings.py`). |
+| Schema & migrations | Alembic (`alembic/versions/0001_initial.py`, `0002_embedding_dim_768.py`). Runs at startup under `pg_advisory_xact_lock`. |
+| Hybrid RAG | Two rankers. Lexical: tsvector (`simple` + `danish` configs) with a GIN index and `ts_rank_cd`. Vector: pgvector `vector(768)` cosine `<=>` on an HNSW index. The two ranked lists are fused with **RRF (k = 60)**. |
+| Embeddings | Lightweight quantized INT8 CPU ONNX multilingual embeddings via `fastembed` (`sentence-transformers/distiluse-base-multilingual-cased-v2`, 768-dim, DA/EN/FR natively; pre-baked into `/opt/fastembed_cache` at Docker build time for `read_only: true` containers) plus an instant zero-network `EMBEDDING_PROVIDER=deterministic` 768-dim fallback (`app/embeddings.py`). |
 | Answering | `DeterministicGroundedProvider` (extractive, every sentence cited) is the default. `GeminiLLMProvider` and `OpenAICompatibleProvider` are optional, and their answers are rejected unless every citation names a chunk that was actually retrieved. |
 | Guardrails | Prompt-injection, secret-exfiltration and SQL/tool-abuse patterns (DA + EN) are refused before retrieval runs. Off-topic questions get "no context" instead of a guess. |
-| Evals | `evals/benchmark.py`: 19 DA/EN retrieval cases and 3 injection cases, scored on Precision@3, MRR, citation grounding and injection block rate. Served at `GET /api/rag/evals`. |
+| Evals | `evals/benchmark.py`: 24 DA/EN retrieval cases and 4 prompt-injection cases (28 total), scored on Precision@3, MRR, citation grounding and injection block rate. Served at `GET /api/rag/evals`. |
 | Webhooks | HMAC-SHA256 over the raw bytes, checked with `hmac.compare_digest`. `UNIQUE(idempotency_key)`, with `IntegrityError` race handling. Failed deliveries go to a DLQ (status `dlq`) and can be replayed (409 on a second replay). |
 | Observability | Prometheus metrics `opshub_*`. OpenTelemetry spans go to OTLP/HTTP when configured, otherwise to a bounded in-memory buffer. JSON logs carry `request_id` and `trace_id`. |
 | Blueprints | Importable JSON for Power Automate (Logic Apps), Make.com and n8n (`app/blueprints.py`). |
@@ -26,6 +26,9 @@ All data is synthetic.
 | `FAKTURA_URL` / `ORDRE_URL` | `http://faktura-auditor:8000/health` / `http://ordre-parser:8000/health` | Sibling health probes. They use a 2 s timeout and are cached for 10 s. |
 | `FAKTURA_PUBLIC_URL` / `ORDRE_PUBLIC_URL` / `HUB_PUBLIC_URL` | `https://faktura.smithaalbaek.dk` / `https://ordre.smithaalbaek.dk` / `https://hub.smithaalbaek.dk` | These are the URLs shown in `services[*].url` in the telemetry summary. Internal probe URLs are never exposed. |
 | `LLM_PROVIDER` | `deterministic` | Set to `gemini` (needs `GEMINI_API_KEY`, `GEMINI_MODEL`) or `openai` (needs `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`). |
+| `EMBEDDING_PROVIDER` | `onnx` | `onnx` (production default: quantized INT8 CPU ONNX via `fastembed`) or `deterministic` (zero-network 768-dim fallback for instant offline tests). |
+| `EMBEDDING_MODEL` | `sentence-transformers/distiluse-base-multilingual-cased-v2` | Multilingual neural embedding model (768-dim, DA/EN/FR natively). |
+| `FASTEMBED_CACHE_PATH` | `/opt/fastembed_cache` (Docker) / `<tmp>/fastembed_cache` | Pre-baked read-only ONNX snapshot location in Docker (`HF_HUB_OFFLINE=1`). |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | *(unset)* | Example: `http://otel-collector:4318`. When unset, spans stay in memory. |
 | `MAX_ROWS_PER_TABLE` | `100` | Maximum rows kept in `webhook_deliveries` and `automation_runs`. |
 | `MAX_BODY_BYTES` | `65536` | Request-size cap. Larger requests get 413, including chunked bodies sent without `Content-Length`. |
