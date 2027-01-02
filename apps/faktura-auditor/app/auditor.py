@@ -24,6 +24,7 @@ from .models import (
 
 NS = {
     "inv": "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2",
+    "cn": "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2",
     "cac": "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2",
     "cbc": "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
 }
@@ -129,10 +130,12 @@ def audit_invoice_xml(
         raise InvoiceParseError(f"XML kunne ikke læses sikkert: {exc}") from exc
 
     local_tag = root.tag.split("}")[-1] if "}" in root.tag else root.tag
-    if local_tag != "Invoice":
+    if local_tag not in ("Invoice", "CreditNote"):
         raise InvoiceParseError(
-            f"Forventede et UBL <Invoice>-dokument, men modtog <{local_tag}>."
+            f"Forventede et UBL <Invoice>- eller <CreditNote>-dokument, men modtog <{local_tag}>."
         )
+    is_credit_note = local_tag == "CreditNote"
+    document_type = "CreditNote" if is_credit_note else "Invoice"
 
     standard = _detect_standard(
         _find_text(root, "cbc:CustomizationID"),
@@ -141,10 +144,11 @@ def audit_invoice_xml(
     invoice_number = _find_text(root, "cbc:ID")
     issue_date = _find_text(root, "cbc:IssueDate")
     if not invoice_number or not issue_date:
-        raise InvoiceParseError("Fakturaen mangler obligatorisk cbc:ID eller cbc:IssueDate.")
+        raise InvoiceParseError("Dokumentet mangler obligatorisk cbc:ID eller cbc:IssueDate.")
 
     due_date = _find_text(root, "cbc:DueDate")
     order_reference = project_reference or _find_text(root, "cac:OrderReference/cbc:ID")
+    billing_reference = _find_text(root, "cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID")
     currency = (_find_text(root, "cbc:DocumentCurrencyCode", "DKK") or "DKK").upper()
     supplier_name, supplier_cvr = _extract_party(root, "cac:AccountingSupplierParty")
     customer_name, customer_cvr = _extract_party(root, "cac:AccountingCustomerParty")
@@ -266,9 +270,11 @@ def audit_invoice_xml(
             )
         )
 
-    invoice_lines = root.findall("cac:InvoiceLine", NS)
+    line_tag = "cac:CreditNoteLine" if is_credit_note else "cac:InvoiceLine"
+    qty_tag = "cbc:CreditedQuantity" if is_credit_note else "cbc:InvoicedQuantity"
+    invoice_lines = root.findall(line_tag, NS)
     if not invoice_lines:
-        raise InvoiceParseError("Fakturaen indeholder ingen <cac:InvoiceLine>-elementer.")
+        raise InvoiceParseError(f"Dokumentet indeholder ingen <{line_tag}>-elementer.")
 
     line_overcharge_total = Decimal("0.00")
     sum_line_extensions = Decimal("0.00")
@@ -276,10 +282,10 @@ def audit_invoice_xml(
 
     for idx, line in enumerate(invoice_lines, start=1):
         line_id = _find_text(line, "cbc:ID", str(idx)) or str(idx)
-        qty_node = line.find("cbc:InvoicedQuantity", NS)
+        qty_node = line.find(qty_tag, NS)
         if qty_node is None or not qty_node.text:
-            raise InvoiceParseError(f"Linje {line_id} mangler cbc:InvoicedQuantity.")
-        quantity = _to_decimal(qty_node.text, f"Line {line_id} InvoicedQuantity")
+            raise InvoiceParseError(f"Linje {line_id} mangler {qty_tag}.")
+        quantity = _to_decimal(qty_node.text, f"Line {line_id} {qty_tag}")
         unit = qty_node.attrib.get("unitCode", "STK")
 
         invoiced_line_total = _q2(
@@ -314,13 +320,53 @@ def audit_invoice_xml(
         line_status: str = "ok"
         line_overcharge = Decimal("0.00")
 
-        # 1. Linjeregning: antal * enhedspris == LineExtensionAmount?
-        calc_line_total = _q2(quantity * invoiced_unit_price)
+        # 0. Linjeniveau AllowanceCharge (linjerabat / linjetillæg iht. UBL / Peppol BIS 3.0 BT-131)
+        line_allowance_sum = Decimal("0.00")
+        line_charge_sum = Decimal("0.00")
+        for line_ac in line.findall("cac:AllowanceCharge", NS):
+            ac_is_charge = (_find_text(line_ac, "cbc:ChargeIndicator", "false") or "false").lower() == "true"
+            ac_reason = _find_text(line_ac, "cbc:AllowanceChargeReason", "Linjetillæg/rabat") or "Linjetillæg/rabat"
+            ac_amount = _q2(
+                _to_decimal(_find_text(line_ac, "cbc:Amount"), f"Line {line_id} AllowanceCharge/Amount")
+            )
+            if ac_is_charge:
+                line_charge_sum += ac_amount
+                if not agreement.allow_unagreed_charges:
+                    unagreed_charges_total += ac_amount
+                    line_status = "discrepancy"
+                    msg = (
+                        f"Uaftalt linjetillæg ('{ac_reason}'): +{_fmt_dk(ac_amount)} {curr_label} ekskl. moms."
+                    )
+                    line_notes.append(msg)
+                    findings.append(
+                        AuditFinding(
+                            code="UNAGREED_LINE_CHARGE",
+                            severity="critical",
+                            line_id=line_id,
+                            sku=sku,
+                            title=f"Uaftalt linjetillæg på linje {line_id} ({sku}): {ac_reason}",
+                            detail=msg,
+                            financial_impact_dkk=ac_amount,
+                        )
+                    )
+            else:
+                line_allowance_sum += ac_amount
+                line_notes.append(
+                    f"Linjerabat ('{ac_reason}'): -{_fmt_dk(ac_amount)} {curr_label} indregnet i nettobeløb."
+                )
+
+        # 1. Linjeregning: (antal * enhedspris) + linjetillæg - linjerabat == LineExtensionAmount?
+        calc_line_total = _q2(quantity * invoiced_unit_price + line_charge_sum - line_allowance_sum)
         if abs(calc_line_total - invoiced_line_total) > Decimal("0.05"):
             line_status = "discrepancy"
+            adj_hint = ""
+            if line_allowance_sum > 0 or line_charge_sum > 0:
+                adj_hint = (
+                    f" (+ {_fmt_dk(line_charge_sum)} tillæg - {_fmt_dk(line_allowance_sum)} rabat)"
+                )
             msg = (
                 f"Linjesum {_fmt_dk(invoiced_line_total)} {curr_label} matcher ikke "
-                f"{quantity} × {_fmt_dk(invoiced_unit_price)} = {_fmt_dk(calc_line_total)} {curr_label}."
+                f"{quantity} × {_fmt_dk(invoiced_unit_price)}{adj_hint} = {_fmt_dk(calc_line_total)} {curr_label}."
             )
             line_notes.append(msg)
             findings.append(
@@ -334,6 +380,11 @@ def audit_invoice_xml(
                     financial_impact_dkk=_q2(invoiced_line_total - calc_line_total),
                 )
             )
+
+        # Effektiv nettopris pr. enhed efter evt. linjerabat (f.eks. listepris i PriceAmount + AllowanceCharge rabat)
+        effective_unit_price = invoiced_unit_price
+        if line_allowance_sum > Decimal("0.00") and quantity > Decimal("0"):
+            effective_unit_price = _q2((quantity * invoiced_unit_price - line_allowance_sum) / quantity)
 
         # 2. Match mod rabataftale
         agreed = agreement_by_sku.get(sku.upper())
@@ -367,44 +418,68 @@ def audit_invoice_xml(
             agreed_discount = agreed.discount_pct
             expected_line_total = _q2(quantity * agreed_net_price)
             if list_price > 0:
-                effective_discount = _q2(((list_price - invoiced_unit_price) / list_price) * Decimal("100"))
+                effective_discount = _q2(((list_price - effective_unit_price) / list_price) * Decimal("100"))
 
-            unit_diff = _q2(invoiced_unit_price - agreed_net_price)
+            unit_diff = _q2(effective_unit_price - agreed_net_price)
             pct_diff = (
-                ((unit_diff / agreed_net_price) * Decimal("100"))
+                ((abs(unit_diff) / agreed_net_price) * Decimal("100"))
                 if agreed_net_price > 0
                 else Decimal("0")
             )
-            if unit_diff > agreement.price_tolerance_dkk or pct_diff > agreement.price_tolerance_pct:
-                line_overcharge = _q2(unit_diff * quantity)
-                line_overcharge_total += line_overcharge
-                line_status = "discrepancy"
-                discount_hint = ""
-                if effective_discount is not None:
-                    discount_hint = (
-                        f" (effektiv rabat {_fmt_dk(effective_discount, 1)} % mod aftalte {_fmt_dk(agreed_discount, 1)} %)"
+            if is_credit_note:
+                # På en kreditnota er for lav enhedspris (under-kreditering) en afvigelse til kundens ugunst
+                if (-unit_diff) > agreement.price_tolerance_dkk or (unit_diff < 0 and pct_diff > agreement.price_tolerance_pct):
+                    line_overcharge = _q2((-unit_diff) * quantity)
+                    line_overcharge_total += line_overcharge
+                    line_status = "discrepancy"
+                    msg = (
+                        f"For lav kreditering: krediteret {_fmt_dk(effective_unit_price)} {curr_label}/{unit} mod aftalt "
+                        f"nettopris {_fmt_dk(agreed_net_price)} {curr_label}. "
+                        f"Manglende kreditering: {_fmt_dk(line_overcharge)} {curr_label} ekskl. moms."
                     )
-                msg = (
-                    f"Overfakturering: faktureret {_fmt_dk(invoiced_unit_price)} {curr_label}/{unit} mod aftalt "
-                    f"nettopris {_fmt_dk(agreed_net_price)} {curr_label}{discount_hint}. "
-                    f"Merpris: +{_fmt_dk(line_overcharge)} {curr_label} ekskl. moms."
-                )
-                line_notes.append(msg)
-                findings.append(
-                    AuditFinding(
-                        code="PRICE_OVERCHARGE",
-                        severity="critical",
-                        line_id=line_id,
-                        sku=sku,
-                        title=f"Overfakturering på linje {line_id} ({sku}): +{_fmt_dk(line_overcharge)} {curr_label}",
-                        detail=msg,
-                        financial_impact_dkk=line_overcharge,
+                    line_notes.append(msg)
+                    findings.append(
+                        AuditFinding(
+                            code="CREDIT_UNDERPAY",
+                            severity="critical",
+                            line_id=line_id,
+                            sku=sku,
+                            title=f"For lav kreditering på linje {line_id} ({sku}): -{_fmt_dk(line_overcharge)} {curr_label}",
+                            detail=msg,
+                            financial_impact_dkk=line_overcharge,
+                        )
                     )
-                )
-            elif unit_diff < -agreement.price_tolerance_dkk:
-                line_notes.append(
-                    f"Under aftalepris ({_fmt_dk(invoiced_unit_price)} {curr_label} mod aftalt {_fmt_dk(agreed_net_price)} {curr_label})."
-                )
+            else:
+                if unit_diff > agreement.price_tolerance_dkk or (unit_diff > 0 and pct_diff > agreement.price_tolerance_pct):
+                    line_overcharge = _q2(unit_diff * quantity)
+                    line_overcharge_total += line_overcharge
+                    line_status = "discrepancy"
+                    discount_hint = ""
+                    if effective_discount is not None:
+                        discount_hint = (
+                            f" (effektiv rabat {_fmt_dk(effective_discount, 1)} % mod aftalte {_fmt_dk(agreed_discount, 1)} %)"
+                        )
+                    msg = (
+                        f"Overfakturering: faktureret {_fmt_dk(effective_unit_price)} {curr_label}/{unit} mod aftalt "
+                        f"nettopris {_fmt_dk(agreed_net_price)} {curr_label}{discount_hint}. "
+                        f"Merpris: +{_fmt_dk(line_overcharge)} {curr_label} ekskl. moms."
+                    )
+                    line_notes.append(msg)
+                    findings.append(
+                        AuditFinding(
+                            code="PRICE_OVERCHARGE",
+                            severity="critical",
+                            line_id=line_id,
+                            sku=sku,
+                            title=f"Overfakturering på linje {line_id} ({sku}): +{_fmt_dk(line_overcharge)} {curr_label}",
+                            detail=msg,
+                            financial_impact_dkk=line_overcharge,
+                        )
+                    )
+                elif unit_diff < -agreement.price_tolerance_dkk:
+                    line_notes.append(
+                        f"Under aftalepris ({_fmt_dk(effective_unit_price)} {curr_label} mod aftalt {_fmt_dk(agreed_net_price)} {curr_label})."
+                    )
 
         # 3. Momskontrol på linjeniveau
         if invoiced_vat_pct is None:
@@ -449,13 +524,15 @@ def audit_invoice_xml(
                 description=description,
                 quantity=quantity,
                 unit=unit,
-                invoiced_unit_price_dkk=invoiced_unit_price,
+                invoiced_unit_price_dkk=effective_unit_price,
                 agreed_net_price_dkk=agreed_net_price,
                 list_price_dkk=list_price,
                 agreed_discount_pct=agreed_discount,
                 effective_discount_pct=effective_discount,
                 invoiced_line_total_dkk=invoiced_line_total,
                 expected_line_total_dkk=expected_line_total,
+                line_allowance_dkk=_q2(line_allowance_sum),
+                line_charge_dkk=_q2(line_charge_sum),
                 overcharge_dkk=line_overcharge,
                 invoiced_vat_pct=invoiced_vat_pct,
                 expected_vat_pct=expected_vat_pct,
@@ -540,10 +617,15 @@ def audit_invoice_xml(
 
     if critical_count > 0:
         status = "discrepancy_found"
-        status_label_da = "Afvigelse fundet — tilbagehold betaling"
+        status_label_da = (
+            "Kreditnota-afvigelse fundet — afvent afklaring"
+            if is_credit_note
+            else "Afvigelse fundet — tilbagehold betaling"
+        )
         recommended_action_da = (
-            "Parker bilaget i e-conomic kassekladde til godkendelse og send reklamation "
-            "til leverandøren for kreditnota før bogføring."
+            "Parker kreditnotaen til godkendelse og bed leverandøren korrigere kreditbeløb eller moms før udligning."
+            if is_credit_note
+            else "Parker bilaget i e-conomic kassekladde til godkendelse og send reklamation til leverandøren for kreditnota før bogføring."
         )
     elif warning_count > 0:
         status = "review_required"
@@ -553,14 +635,22 @@ def audit_invoice_xml(
         )
     else:
         status = "approved"
-        status_label_da = "Godkendt — klar til e-conomic kladde"
+        status_label_da = (
+            "Godkendt kreditnota — klar til e-conomic kladde"
+            if is_credit_note
+            else "Godkendt — klar til e-conomic kladde"
+        )
         recommended_action_da = (
-            "Alle varelinjer, rabatter og moms stemmer 100 % med aftalen. Kan sendes direkte til bogføringskladde."
+            "Kreditnotaen stemmer 100 % med aftalepriser, linjerabatter og moms. Klar til modpostering i bogføringskladde."
+            if is_credit_note
+            else "Alle varelinjer, rabatter og moms stemmer 100 % med aftalen. Kan sendes direkte til bogføringskladde."
         )
 
     invoice_meta = InvoiceMetadata(
+        document_type=document_type,
         standard=standard,
         invoice_number=invoice_number,
+        billing_reference=billing_reference,
         issue_date=issue_date,
         due_date=due_date,
         order_reference=order_reference,

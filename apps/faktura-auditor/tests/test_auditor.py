@@ -11,6 +11,7 @@ from app.main import app
 from app.samples import (
     SAMPLE_OIOUBL_CLEAN,
     SAMPLE_OIOUBL_OVERCHARGE,
+    SAMPLE_PEPPOL_CREDIT_NOTE,
     SAMPLE_PEPPOL_VAT_MISMATCH,
 )
 
@@ -34,11 +35,11 @@ def test_index_contains_required_danish_demo_banner():
     assert 'lang="da"' in res.text
 
 
-def test_samples_endpoint_returns_three_samples_and_agreement():
+def test_samples_endpoint_returns_four_samples_and_agreement():
     res = client.get("/api/samples")
     assert res.status_code == 200
     data = res.json()
-    assert len(data["samples"]) == 3
+    assert len(data["samples"]) == 4
     assert len(data["agreement"]["items"]) >= 8
 
 
@@ -281,3 +282,123 @@ def test_agreement_summary_endpoint():
     assert {g["economic_account"] for g in groups} == {1310, 1320}
     assert sum(g["sku_count"] for g in groups if g["economic_account"] == 1310) == 5
     assert sum(g["sku_count"] for g in groups if g["economic_account"] == 1320) == 4
+
+
+def test_audit_peppol_creditnote_with_line_allowance_approved_and_balanced():
+    res = client.post("/api/audit", json={"xml_content": SAMPLE_PEPPOL_CREDIT_NOTE})
+    assert res.status_code == 200
+    data = res.json()
+
+    assert data["invoice"]["document_type"] == "CreditNote"
+    assert data["invoice"]["standard"] == "Peppol BIS 3.0"
+    assert data["invoice"]["invoice_number"] == "KRN-2027-0194"
+    assert data["invoice"]["billing_reference"] == "FAK-2027-4812"
+    assert data["summary"]["status"] == "approved"
+    assert data["summary"]["critical_count"] == 0
+    assert Decimal(data["lines"][0]["line_allowance_dkk"]) == Decimal("1300.00")
+    assert Decimal(data["lines"][0]["invoiced_unit_price_dkk"]) == Decimal("600.00")
+
+    # CreditNote double-entry signs must be reversed and balance cleanly to 0.00
+    draft = data["economic_draft"]
+    assert draft["invoiceReference"]["documentType"] == "CreditNote"
+    assert draft["entries"]["supplierInvoices"][0]["entryType"] == "supplierCreditNote"
+    assert Decimal(str(draft["entries"]["supplierInvoices"][0]["amount"])) == Decimal("1500.00")
+    assert Decimal(str(draft["entries"]["financeVouchers"][0]["amount"])) == Decimal("-1200.00")
+    assert Decimal(str(draft["invoiceReference"]["vatAmount"])) == Decimal("-300.00")
+    vouchers_sum = sum(Decimal(str(v["amount"])) for v in draft["entries"]["financeVouchers"])
+    vat_amt = Decimal(str(draft["invoiceReference"]["vatAmount"]))
+    supplier_amt = Decimal(str(draft["entries"]["supplierInvoices"][0]["amount"]))
+    assert vouchers_sum + vat_amt + supplier_amt == Decimal("0.00")
+
+
+def test_audit_creditnote_detects_short_credit_discrepancy():
+    short_cn = (
+        SAMPLE_PEPPOL_CREDIT_NOTE
+        .replace("<cbc:Amount currencyID=\"DKK\">1300.00</cbc:Amount>", "<cbc:Amount currencyID=\"DKK\">1500.00</cbc:Amount>")
+        .replace("<cbc:LineExtensionAmount currencyID=\"DKK\">1200.00</cbc:LineExtensionAmount>", "<cbc:LineExtensionAmount currencyID=\"DKK\">1000.00</cbc:LineExtensionAmount>")
+        .replace("<cbc:TaxableAmount currencyID=\"DKK\">1200.00</cbc:TaxableAmount>", "<cbc:TaxableAmount currencyID=\"DKK\">1000.00</cbc:TaxableAmount>")
+        .replace("<cbc:TaxExclusiveAmount currencyID=\"DKK\">1200.00</cbc:TaxExclusiveAmount>", "<cbc:TaxExclusiveAmount currencyID=\"DKK\">1000.00</cbc:TaxExclusiveAmount>")
+        .replace("<cbc:TaxAmount currencyID=\"DKK\">300.00</cbc:TaxAmount>", "<cbc:TaxAmount currencyID=\"DKK\">250.00</cbc:TaxAmount>")
+        .replace("<cbc:TaxInclusiveAmount currencyID=\"DKK\">1500.00</cbc:TaxInclusiveAmount>", "<cbc:TaxInclusiveAmount currencyID=\"DKK\">1250.00</cbc:TaxInclusiveAmount>")
+        .replace("<cbc:PayableAmount currencyID=\"DKK\">1500.00</cbc:PayableAmount>", "<cbc:PayableAmount currencyID=\"DKK\">1250.00</cbc:PayableAmount>")
+    )
+    res = client.post("/api/audit", json={"xml_content": short_cn})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["summary"]["status"] == "discrepancy_found"
+    assert "CREDIT_UNDERPAY" in {f["code"] for f in data["findings"]}
+    assert Decimal(data["summary"]["line_overcharge_dkk"]) == Decimal("200.00")
+
+
+def test_audit_invoice_line_level_allowance_and_unagreed_line_charge():
+    # 1. Invoice using list price (1250) + line-level 52% allowance (650) = 600 net -> Approved!
+    xml_allow = """<?xml version="1.0" encoding="UTF-8"?>
+    <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+             xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+             xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+      <cbc:CustomizationID>OIOUBL-2.02</cbc:CustomizationID>
+      <cbc:ID>FAK-LINE-ALLOW-1</cbc:ID>
+      <cbc:IssueDate>2027-01-08</cbc:IssueDate>
+      <cbc:DocumentCurrencyCode>DKK</cbc:DocumentCurrencyCode>
+      <cac:AccountingSupplierParty><cac:Party><cac:PartyName><cbc:Name>Test Grossist</cbc:Name></cac:PartyName></cac:Party></cac:AccountingSupplierParty>
+      <cac:AccountingCustomerParty><cac:Party><cac:PartyName><cbc:Name>Test Kunde</cbc:Name></cac:PartyName></cac:Party></cac:AccountingCustomerParty>
+      <cac:TaxTotal><cbc:TaxAmount currencyID="DKK">150.00</cbc:TaxAmount></cac:TaxTotal>
+      <cac:LegalMonetaryTotal>
+        <cbc:LineExtensionAmount currencyID="DKK">600.00</cbc:LineExtensionAmount>
+        <cbc:TaxExclusiveAmount currencyID="DKK">600.00</cbc:TaxExclusiveAmount>
+        <cbc:PayableAmount currencyID="DKK">750.00</cbc:PayableAmount>
+      </cac:LegalMonetaryTotal>
+      <cac:InvoiceLine>
+        <cbc:ID>1</cbc:ID>
+        <cbc:InvoicedQuantity unitCode="RL">1</cbc:InvoicedQuantity>
+        <cbc:LineExtensionAmount currencyID="DKK">600.00</cbc:LineExtensionAmount>
+        <cac:AllowanceCharge>
+          <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
+          <cbc:AllowanceChargeReason>Linjerabat 52 %</cbc:AllowanceChargeReason>
+          <cbc:Amount currencyID="DKK">650.00</cbc:Amount>
+        </cac:AllowanceCharge>
+        <cac:Item>
+          <cbc:Name>Uponor PEX</cbc:Name>
+          <cac:SellersItemIdentification><cbc:ID>VVS-402190</cbc:ID></cac:SellersItemIdentification>
+          <cac:ClassifiedTaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>25</cbc:Percent></cac:ClassifiedTaxCategory>
+        </cac:Item>
+        <cac:Price><cbc:PriceAmount currencyID="DKK">1250.00</cbc:PriceAmount></cac:Price>
+      </cac:InvoiceLine>
+    </Invoice>"""
+    res_ok = client.post("/api/audit", json={"xml_content": xml_allow})
+    assert res_ok.status_code == 200
+    assert res_ok.json()["summary"]["status"] == "approved"
+    assert Decimal(res_ok.json()["lines"][0]["line_allowance_dkk"]) == Decimal("650.00")
+
+    # 2. Invoice with unagreed line-level surcharge (ChargeIndicator=true) -> UNAGREED_LINE_CHARGE!
+    xml_charge = xml_allow.replace(
+        "<cbc:TaxAmount currencyID=\"DKK\">150.00</cbc:TaxAmount>",
+        "<cbc:TaxAmount currencyID=\"DKK\">172.50</cbc:TaxAmount>",
+    ).replace(
+        "<cbc:LineExtensionAmount currencyID=\"DKK\">600.00</cbc:LineExtensionAmount>",
+        "<cbc:LineExtensionAmount currencyID=\"DKK\">690.00</cbc:LineExtensionAmount>",
+    ).replace(
+        "<cbc:TaxExclusiveAmount currencyID=\"DKK\">600.00</cbc:TaxExclusiveAmount>",
+        "<cbc:TaxExclusiveAmount currencyID=\"DKK\">690.00</cbc:TaxExclusiveAmount>",
+    ).replace(
+        "<cbc:PayableAmount currencyID=\"DKK\">750.00</cbc:PayableAmount>",
+        "<cbc:PayableAmount currencyID=\"DKK\">862.50</cbc:PayableAmount>",
+    ).replace(
+        "<cbc:ChargeIndicator>false</cbc:ChargeIndicator>",
+        "<cbc:ChargeIndicator>true</cbc:ChargeIndicator>",
+    ).replace(
+        "<cbc:AllowanceChargeReason>Linjerabat 52 %</cbc:AllowanceChargeReason>",
+        "<cbc:AllowanceChargeReason>Klippegebyr</cbc:AllowanceChargeReason>",
+    ).replace(
+        "<cbc:Amount currencyID=\"DKK\">650.00</cbc:Amount>",
+        "<cbc:Amount currencyID=\"DKK\">90.00</cbc:Amount>",
+    ).replace(
+        "<cbc:PriceAmount currencyID=\"DKK\">1250.00</cbc:PriceAmount>",
+        "<cbc:PriceAmount currencyID=\"DKK\">600.00</cbc:PriceAmount>",
+    )
+    res_chg = client.post("/api/audit", json={"xml_content": xml_charge})
+    assert res_chg.status_code == 200
+    d_chg = res_chg.json()
+    assert d_chg["summary"]["status"] == "discrepancy_found"
+    assert "UNAGREED_LINE_CHARGE" in {f["code"] for f in d_chg["findings"]}
+    assert Decimal(d_chg["summary"]["unagreed_charges_dkk"]) == Decimal("90.00")
