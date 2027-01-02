@@ -137,6 +137,8 @@ class AuditResponse(BaseModel):
     charges: list[DocumentCharge]
     findings: list[AuditFinding]
     economic_draft: dict
+    uniconta_draft: dict
+    bc_ekomplet_draft: dict
     n8n_webhook_payload: dict
     supplier_dispute_message_da: str | None = None
     supplier_dispute_message_fr: str | None = None

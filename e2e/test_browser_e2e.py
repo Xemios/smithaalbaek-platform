@@ -513,6 +513,18 @@ def test_faktura_auditor_end_to_end_flow(page: Page, service_urls: dict[str, str
         re.compile(r"reklamation|kreditnota|fakturakontrol|moms", re.IGNORECASE)
     )
 
+    page.locator("#tab-uniconta").click()
+    expect(page.locator("#tab-uniconta")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#panel-export")).to_have_attribute("aria-labelledby", "tab-uniconta")
+    expect(page.locator("#export-preview")).to_contain_text("dk.smithaalbaek.uniconta.gl-daily-journal-draft.v1")
+    expect(page.locator("#export-preview")).to_contain_text("csvPreview")
+
+    page.locator("#tab-bc-ekomplet").click()
+    expect(page.locator("#tab-bc-ekomplet")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#panel-export")).to_have_attribute("aria-labelledby", "tab-bc-ekomplet")
+    expect(page.locator("#export-preview")).to_contain_text("dk.smithaalbaek.erp.bc-ekomplet-purchase-draft.v1")
+    expect(page.locator("#export-preview")).to_contain_text("E-Komplet")
+
     page.locator("#tab-economic").click()
     expect(page.locator("#tab-economic")).to_have_attribute("aria-selected", "true")
     expect(page.locator("#panel-export")).to_have_attribute("aria-labelledby", "tab-economic")
