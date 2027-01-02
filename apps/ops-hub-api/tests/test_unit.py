@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -70,6 +71,25 @@ def test_onnx_embedding_is_768_dim_normalised_and_multilingual_da_en_fr(monkeypa
         assert embeddings.cosine(vat_en, vat_fr) > 0.7
         assert embeddings.cosine(vat_da, vat_fr) > embeddings.cosine(vat_da, restic_en) + 0.25
         assert embeddings.cosine(vat_en, vat_fr) > embeddings.cosine(vat_en, restic_en) + 0.35
+    finally:
+        get_settings.cache_clear()
+
+
+def test_onnx_embed_many_is_thread_safe_under_concurrent_calls(monkeypatch):
+    """Concurrent ThreadPoolExecutor calls to embed_many() serialize cleanly and stay deterministic."""
+    _use_embedding_provider(monkeypatch, "onnx")
+    batch = [
+        "Hvilken momssats gælder for danske fakturaer?",
+        "How is VAT calculated on a Danish invoice?",
+    ]
+    try:
+        baseline = embeddings.embed_many(batch)
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(lambda _: embeddings.embed_many(batch), range(6)))
+        assert len(results) == 6
+        for result in results:
+            assert result == baseline
+            assert all(len(vec) == embeddings.EMBEDDING_DIM == 768 for vec in result)
     finally:
         get_settings.cache_clear()
 

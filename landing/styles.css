@@ -410,6 +410,65 @@ code {
   color: var(--text);
 }
 
+.oss-box {
+  margin-top: 1.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  background: #fbfcfd;
+}
+.oss-box__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.9rem;
+}
+.oss-box__head h3 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+.oss-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 1rem;
+}
+.oss-item {
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+}
+.oss-item__top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.38rem;
+  margin-bottom: 0.55rem;
+}
+.oss-item__pr {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.oss-item__pr:hover { text-decoration: underline; }
+.oss-item p {
+  margin: 0;
+  font-size: 0.89rem;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: break-word;
+}
+.oss-item code { overflow-wrap: anywhere; }
+
 .contact-profile {
   display: flex;
   align-items: center;
