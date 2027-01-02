@@ -2,7 +2,7 @@
 #   docker build -t smithaalbaek-ops-hub-api .                 (runtime, default/last stage)
 #   docker build --target test -t smithaalbaek-ops-hub-api:test . && docker run --rm smithaalbaek-ops-hub-api:test
 
-FROM python:3.12-slim AS base
+FROM python:3.15-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
