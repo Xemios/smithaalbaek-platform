@@ -490,6 +490,25 @@ def test_faktura_auditor_end_to_end_flow(page: Page, service_urls: dict[str, str
     expect(page.locator("#panel-export")).to_have_attribute("aria-labelledby", "tab-economic")
     expect(page.locator("#export-preview")).to_contain_text("financeVouchers")
 
+    # Select 4th sample (Peppol BIS 3.0 <CreditNote> with line-level AllowanceCharge)
+    with page.expect_response(lambda r: "/api/audit" in r.url and r.request.method == "POST") as cn_resp_info:
+        page.locator("#sample-buttons button").nth(3).click()
+    assert cn_resp_info.value.status == 200
+    expect(page.locator("#invoice-standard-label")).to_contain_text("KRN-2027-0194")
+    expect(page.locator("#overall-badge")).to_contain_text("Godkendt kreditnota")
+    expect(page.locator("#export-preview")).to_contain_text("supplierCreditNote")
+
+    # Verify ?lang=en bilingual UI + zero horizontal overflow at 320px & 1280px
+    page.goto(f"{base_url}/?lang=en", wait_until="load")
+    assert page.locator("html").get_attribute("lang") == "en"
+    expect(page.locator("#lang-en-btn")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("h1")).to_contain_text("Invoice & Discount Auditor")
+    _assert_no_horizontal_overflow(page, "faktura-en")
+
+    # Switch back to DA for malformed-XML error-handling test below
+    page.goto(f"{base_url}/?lang=da", wait_until="load")
+    expect(page.locator("#results-section")).to_be_visible()
+
     # Confirm zero console/page/HTTP errors across all happy-path interactions.
     assert failed_responses == [], f"Unexpected HTTP >=400 responses on faktura-auditor: {failed_responses}"
     assert console_errors == [], f"Unexpected console errors on faktura-auditor: {console_errors}"
@@ -590,6 +609,26 @@ def test_ordre_parser_end_to_end_flow(page: Page, service_urls: dict[str, str]) 
     expect(page.locator("#tab-economic")).to_have_attribute("aria-selected", "true")
     expect(page.locator("#panel-export")).to_have_attribute("aria-labelledby", "tab-economic")
     expect(page.locator("#export-preview")).to_contain_text("lines")
+
+    # Select 4th sample (FR/EN B2B export order with EAN-13 & French pack multiplier)
+    with page.expect_response(lambda r: "/api/parse" in r.url and r.request.method == "POST") as fr_resp_info:
+        page.locator("#sample-buttons button").nth(3).click()
+    assert fr_resp_info.value.status == 200
+    expect(page.locator("#order-meta-eyebrow")).to_contain_text("PO-FR-2027-0412")
+    expect(page.locator("#lines-tbody")).to_contain_text("VVS-773100")
+    expect(page.locator("#lines-tbody")).to_contain_text("VVS-118450")
+    expect(page.locator("#lines-tbody")).to_contain_text("VVS-309210")
+
+    # Verify ?lang=en bilingual UI + zero horizontal overflow at 320px & 1280px
+    page.goto(f"{base_url}/?lang=en", wait_until="load")
+    assert page.locator("html").get_attribute("lang") == "en"
+    expect(page.locator("#lang-en-btn")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("h1")).to_contain_text("Structured ERP Draft")
+    _assert_no_horizontal_overflow(page, "ordre-en")
+
+    # Return to DA for edge-case assertions below
+    page.goto(f"{base_url}/?lang=da", wait_until="load")
+    expect(page.locator("#results-section")).to_be_visible()
 
     # Edge-case email with thousands separator (1.000 stk) and unit mismatch (10 m vs RL).
     page.locator("#email-body").fill("- 1.000 stk VVS-309210\n- 10 m NOIKLX 5G2,5\nLevering 2027-01-12")

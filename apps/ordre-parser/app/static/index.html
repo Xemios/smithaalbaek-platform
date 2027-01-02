@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dansk B2B Ordre-mail → ERP-kladde &amp; QA-kontrol | Calvin Smith Aalbaek</title>
-  <meta name="description" content="Interaktiv dansk demo: omdan ustrukturerede B2B ordre-mails til struktureret ERP-kladde JSON (e-conomic, Business Central, Uniconta) med automatiske QA-afvigelsesflag.">
+  <meta name="description" content="Interaktiv demo: omdan ustrukturerede B2B ordre-mails (DA / EN / FR, inkl. EAN-13 &amp; pakkemultiplikatorer) til struktureret ERP-kladde JSON med automatiske QA-afvigelsesflag.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Calvin Smith Aalbaek">
   <meta property="og:locale" content="da_DK">
   <meta property="og:url" content="https://ordre.smithaalbaek.dk/">
   <meta property="og:title" content="Dansk B2B Ordre-mail → ERP-kladde &amp; QA-kontrol">
-  <meta property="og:description" content="Interaktiv dansk demo: omdan rodede B2B ordre-mails til struktureret ERP-kladde JSON med automatiske QA-afvigelsesflag.">
+  <meta property="og:description" content="Interaktiv demo: omdan rodede B2B ordre-mails til struktureret ERP-kladde JSON med automatiske QA-afvigelsesflag.">
   <meta property="og:image" content="https://smithaalbaek.dk/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Calvin Smith Aalbaek — Dansk B2B Ordre-mail til ERP-kladde &amp; QA">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Dansk B2B Ordre-mail → ERP-kladde &amp; QA-kontrol">
-  <meta name="twitter:description" content="Interaktiv dansk demo: omdan rodede B2B ordre-mails til struktureret ERP-kladde JSON med automatiske QA-afvigelsesflag.">
+  <meta name="twitter:description" content="Interaktiv demo: omdan rodede B2B ordre-mails til struktureret ERP-kladde JSON med automatiske QA-afvigelsesflag.">
   <meta name="twitter:image" content="https://smithaalbaek.dk/og-card.png">
   <meta name="twitter:image:alt" content="Calvin Smith Aalbaek — Dansk B2B Ordre-mail til ERP-kladde &amp; QA">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -25,16 +25,20 @@
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Spring til hovedindhold</a>
+  <a class="skip-link" href="#main-content" data-i18n="skip">Spring til hovedindhold</a>
 
   <div class="demo-banner" role="region" aria-label="Demo-oplysning">
     <div class="container demo-banner__inner">
-      <p class="demo-banner__text">Interaktiv demo (fiktive data) — Calvin Smith Aalbaek</p>
+      <p class="demo-banner__text" data-i18n="banner">Interaktiv demo (fiktive data) — Calvin Smith Aalbaek</p>
       <nav class="demo-banner__nav" aria-label="Hurtignavigation">
-        <a href="https://smithaalbaek.dk">← Oversigt</a>
-        <a href="https://faktura.smithaalbaek.dk">Fakturarevisor demo</a>
-        <a href="https://hub.smithaalbaek.dk">Ops &amp; RAG Hub</a>
+        <a id="nav-home" href="https://smithaalbaek.dk" data-i18n="navHome">← Oversigt</a>
+        <a id="nav-faktura" href="https://faktura.smithaalbaek.dk" data-i18n="navFaktura">Fakturarevisor demo</a>
+        <a id="nav-hub" href="https://hub.smithaalbaek.dk" data-i18n="navHub">Ops &amp; RAG Hub</a>
         <a href="/api/docs">OpenAPI</a>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" id="lang-da-btn" lang="da" aria-pressed="true">DA</button>
+          <button type="button" class="lang-btn" id="lang-en-btn" lang="en" aria-pressed="false">EN</button>
+        </div>
       </nav>
     </div>
   </div>
@@ -43,15 +47,15 @@
     <div class="container header-grid">
       <div>
         <p class="eyebrow">Ordre-mail → ERP-kladde · e-conomic · Business Central · Uniconta · n8n</p>
-        <h1>Dansk B2B Ordre-mail til ERP-kladde &amp; QA</h1>
-        <p class="lead">
-          Udtrækker varenumre (SKU), antal, pakkemultiplikatorer, leveringsdato, byggepladsadresse og PO-reference fra ustrukturerede danske bestillingsmails — og markerer automatisk usikre linjer før ERP-oprettelse.
+        <h1 data-i18n="heroTitle">Dansk B2B Ordre-mail til ERP-kladde &amp; QA</h1>
+        <p class="lead" data-i18n="heroLead">
+          Udtrækker varenumre (SKU / EAN-13), antal, pakkemultiplikatorer, leveringsdato, adresse og PO-reference fra ustrukturerede B2B-bestillingsmails (DA / EN / FR) — og markerer automatisk usikre linjer før ERP-oprettelse.
         </p>
       </div>
       <div class="header-meta" aria-label="Nøglefunktioner">
-        <div class="meta-chip">Deterministisk parsing uden AI-hallucination</div>
-        <div class="meta-chip">Automatiske QA-afvigelsesflag</div>
-        <div class="meta-chip">Eksport til e-conomic, BC/Uniconta &amp; n8n</div>
+        <div class="meta-chip" data-i18n="chip1">Deterministisk parsing (DA / EN / FR)</div>
+        <div class="meta-chip" data-i18n="chip2">EAN-13, pakkemultiplikator &amp; QA-flag</div>
+        <div class="meta-chip" data-i18n="chip3">Eksport til e-conomic, BC/Uniconta &amp; n8n</div>
       </div>
     </div>
   </header>
@@ -60,8 +64,8 @@
     <section class="card" aria-labelledby="input-heading">
       <div class="card__header">
         <div>
-          <h2 id="input-heading">1. Vælg dansk prøve-mail eller indtast egen bestilling</h2>
-          <p class="muted">1-klik realistiske danske B2B-eksempler — test også gerne din egen rodede mailtekst.</p>
+          <h2 id="input-heading" data-i18n="sec1Title">1. Vælg prøve-mail eller indtast egen bestilling</h2>
+          <p class="muted" data-i18n="sec1Sub">1-klik realistiske B2B-eksempler (dansk + international FR/EN eksportordre) — test også gerne din egen mailtekst.</p>
         </div>
         <button type="button" id="toggle-catalog-btn" class="btn btn--secondary" aria-expanded="false" aria-controls="catalog-panel">
           Vis fiktivt varekatalog (10 varer)
@@ -72,18 +76,18 @@
 
       <div id="catalog-panel" class="catalog-panel" hidden>
         <div class="catalog-panel__head">
-          <h3>Syntetisk ERP-varekatalog &amp; kunder (til opslag i demoen)</h3>
-          <p class="muted small">Kendte kunder: K-1042 (@fjordensvvs-demo.dk), K-1088 (@limfjordel-demo.dk), K-1120 (@jyskmontage-demo.dk)</p>
+          <h3 data-i18n="catTitle">Syntetisk ERP-varekatalog &amp; kunder (til opslag i demoen)</h3>
+          <p class="muted small" data-i18n="catCustomers">Kendte kunder: K-1042 (@fjordensvvs-demo.dk), K-1088 (@limfjordel-demo.dk), K-1120 (@jyskmontage-demo.dk), K-1250 (@lyonthermique-demo.fr)</p>
         </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
                 <th scope="col">SKU</th>
-                <th scope="col">Varebeskrivelse</th>
-                <th scope="col">Enhed</th>
-                <th scope="col" class="num">Enhedspris</th>
-                <th scope="col">Genkendte søgeord / aliaser</th>
+                <th scope="col" data-i18n="thDesc">Varebeskrivelse</th>
+                <th scope="col" data-i18n="thUnit">Enhed</th>
+                <th scope="col" class="num" data-i18n="thPrice">Enhedspris</th>
+                <th scope="col" data-i18n="thAliases">Genkendte søgeord / EAN-13 / aliaser</th>
               </tr>
             </thead>
             <tbody id="catalog-tbody"></tbody>
@@ -94,19 +98,19 @@
       <form id="order-form" class="order-form" novalidate>
         <div class="form-row">
           <div class="form-field">
-            <label for="sender-input">Afsender-mail</label>
+            <label for="sender-input" data-i18n="lblSender">Afsender-mail</label>
             <input id="sender-input" type="email" placeholder="f.eks. indkoeb@fjordensvvs-demo.dk">
           </div>
           <div class="form-field">
-            <label for="subject-input">Emnefelt</label>
+            <label for="subject-input" data-i18n="lblSubject">Emnefelt</label>
             <input id="subject-input" type="text" placeholder="f.eks. Bestilling til pladsen">
           </div>
           <div class="form-field">
-            <label for="refdate-input">Modtagelsesdato</label>
+            <label for="refdate-input" data-i18n="lblRefDate">Modtagelsesdato</label>
             <input id="refdate-input" type="date" value="2027-01-04">
           </div>
           <div class="form-field">
-            <label for="erp-select">Mål-ERP</label>
+            <label for="erp-select" data-i18n="lblErp">Mål-ERP</label>
             <select id="erp-select">
               <option value="economic">e-conomic</option>
               <option value="business_central">Business Central</option>
@@ -116,13 +120,13 @@
         </div>
 
         <div class="form-field">
-          <label for="email-body">Dansk ordre-mail (brødtekst)</label>
-          <textarea id="email-body" rows="6" placeholder="Indsæt dansk ordre-mail her..."></textarea>
+          <label for="email-body" data-i18n="lblBody">B2B ordre-mail (brødtekst)</label>
+          <textarea id="email-body" rows="6" placeholder="Indsæt ordre-mail her..."></textarea>
         </div>
 
         <div class="action-bar">
-          <button type="submit" id="parse-btn" class="btn btn--primary">Udtræk ordre &amp; kør QA-kontrol</button>
-          <button type="button" id="clear-btn" class="btn btn--ghost">Ryd felter</button>
+          <button type="submit" id="parse-btn" class="btn btn--primary" data-i18n="btnParse">Udtræk ordre &amp; kør QA-kontrol</button>
+          <button type="button" id="clear-btn" class="btn btn--ghost" data-i18n="btnClear">Ryd felter</button>
           <span id="form-status" class="form-status" role="status" aria-live="polite"></span>
         </div>
       </form>
@@ -133,7 +137,7 @@
         <div class="card__header">
           <div>
             <p class="eyebrow" id="order-meta-eyebrow">Resultat</p>
-            <h2 id="results-heading">2. Struktureret ordreoverblik &amp; QA-status</h2>
+            <h2 id="results-heading" data-i18n="sec2Title">2. Struktureret ordreoverblik &amp; QA-status</h2>
           </div>
           <div id="overall-badge" class="status-pill"></div>
         </div>
@@ -144,23 +148,23 @@
       </div>
 
       <div class="card" aria-labelledby="flags-heading">
-        <h2 id="flags-heading">QA-afvigelsesflag &amp; undtagelser</h2>
+        <h2 id="flags-heading" data-i18n="flagsTitle">QA-afvigelsesflag &amp; undtagelser</h2>
         <div id="flags-list" class="findings-list"></div>
       </div>
 
       <div class="card" aria-labelledby="lines-heading">
-        <h2 id="lines-heading">Udtrukne ordrelinjer</h2>
+        <h2 id="lines-heading" data-i18n="linesTitle">Udtrukne ordrelinjer</h2>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
                 <th scope="col">#</th>
-                <th scope="col">SKU &amp; katalogmatch</th>
-                <th scope="col" class="num">Antal</th>
-                <th scope="col" class="num">Enhedspris</th>
-                <th scope="col" class="num">Linjetotal</th>
-                <th scope="col">Sikkerhed</th>
-                <th scope="col">Status</th>
+                <th scope="col" data-i18n="thSkuMatch">SKU &amp; katalogmatch</th>
+                <th scope="col" class="num" data-i18n="thQty">Antal</th>
+                <th scope="col" class="num" data-i18n="thUnitPrice">Enhedspris</th>
+                <th scope="col" class="num" data-i18n="thTotal">Linjetotal</th>
+                <th scope="col" data-i18n="thConf">Sikkerhed</th>
+                <th scope="col" data-i18n="thStatus">Status</th>
               </tr>
             </thead>
             <tbody id="lines-tbody"></tbody>
@@ -171,23 +175,23 @@
       <div class="card" aria-labelledby="exports-heading">
         <div class="card__header">
           <div>
-            <h2 id="exports-heading">3. ERP-kladde &amp; n8n Webhook JSON</h2>
-            <p class="muted">Klar til direkte opslag/oprettelse i ERP eller routing til salgs-QA i n8n.</p>
+            <h2 id="exports-heading" data-i18n="sec3Title">3. ERP-kladde &amp; n8n Webhook JSON</h2>
+            <p class="muted" data-i18n="sec3Sub">Klar til direkte opslag/oprettelse i ERP eller routing til salgs-QA i n8n.</p>
           </div>
           <div class="export-actions">
-            <button type="button" id="copy-export-btn" class="btn btn--secondary">Kopiér JSON</button>
-            <button type="button" id="download-export-btn" class="btn btn--secondary">Download JSON</button>
+            <button type="button" id="copy-export-btn" class="btn btn--secondary" data-i18n="btnCopy">Kopiér JSON</button>
+            <button type="button" id="download-export-btn" class="btn btn--secondary" data-i18n="btnDownload">Download JSON</button>
           </div>
         </div>
 
         <div class="tabs" role="tablist" aria-label="Eksportformater">
-          <button type="button" role="tab" id="tab-economic" tabindex="0" aria-selected="true" aria-controls="panel-export" data-export="economic" class="tab is-active">
+          <button type="button" role="tab" id="tab-economic" tabindex="0" aria-selected="true" aria-controls="panel-export" data-export="economic" class="tab is-active" data-i18n="tabEco">
             e-conomic Ordrekladde
           </button>
           <button type="button" role="tab" id="tab-bc" tabindex="-1" aria-selected="false" aria-controls="panel-export" data-export="bc" class="tab">
             Business Central / Uniconta
           </button>
-          <button type="button" role="tab" id="tab-n8n" tabindex="-1" aria-selected="false" aria-controls="panel-export" data-export="n8n" class="tab">
+          <button type="button" role="tab" id="tab-n8n" tabindex="-1" aria-selected="false" aria-controls="panel-export" data-export="n8n" class="tab" data-i18n="tabN8n">
             n8n Webhook Payload
           </button>
         </div>
@@ -201,10 +205,10 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>Bygget af <strong>Calvin Smith Aalbaek</strong> · 100 % fiktive danske testdata · Ingen data gemmes på serveren.</p>
+      <p data-i18n="footerCopy">Bygget af Calvin Smith Aalbaek · 100 % fiktive danske testdata · Ingen data gemmes på serveren.</p>
       <p>
-        <a href="https://smithaalbaek.dk">smithaalbaek.dk</a> ·
-        <a href="https://faktura.smithaalbaek.dk">faktura.smithaalbaek.dk</a> ·
+        <a id="footer-home" href="https://smithaalbaek.dk">smithaalbaek.dk</a> ·
+        <a id="footer-faktura" href="https://faktura.smithaalbaek.dk">faktura.smithaalbaek.dk</a> ·
         <a href="https://github.com/Xemios/smithaalbaek-platform">GitHub</a>
       </p>
     </div>
