@@ -248,11 +248,15 @@ def test_empty_env_vars_behave_like_unset(settings_env):
     from app import llm
     from app.config import get_settings
 
-    settings_env(WEBHOOK_HMAC_SECRET="", LLM_PROVIDER="", GEMINI_API_KEY="", GEMINI_MODEL="", OTEL_EXPORTER_OTLP_ENDPOINT="  ",
+    settings_env(WEBHOOK_HMAC_SECRET="", LLM_PROVIDER="", EMBEDDING_PROVIDER="", EMBEDDING_MODEL="",
+                 FASTEMBED_CACHE_PATH="", GEMINI_API_KEY="", GEMINI_MODEL="", OTEL_EXPORTER_OTLP_ENDPOINT="  ",
                  FAKTURA_URL="", ALLOW_DEMO_SIGNER="", MAX_ROWS_PER_TABLE="")
     s = get_settings()
     assert s.using_sandbox_secret and s.demo_signer_enabled and not s.allow_demo_signer
     assert s.llm_provider == "deterministic" and s.gemini_api_key is None and s.gemini_model == "gemini-2.0-flash"
+    assert s.embedding_provider == "onnx"
+    assert s.embedding_model == "sentence-transformers/distiluse-base-multilingual-cased-v2"
+    assert s.fastembed_cache_path
     assert s.otel_endpoint is None
     assert s.faktura_url == "http://faktura-auditor:8000/health"
     assert s.max_rows_per_table == 100

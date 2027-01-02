@@ -5,6 +5,7 @@ SQLAlchemy==2.0.36
 psycopg[binary]==3.2.3
 alembic==1.14.0
 pgvector==0.3.6
+fastembed==0.10.1
 prometheus-client==0.21.1
 opentelemetry-api==1.29.0
 opentelemetry-sdk==1.29.0

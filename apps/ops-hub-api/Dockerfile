@@ -7,7 +7,9 @@ FROM python:3.12-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    FASTEMBED_CACHE_PATH=/opt/fastembed_cache \
+    EMBEDDING_PROVIDER=onnx
 
 WORKDIR /app
 
@@ -20,6 +22,15 @@ COPY alembic.ini pyproject.toml ./
 COPY alembic ./alembic
 COPY app ./app
 COPY evals ./evals
+
+# Bake the quantized multilingual CPU ONNX embedding model at build time so hardened
+# read_only: true production containers perform zero runtime downloads and zero writes outside /tmp.
+RUN mkdir -p /opt/fastembed_cache \
+    && python -c "from app.embeddings import prefetch_onnx_model; prefetch_onnx_model('/opt/fastembed_cache')" \
+    && chown -R root:root /opt/fastembed_cache \
+    && chmod -R a+rX /opt/fastembed_cache
+
+ENV HF_HUB_OFFLINE=1
 
 # ---------------------------------------------------------------------------------------------
 FROM base AS test

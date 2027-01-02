@@ -26,7 +26,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-EMBEDDING_DIM = 64
+from .embeddings import EMBEDDING_DIM
 
 TSV_EXPRESSION = (
     "setweight(to_tsvector('simple', coalesce(section, '')), 'A') || "

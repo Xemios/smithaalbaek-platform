@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP Engineering (Aarhus)</title>
-  <meta name="description" content="Ingeniør- og automatiseringsportefølje for Calvin Smith Aalbaek (Aarhus): tre kørende produktionsapplikationer i Python/FastAPI, strict TypeScript/React, PostgreSQL/pgvector og Power Automate / Make / n8n.">
+  <meta name="description" content="Ingeniør- og automatiseringsportefølje for Calvin Smith Aalbaek (Aarhus): tre kørende produktionsapplikationer i Python/FastAPI, strict TypeScript/React, PostgreSQL/pgvector med multilinguale ONNX-embeddings, OIOUBL/Peppol/Factur-X e-fakturering og Power Automate / Make / n8n.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="canonical" href="https://smithaalbaek.dk/">
@@ -16,13 +16,13 @@
   <meta property="og:locale" content="da_DK">
   <meta property="og:locale:alternate" content="en_US">
   <meta property="og:title" content="Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP Engineering">
-  <meta property="og:description" content="Tre live produktionsapplikationer: Hybrid RAG &amp; Idempotent Webhook Hub (PostgreSQL 16 + pgvector + React 19/TS), OIOUBL/Peppol XML-fakturarevisor og B2B-ordremail til ERP-kladde — bakket op af Azure Terraform, Helm/K8s og 6-jobs DevSecOps CI.">
+  <meta property="og:description" content="Tre live produktionsapplikationer: Hybrid RAG (ONNX fastembed + pgvector) &amp; Idempotent Webhook Hub, OIOUBL/Peppol/Factur-X e-fakturarevisor (DA/EN/FR) og B2B-ordremail til ERP-kladde — bakket op af valideret Azure Terraform, Helm/K8s og 6-jobs DevSecOps CI.">
   <meta property="og:url" content="https://smithaalbaek.dk/">
   <meta property="og:image" content="https://smithaalbaek.dk/og-card.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP Engineering: 3 Live Produktions-Apps, Postgres/pgvector · React/TS, 135 Tests · 6-Jobs CI">
+  <meta property="og:image:alt" content="Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP Engineering: 3 Live Produktions-Apps, Postgres/pgvector · React/TS, 6-Jobs DevSecOps CI">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Calvin Smith Aalbaek — AI/RAG, Automatisering &amp; ERP Engineering">
   <meta name="twitter:description" content="Tre kørende applikationer i Python/FastAPI, strict TypeScript/React, PostgreSQL 16 (pgvector) og Power Automate / Make / n8n med fuld kildekode og 6-jobs CI.">
@@ -54,14 +54,19 @@
         <div class="hero__identity">
           <img class="hero__avatar" src="/calvin-headshot.jpg" alt="Portræt af Calvin Smith Aalbaek" width="84" height="84">
           <div class="hero__identity-text">
-            <p class="eyebrow">Aarhus · Fuldtid Hybrid / Remote · AI/RAG, Automatisering &amp; ERP Engineering</p>
+            <p class="eyebrow">Aarhus · Fuldtid · Betalt deltid (15–25 t/u) · Betalt 1–2 ugers prøvesprint</p>
             <p class="hero__identity-name">Calvin Smith Aalbaek · <a href="https://cal.com/smithaalbaek">Book 15-min snak (Cal.com)</a> · <a href="https://www.linkedin.com/in/smithaalbaek/">LinkedIn</a></p>
           </div>
         </div>
         <h1>Driftssikker back-office-automatisering, Hybrid RAG og ERP-integrationer.</h1>
         <p class="hero__lead">
-          Jeg arkitekterer, bygger, tester og drifter produktionsklare integrations-, AI- og automatiseringssystemer i Python/FastAPI, strict TypeScript/React, PostgreSQL (<code>pgvector</code>) og Microsoft Power Automate / Make / n8n — med deterministiske kvalitetsgates og fuld åben kildekode.
+          Jeg arkitekterer, bygger, tester og drifter produktionsklare integrations-, AI- og automatiseringssystemer i Python/FastAPI, strict TypeScript/React, PostgreSQL (<code>pgvector</code> + neural ONNX) og Microsoft Power Automate / Make / n8n — med deterministiske kvalitetsgates og fuld åben kildekode.
         </p>
+        <ul class="hiring-doors" aria-label="Betalte samarbejdsformer">
+          <li><strong>1.</strong> Fuldtid (Hybrid Aarhus 1–3 d/u eller Remote EU)</li>
+          <li><strong>2.</strong> Betalt deltid (15–25 t/u)</li>
+          <li><strong>3.</strong> Betalt 1–2 ugers prøvesprint (15–20 t · Factofly / Worksome / CVR)</li>
+        </ul>
         <div class="hero__actions">
           <a class="btn btn--primary" href="#demoer">Åbn live apps &amp; demoer ↓</a>
           <a class="btn btn--secondary" href="/Calvin-Smith-Aalbaek-Profil-og-Projekter.pdf">Hent 1-sides PDF (DA)</a>
@@ -69,9 +74,12 @@
         <ul class="trust-strip" aria-label="Tekniske kendetegn og sprog">
           <li><strong>Dansk, engelsk &amp; fransk (modersmål)</strong></li>
           <li>100 % fiktive danske testdata · hærdede containere</li>
-          <li>6-jobs DevSecOps CI (<code>pytest</code>, <code>Vitest</code>, Playwright E2E)</li>
-          <li>Azure Terraform, Helm/K8s &amp; ADR på <a href="https://github.com/Xemios/smithaalbaek-platform">GitHub</a></li>
+          <li>6-jobs DevSecOps CI (149 tests + 4/4 Playwright E2E)</li>
+          <li>Valideret Azure Terraform, Helm/K8s &amp; ADR på <a href="https://github.com/Xemios/smithaalbaek-platform">GitHub</a></li>
         </ul>
+        <p class="timeline-strip">
+          <strong>Selvstændig software- &amp; automatiseringsingeniør (2021–nu, Aarhus):</strong> Flerårig selvlært baggrund inden for Linux, Python/API-scripting, SQL, infrastruktur og workflow-automatisering, kulminerende i produktionssuiten <code>smithaalbaek-platform</code>. Modersmålstalende på dansk, engelsk og fransk (opvokset i Skotland, Frankrig og Danmark).
+        </p>
       </div>
     </section>
 
@@ -95,7 +103,7 @@
               Tosproget (DA/EN) drifts-, AI- og integrationshub i strict TypeScript/React 19 og FastAPI oven på PostgreSQL 16 (<code>pgvector</code> + Alembic-migreringer).
             </p>
             <ul class="check-list">
-              <li>Hybrid RAG (<code>tsvector</code> GIN + <code>pgvector</code> RRF), ekstraktiv kildevalidering, prompt-injection-værn og automatiseret eval-scorecard</li>
+              <li>Hybrid RAG (<code>tsvector</code> GIN + multilinguale ONNX-embeddings via <code>fastembed</code> &amp; <code>pgvector</code> HNSW RRF), ekstraktiv kildevalidering og deterministisk CI-eval-harness</li>
               <li>HMAC-SHA256 webhook-kontrol, PostgreSQL <code>UNIQUE</code>-idempotens samt Dead-Letter Queue (DLQ) med 1-kliks genafspilning</li>
               <li>Live telemetri (Prometheus / OpenTelemetry) og JSON-blueprints til Power Automate, Make og n8n</li>
             </ul>
@@ -108,18 +116,18 @@
 
           <article class="demo-card">
             <div class="demo-card__top">
-              <span class="tag">OIOUBL 2.02 · Peppol BIS 3.0</span>
-              <span class="status-dot">Live</span>
+              <span class="tag">OIOUBL · Peppol · Factur-X</span>
+              <span class="status-dot">DA / EN / FR</span>
             </div>
             <h3>Faktura- og rabataftalerevisor</h3>
             <p class="demo-card__url">faktura.smithaalbaek.dk</p>
             <p>
-              Læser danske OIOUBL- og Peppol XML-leverandørfakturaer med XXE-sikret <code>defusedxml</code> og kontrollerer hver varelinje mod grossist-rabataftaler.
+              Tresproget (<code>DA / EN / FR</code>) revisor til danske og europæiske leverandørfakturaer (OIOUBL 2.02, Peppol BIS 3.0 &amp; fransk <strong>Factur-X CII / PDF/A-3</strong>) med XXE-sikret <code>defusedxml</code> og aftalekontrol.
             </p>
             <ul class="check-list">
-              <li>Eksakt <code>Decimal</code>-regning afslører overfakturering, manglende rabatter og uaftalte gebyrer i DKK</li>
-              <li>Kontrollerer 25 % dansk moms og regnestykker på linje- og hovedniveau uden LLM-gæt</li>
-              <li>Genererer e-conomic-leverandørkladde (JSON), n8n-webhook og dansk reklamationsmail</li>
+              <li>Eksakt <code>Decimal</code>-regning afslører overfakturering, manglende rabatter og uaftalte gebyrer i DKK/EUR</li>
+              <li>Kontrollerer deklareret moms/TVA (bl.a. 25 % DK og 20 % FR) på linje- og hovedniveau uden LLM-gæt</li>
+              <li>Genererer udkast/JSON-skema til e-conomic, n8n-webhook og reklamationsmail på DA/EN/FR</li>
             </ul>
             <div class="demo-card__actions">
               <a class="btn btn--primary" href="https://faktura.smithaalbaek.dk">Prøv live demo →</a>
@@ -140,7 +148,7 @@
             <ul class="check-list">
               <li>Udtrækker SKU, pakkemultiplikatorer (<em>"2 kasser à 10"</em>), PO-nr. og byggepladsadresse</li>
               <li>Markerer usikre linjer (<em>"samme som sidst"</em>), enhedsafvigelser, hasteordrer og særrabat</li>
-              <li>Eksporterer direkte til e-conomic, Business Central / Uniconta og n8n-webhook</li>
+              <li>Eksporterer udkasts- og JSON-skemaer til e-conomic, Business Central / Uniconta og n8n-webhook</li>
             </ul>
             <div class="demo-card__actions">
               <a class="btn btn--primary" href="https://ordre.smithaalbaek.dk">Prøv live demo →</a>
@@ -188,21 +196,21 @@
           <article class="offer-card">
             <h3>1. AI, Hybrid RAG &amp; automatisering</h3>
             <p>
-              Kilde-forankret Hybrid RAG (<code>pgvector</code> + leksikalsk RRF) med automatisk evaluerings-harness og prompt-injection-værn — koblet med deterministiske regler og human-in-the-loop godkendelse i Power Automate, Make eller n8n.
+              Kilde-forankret Hybrid RAG (<code>fastembed</code> ONNX + <code>pgvector</code> HNSW + leksikalsk RRF) med deterministisk CI-evalueringsharness og prompt-injection-værn — koblet med human-in-the-loop godkendelse i Power Automate, Make eller n8n.
             </p>
           </article>
 
           <article class="offer-card">
             <h3>2. Webhooks, e-fakturering &amp; ERP</h3>
             <p>
-              Idempotente, HMAC-signerede webhook-pipelines med Dead-Letter Queue &amp; replay samt linjekontrol af OIOUBL 2.02 / Peppol BIS 3.0 XML-fakturaer mod e-conomic, Business Central og Uniconta.
+              Idempotente, HMAC-signerede webhook-pipelines med Dead-Letter Queue &amp; replay samt linjekontrol af OIOUBL 2.02, Peppol BIS 3.0 og fransk Factur-X (CII &amp; PDF/A-3) med udkast/JSON-skemaer til e-conomic, Business Central og Uniconta.
             </p>
           </article>
 
           <article class="offer-card">
             <h3>3. Cloud IaC, sikker drift &amp; QA</h3>
             <p>
-              Hærdet Linux/Docker-drift (<code>cap_drop: [ALL]</code>), Azure Terraform, Kubernetes/Helm-manifester, Prometheus/OpenTelemetry-observability, fuld CI-testdækning (<code>pytest</code>, <code>Vitest</code>, Playwright E2E) og WCAG 2.1 AA.
+              Hærdet produktions-Linux/Docker-drift (<code>cap_drop: [ALL]</code>, Caddy HTTP/3), valideret Azure Terraform &amp; Kubernetes/Helm IaC, Prometheus/OpenTelemetry-observability, fuld CI-testdækning (<code>pytest</code>, <code>Vitest</code>, Playwright E2E) og WCAG 2.1 AA.
             </p>
           </article>
         </div>
@@ -234,10 +242,10 @@
           <div class="stack-group">
             <h3>Cloud, DevOps, SRE &amp; QA</h3>
             <div class="chip-list">
-              <span class="chip">Terraform (Microsoft Azure)</span>
-              <span class="chip">Kubernetes &amp; Helm</span>
-              <span class="chip">Docker &amp; Compose</span>
+              <span class="chip">Docker &amp; Compose (prod)</span>
               <span class="chip">Ubuntu 24.04 / Caddy HTTPS</span>
+              <span class="chip">Terraform (Azure IaC · valideret)</span>
+              <span class="chip">Kubernetes &amp; Helm (valideret)</span>
               <span class="chip">Prometheus &amp; Grafana</span>
               <span class="chip">OpenTelemetry</span>
               <span class="chip">pytest / Vitest / Playwright</span>
@@ -247,15 +255,15 @@
           </div>
 
           <div class="stack-group">
-            <h3>Workflows, ERP &amp; e-handel</h3>
+            <h3>Workflows, E-fakturering &amp; ERP</h3>
             <div class="chip-list">
               <span class="chip">Power Automate</span>
               <span class="chip">n8n &amp; Make.com</span>
               <span class="chip">OIOUBL 2.02 / Peppol 3.0</span>
-              <span class="chip">e-conomic</span>
-              <span class="chip">Business Central</span>
-              <span class="chip">Uniconta / Tracezilla</span>
-              <span class="chip">Minuba / Ordrestyring</span>
+              <span class="chip">Factur-X (CII &amp; PDF/A-3)</span>
+              <span class="chip">e-conomic (draft JSON)</span>
+              <span class="chip">Business Central (skema)</span>
+              <span class="chip">Uniconta (skema)</span>
               <span class="chip">Shopify / WooCommerce</span>
             </div>
           </div>
@@ -269,12 +277,12 @@
           <div class="contact-profile">
             <img class="contact-avatar" src="/calvin-headshot.jpg" alt="Calvin Smith Aalbaek" width="64" height="64" loading="lazy">
             <div>
-              <p class="eyebrow">Karriere &amp; tilgængelighed</p>
-              <h2>Åben for fuldtid (hybrid i Aarhus eller remote) og teknisk projektansættelse</h2>
+              <p class="eyebrow">Karriere &amp; betalte samarbejdsformer</p>
+              <h2>Fuldtid, betalt deltid (15–25 t/u) eller betalt 1–2 ugers prøvesprint</h2>
             </div>
           </div>
           <p class="muted">
-            Jeg er baseret i Aarhus (<strong>Dansk, engelsk &amp; fransk som modersmål</strong>) og tilgængelig for fast fuldtidsstilling (hybrid 1–2 dage/uge i Aarhus/Østjylland eller remote i DK/EU) samt teknisk projekt- eller deltidsansættelse. Book gerne 15 minutter direkte eller skriv om en konkret rolle.
+            Jeg er baseret i Aarhus (<strong>Dansk, engelsk &amp; fransk som modersmål</strong>) og åben for tre konkrete betalte modeller: <strong>1) Fuldtid</strong> (hybrid Aarhus 1–3 dage/uge eller Remote EU), <strong>2) Betalt deltid</strong> (<code>15–25 timer/uge</code>) eller <strong>3) Betalt 1–2 ugers prøvesprint</strong> (<code>15–20 t</code> via Factofly / Worksome / CVR på en konkret backlog-opgave). Kun betalt arbejde — book gerne 15 minutter direkte eller skriv om en konkret opgave.
           </p>
           <p class="pdf-tracks">
             Målrettede 1-sides profiler:

@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from .config import get_settings
-from .embeddings import embed
+from .embeddings import embed_many
 from .knowledge import KNOWLEDGE_CHUNKS, chunk_embedding_text
 from .models import AutomationRun, KnowledgeChunk, WebhookDelivery
 
@@ -23,8 +23,9 @@ def _seed_uuid(name: str) -> uuid.UUID:
 
 def seed_knowledge(session: Session) -> int:
     """Upsert all runbook chunks. Re-running is safe and keeps content/embeddings in sync with code."""
+    vectors = embed_many([chunk_embedding_text(chunk) for chunk in KNOWLEDGE_CHUNKS])
     rows = []
-    for chunk in KNOWLEDGE_CHUNKS:
+    for chunk, vector in zip(KNOWLEDGE_CHUNKS, vectors, strict=True):
         rows.append(
             {
                 "id": chunk["id"],
@@ -34,7 +35,7 @@ def seed_knowledge(session: Session) -> int:
                 "tags": chunk["tags"],
                 "keywords": chunk["keywords"],
                 "content": chunk["content"],
-                "embedding": embed(chunk_embedding_text(chunk)),
+                "embedding": vector,
             }
         )
     stmt = pg_insert(KnowledgeChunk).values(rows)

@@ -5,7 +5,6 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-
 Severity = Literal["critical", "warning", "info"]
 AuditStatus = Literal["approved", "review_required", "discrepancy_found"]
 
@@ -37,8 +36,10 @@ class DiscountAgreement(BaseModel):
 class AuditRequest(BaseModel):
     xml_content: str = Field(..., min_length=20, max_length=524_288)
     agreement: DiscountAgreement | None = None
+    agreement_id: str | None = Field(default=None, max_length=64)
     economic_journal_number: int = Field(default=2, ge=1, le=999)
     project_reference: str | None = Field(default=None, max_length=80)
+    lang: Literal["da", "en", "fr"] | None = None
 
 
 class DocumentCharge(BaseModel):
@@ -82,7 +83,14 @@ class AuditFinding(BaseModel):
 
 class InvoiceMetadata(BaseModel):
     document_type: Literal["Invoice", "CreditNote"] = "Invoice"
-    standard: Literal["OIOUBL 2.02", "Peppol BIS 3.0", "UBL 2.1"]
+    standard: Literal[
+        "OIOUBL 2.02",
+        "Peppol BIS 3.0",
+        "UBL 2.1",
+        "Factur-X EN 16931",
+        "UN/CEFACT CII",
+    ]
+    source_filename: str | None = None
     invoice_number: str
     billing_reference: str | None = None
     issue_date: str
@@ -105,6 +113,7 @@ class InvoiceMetadata(BaseModel):
 class AuditSummary(BaseModel):
     status: AuditStatus
     status_label_da: str
+    status_label_fr: str | None = None
     lines_audited: int
     lines_with_issues: int
     critical_count: int
@@ -116,6 +125,7 @@ class AuditSummary(BaseModel):
     total_overcharge_incl_vat_dkk: Decimal
     vat_discrepancy_dkk: Decimal
     recommended_action_da: str
+    recommended_action_fr: str | None = None
 
 
 class AuditResponse(BaseModel):
@@ -129,3 +139,4 @@ class AuditResponse(BaseModel):
     economic_draft: dict
     n8n_webhook_payload: dict
     supplier_dispute_message_da: str | None = None
+    supplier_dispute_message_fr: str | None = None

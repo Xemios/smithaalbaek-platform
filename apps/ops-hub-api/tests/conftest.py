@@ -24,11 +24,12 @@ _PG_URL = os.getenv("TEST_DATABASE_URL") or os.getenv("DATABASE_URL")
 
 
 def _reset_app_caches() -> None:
-    from app import main, ratelimit, summary
+    from app import main, rag, ratelimit, summary
 
     get_settings.cache_clear()
     db.reset_state()
     ratelimit.rate_limiter.reset()
+    rag._memory_index_for.cache_clear()
     main._evals_cache.update(at=0.0, report=None, backend=None)
     summary._probe_cache.update(at=0.0, results=None)
 
@@ -62,6 +63,7 @@ def nodb_client(monkeypatch):
     monkeypatch.setenv("ORDRE_URL", DEAD_SIBLING_URL)
     monkeypatch.delenv("WEBHOOK_HMAC_SECRET", raising=False)
     monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    monkeypatch.delenv("EMBEDDING_PROVIDER", raising=False)
     monkeypatch.delenv("RATE_LIMIT_PER_MINUTE", raising=False)
     _reset_app_caches()
     from app.main import app
@@ -94,6 +96,7 @@ def pg_client(fresh_schema, monkeypatch):
     monkeypatch.setenv("ORDRE_URL", DEAD_SIBLING_URL)
     monkeypatch.delenv("WEBHOOK_HMAC_SECRET", raising=False)
     monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    monkeypatch.delenv("EMBEDDING_PROVIDER", raising=False)
     monkeypatch.delenv("RATE_LIMIT_PER_MINUTE", raising=False)
     _reset_app_caches()
     from app.main import app

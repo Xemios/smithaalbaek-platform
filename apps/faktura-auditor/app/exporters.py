@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from .models import (
@@ -24,12 +24,23 @@ def _fmt_dk(val: Decimal, signed: bool = False) -> str:
     return f"{sign}{s}"
 
 
+def _fmt_fr(val: Decimal, signed: bool = False) -> str:
+    rounded = val.quantize(Decimal("0.01"))
+    sign = "+" if (signed and rounded > 0) else ""
+    s = f"{rounded:,.2f}".replace(",", "\u00a0").replace(".", ",")
+    return f"{sign}{s}"
+
+
 def _fallback_account(sku: str) -> int:
     upper = sku.upper()
     if upper.startswith("EL-"):
         return 1320
     if upper.startswith("VVS-"):
         return 1310
+    if upper.startswith("FR-ELE-"):
+        return 6072
+    if upper.startswith("FR-"):
+        return 6071
     return 1399
 
 
@@ -56,7 +67,16 @@ def build_economic_draft(
 
     voucher_status = "ready_for_booking" if summary.status == "approved" else "hold_for_review"
     has_vat_finding = any(f.code in ("LINE_VAT_MISMATCH", "CHARGE_VAT_MISMATCH", "HEADER_VAT_MISMATCH") for f in findings)
-    vat_code = "I25" if (summary.vat_discrepancy_dkk == Decimal("0.00") and not has_vat_finding) else "MANUAL_VAT_CHECK"
+    if summary.vat_discrepancy_dkk == Decimal("0.00") and not has_vat_finding:
+        line_rates = {ln.invoiced_vat_pct for ln in lines if ln.invoiced_vat_pct is not None}
+        if len(line_rates) == 1:
+            rate = next(iter(line_rates))
+            vat_code = f"I{int(rate)}" if rate == int(rate) else f"I{rate}"
+        else:
+            exp_rate = agreement.expected_vat_pct
+            vat_code = f"I{int(exp_rate)}" if exp_rate == int(exp_rate) else f"I{exp_rate}"
+    else:
+        vat_code = "MANUAL_VAT_CHECK"
 
     is_credit = invoice.document_type == "CreditNote"
     sign = Decimal("-1") if is_credit else Decimal("1")
@@ -140,7 +160,7 @@ def build_n8n_webhook_payload(
     )
     return {
         "event": "dk.invoice.rabataftale_audited",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "demoData": True,
         "routingAction": routing_action,
         "notifyChannel": "#bogholderi-afvigelser" if summary.status != "approved" else "#bogholderi-auto",
@@ -224,8 +244,10 @@ def build_supplier_dispute_message(
 
     lines_block = "\n".join(bullets) if bullets else "- Se vedhæftet afvigelsesrapport."
     summary_parts = [
-        f"Samlet overfakturering ekskl. moms: {_fmt_dk(summary.total_overcharge_excl_vat_dkk)} {curr} "
-        f"({_fmt_dk(summary.total_overcharge_incl_vat_dkk)} {curr} inkl. moms)."
+        (
+            f"Samlet overfakturering ekskl. moms: {_fmt_dk(summary.total_overcharge_excl_vat_dkk)} {curr} "
+            f"({_fmt_dk(summary.total_overcharge_incl_vat_dkk)} {curr} inkl. moms)."
+        )
     ]
     if abs(summary.vat_discrepancy_dkk) > Decimal("0.10"):
         summary_parts.append(
@@ -244,4 +266,124 @@ def build_supplier_dispute_message(
         f"Vi afventer kreditnota / korrigeret bilag før betalingen frigives.\n\n"
         f"Venlig hilsen\n"
         f"Bogholderiet — {invoice.customer_name}"
+    )
+
+
+def build_supplier_dispute_message_fr(
+    invoice: InvoiceMetadata,
+    summary: AuditSummary,
+    lines: list[AuditedLine],
+    charges: list[DocumentCharge],
+    findings: list[AuditFinding],
+) -> str | None:
+    """Génère un courriel professionnel de réclamation fournisseur (demande d'avoir Factur-X / B2B)."""
+    if summary.critical_count == 0:
+        return None
+
+    curr = invoice.currency.upper()
+    is_credit = invoice.document_type == "CreditNote"
+    doc_word = "l'avoir" if is_credit else "la facture"
+    bullets: list[str] = []
+
+    for line in lines:
+        if line.overcharge_dkk > Decimal("0.00") and line.agreed_net_price_dkk is not None:
+            if is_credit:
+                bullets.append(
+                    f"- Ligne {line.line_id} ({line.sku} — {line.description}) : "
+                    f"crédité {_fmt_fr(line.invoiced_unit_price_dkk)} {curr}/{line.unit} "
+                    f"au lieu du tarif net contractuel de {_fmt_fr(line.agreed_net_price_dkk)} {curr} "
+                    f"(manque à créditer : {_fmt_fr(line.overcharge_dkk)} {curr} HT)"
+                )
+            else:
+                disc_note = ""
+                if line.effective_discount_pct is not None and line.agreed_discount_pct is not None:
+                    disc_note = (
+                        f" — remise appliquée {_fmt_fr(line.effective_discount_pct)} % "
+                        f"contre {_fmt_fr(line.agreed_discount_pct)} % contractuels"
+                    )
+                bullets.append(
+                    f"- Ligne {line.line_id} ({line.sku} — {line.description}) : "
+                    f"facturé {_fmt_fr(line.invoiced_unit_price_dkk)} {curr}/{line.unit} "
+                    f"au lieu du tarif net contractuel de {_fmt_fr(line.agreed_net_price_dkk)} {curr}"
+                    f"{disc_note} (surfacturation : {_fmt_fr(line.overcharge_dkk)} {curr} HT)"
+                )
+
+    unagreed_doc_charges = [c for c in charges if c.is_charge]
+    has_unagreed_doc = any(f.code == "UNAGREED_CHARGE" for f in findings)
+    if has_unagreed_doc and unagreed_doc_charges:
+        for chg in unagreed_doc_charges:
+            bullets.append(
+                f"- Frais non contractuels : « {chg.reason} » — "
+                f"{_fmt_fr(chg.amount_dkk)} {curr} HT non prévus au contrat-cadre."
+            )
+    else:
+        for finding in findings:
+            if finding.code == "UNAGREED_CHARGE":
+                bullets.append(f"- Frais non contractuels : {_fmt_fr(finding.financial_impact_dkk)} {curr} HT.")
+
+    for finding in findings:
+        if finding.code == "UNAGREED_LINE_CHARGE":
+            bullets.append(
+                f"- Surcharge ligne {finding.line_id} ({finding.sku}) : "
+                f"{_fmt_fr(finding.financial_impact_dkk)} {curr} HT non prévus au contrat-cadre."
+            )
+        elif finding.code in (
+            "LINE_MATH_ERROR",
+            "HEADER_PAYABLE_MISMATCH",
+            "HEADER_LINE_SUM_MISMATCH",
+            "HEADER_TAX_EXCL_MISMATCH",
+        ):
+            bullets.append(
+                f"- Contrôle arithmétique ({finding.code}) : écart de {_fmt_fr(finding.financial_impact_dkk, signed=True)} {curr}."
+            )
+
+    line_vat_findings = [f for f in findings if f.code in ("LINE_VAT_MISMATCH", "CHARGE_VAT_MISMATCH")]
+    header_vat_findings = [f for f in findings if f.code == "HEADER_VAT_MISMATCH"]
+    if line_vat_findings:
+        for finding in line_vat_findings:
+            loc = f"ligne {finding.line_id}" if finding.line_id else "frais/remise"
+            bullets.append(
+                f"- Écart de TVA ({loc}) : impact TVA de {_fmt_fr(finding.financial_impact_dkk, signed=True)} {curr}."
+            )
+        line_vat_sum = sum((f.financial_impact_dkk for f in line_vat_findings), Decimal("0.00"))
+        if header_vat_findings and abs(line_vat_sum - summary.vat_discrepancy_dkk) > Decimal("0.10"):
+            bullets.append(
+                f"- Écart global de TVA : {_fmt_fr(summary.vat_discrepancy_dkk, signed=True)} {curr}."
+            )
+    elif header_vat_findings:
+        bullets.append(
+            f"- Écart global de TVA : {_fmt_fr(summary.vat_discrepancy_dkk, signed=True)} {curr}."
+        )
+
+    lines_block = "\n".join(bullets) if bullets else "- Voir le rapport d'audit détaillé ci-joint."
+    summary_parts = [
+        (
+            f"Surfacturation totale hors taxes : {_fmt_fr(summary.total_overcharge_excl_vat_dkk)} {curr} HT "
+            f"({_fmt_fr(summary.total_overcharge_incl_vat_dkk)} {curr} TTC)."
+        )
+    ]
+    if abs(summary.vat_discrepancy_dkk) > Decimal("0.10"):
+        summary_parts.append(
+            f"Écart total de TVA constaté : {_fmt_fr(summary.vat_discrepancy_dkk, signed=True)} {curr}."
+        )
+    summary_block = "\n".join(summary_parts)
+
+    ref_part = f", réf. commande : {invoice.order_reference}" if invoice.order_reference else ""
+    request_line = (
+        "Nous suspendons le lettrage dans l'attente d'un avoir rectificatif conforme."
+        if is_credit
+        else "Nous suspendons la mise en paiement dans l'attente de votre avoir (ou facture rectificative Factur-X) afin de procéder au règlement."
+    )
+
+    return (
+        f"Objet : Contrôle facture — demande d'avoir concernant {doc_word} {invoice.invoice_number}\n\n"
+        f"Bonjour {invoice.supplier_name},\n\n"
+        f"Lors du contrôle de votre document {invoice.invoice_number} "
+        f"(date d'émission : {invoice.issue_date}{ref_part}), "
+        f"nous avons relevé les écarts suivants par rapport à notre contrat-cadre tarifaire et au taux de TVA applicable :\n\n"
+        f"{lines_block}\n\n"
+        f"{summary_block}\n"
+        f"{request_line}\n\n"
+        f"Cordialement,\n"
+        f"Service Comptabilité Fournisseurs — {invoice.customer_name}"
     )

@@ -6,7 +6,7 @@
   <style>
     @page {
       size: A4;
-      margin: 10.5mm 13mm;
+      margin: 9.5mm 12.5mm;
       background: #ffffff;
     }
     * { box-sizing: border-box; }
@@ -15,17 +15,30 @@
       background: #ffffff;
       font-family: "Lato", "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
       color: #0f172a;
-      font-size: 8.8pt;
-      line-height: 1.38;
+      font-size: 8.7pt;
+      line-height: 1.37;
     }
     a { color: #0f3d5e; text-decoration: none; font-weight: 700; }
     header {
       border-bottom: 2px solid #0f3d5e;
-      padding-bottom: 6px;
-      margin-bottom: 8px;
+      padding-bottom: 5px;
+      margin-bottom: 6.5px;
+    }
+    .header-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
+    }
+    .hiring-bar {
+      margin-top: 4.5px;
+      padding: 2.5px 6px;
+      background: #e8f1f8;
+      border-radius: 3px;
+      font-size: 7.2pt;
+      font-weight: 700;
+      color: #0f3d5e;
+      text-align: center;
+      white-space: nowrap;
     }
     .identity {
       display: flex;
@@ -48,16 +61,18 @@
       color: #0f172a;
     }
     .subtitle {
-      font-size: 9.2pt;
+      font-size: 8.3pt;
       color: #0f3d5e;
       font-weight: 700;
       margin: 0 0 2px;
+      white-space: nowrap;
     }
     .lang-bar {
-      font-size: 8.1pt;
+      font-size: 7.8pt;
       color: #334155;
       font-weight: 600;
       margin: 0;
+      white-space: nowrap;
     }
     .contact {
       text-align: right;
@@ -69,50 +84,57 @@
     .contact div { white-space: nowrap; }
 
     h2 {
-      font-size: 9.3pt;
+      font-size: 9.1pt;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: #0f3d5e;
-      margin: 8px 0 4.5px;
-      padding-bottom: 2px;
+      margin: 6.5px 0 4px;
+      padding-bottom: 1.5px;
       border-bottom: 1px solid #cbd5e1;
     }
-    p { margin: 0 0 4px; }
+    p { margin: 0 0 3.5px; }
 
     .intro-box {
       background: #f4f7fa;
       border-left: 3.5px solid #0f3d5e;
-      padding: 6.5px 9.5px;
-      margin-bottom: 7px;
-      font-size: 8.55pt;
+      padding: 5.5px 8.5px;
+      margin-bottom: 6px;
+      font-size: 8.35pt;
+    }
+    .timeline-line {
+      margin-top: 3.5px;
+      padding-top: 3.5px;
+      border-top: 1px solid #d5dfe9;
+      font-size: 8.05pt;
+      color: #1e293b;
     }
 
     .metrics-row {
       display: flex;
-      margin-bottom: 7px;
+      margin-bottom: 6px;
     }
     .metric-pill {
       flex: 1;
       background: #f8fafc;
       border: 1px solid #cbd5e1;
       border-radius: 5px;
-      padding: 4.5px 7px;
+      padding: 4px 6.5px;
       margin-right: 6px;
-      font-size: 7.95pt;
+      font-size: 7.85pt;
       color: #334155;
     }
     .metric-pill:last-child { margin-right: 0; }
     .metric-pill strong {
       display: block;
       color: #0f3d5e;
-      font-size: 8.5pt;
+      font-size: 8.35pt;
     }
 
     .project {
       border: 1px solid #dbe2ea;
       border-radius: 5px;
-      padding: 6.5px 9.5px;
-      margin-bottom: 5.5px;
+      padding: 5.5px 8.5px;
+      margin-bottom: 4.5px;
       background: #ffffff;
     }
     .project--lead {
@@ -139,6 +161,7 @@
       background: #f1f5f9;
       padding: 0 2px;
       border-radius: 2px;
+      white-space: nowrap;
     }
 
     .two-col {
@@ -168,74 +191,80 @@
 </head>
 <body>
   <header>
-    <div class="identity">
-      <img class="avatar" src="../landing/calvin-headshot.jpg" alt="Calvin Smith Aalbaek">
-      <div>
-        <h1 class="name">Calvin Smith Aalbaek</h1>
-        <p class="subtitle">Software, AI/RAG, Cloud Infrastructure &amp; Test Automation Engineer</p>
-        <p class="lang-bar">Aarhus, Denmark (CET) · Native: Danish, English &amp; French</p>
+    <div class="header-top">
+      <div class="identity">
+        <img class="avatar" src="../landing/calvin-headshot.jpg" alt="Calvin Smith Aalbaek">
+        <div>
+          <h1 class="name">Calvin Smith Aalbaek</h1>
+          <p class="subtitle">Software, AI/RAG, Cloud Infra &amp; Test Automation Engineer</p>
+          <p class="lang-bar">Aarhus, Denmark (CET) · Native: Danish, English &amp; French</p>
+        </div>
+      </div>
+      <div class="contact">
+        <div><a href="https://smithaalbaek.dk/en/">smithaalbaek.dk/en/</a> · <a href="https://cal.com/smithaalbaek">cal.com/smithaalbaek</a></div>
+        <div><a href="mailto:aalbaekc@gmail.com">aalbaekc@gmail.com</a> · <a href="https://www.linkedin.com/in/smithaalbaek/">linkedin.com/in/smithaalbaek</a></div>
+        <div><a href="https://github.com/Xemios/smithaalbaek-platform">github.com/Xemios/smithaalbaek-platform</a></div>
+        <div>Paid engagements only · Aarhus / EU Remote</div>
       </div>
     </div>
-    <div class="contact">
-      <div><a href="https://smithaalbaek.dk/en/">smithaalbaek.dk/en/</a> · <a href="https://cal.com/smithaalbaek">cal.com/smithaalbaek</a></div>
-      <div><a href="mailto:aalbaekc@gmail.com">aalbaekc@gmail.com</a> · <a href="https://www.linkedin.com/in/smithaalbaek/">linkedin.com/in/smithaalbaek</a></div>
-      <div><a href="https://github.com/Xemios/smithaalbaek-platform">github.com/Xemios/smithaalbaek-platform</a></div>
-      <div>Full-Time Remote (EU) · Aarhus Hybrid</div>
+    <div class="hiring-bar">
+      1) Full-Time (Aarhus Hybrid 1–3d/wk or EU Remote) · 2) Paid Part-Time (15–25h/wk) · 3) Paid 1–2 Week Backlog Trial Sprint (15–20h · Factofly / Worksome / CVR)
     </div>
   </header>
 
   <div class="intro-box">
-    <strong>Engineering Profile:</strong> Backend, full-stack, and platform builder delivering production Python/FastAPI, strict TypeScript/React 19, PostgreSQL 16 (<code>pgvector</code>), and Azure/Kubernetes systems. I pair AI-accelerated development velocity with non-negotiable deterministic verification gates: schema migrations, concurrency locks, automated RAG evaluation benchmarks, SAST, and full-browser Playwright E2E in CI.
+    <div><strong>Engineering Profile:</strong> Backend, full-stack, and platform builder delivering production Python/FastAPI, strict TypeScript/React 19, PostgreSQL 16 (<code>pgvector</code> + multilingual neural ONNX), and European e-invoicing / webhook microservices. I pair high-velocity execution with strict deterministic verification gates: schema migrations, concurrency locks, RAG CI evaluation benchmarks, SAST, and full-browser Playwright E2E.</div>
+    <div class="timeline-line"><strong>Independent Software &amp; Automation Engineer (2021–Present, Aarhus):</strong> Multi-year self-taught background in Linux, Python/API scripting, SQL, infrastructure, and workflow automation, culminating in the production <code>smithaalbaek-platform</code> suite. Native trilingual in Danish, English, and French (raised in Scotland, France, and Denmark).</div>
   </div>
 
   <div class="metrics-row">
     <div class="metric-pill"><strong>3 Live Microservices</strong>Hardened non-root containers + HTTP/3</div>
-    <div class="metric-pill"><strong>PostgreSQL 16 + pgvector</strong>Hybrid GIN + HNSW RRF (<code>k=60</code>)</div>
-    <div class="metric-pill"><strong>6-Job DevSecOps CI</strong>135 unit/DB/UI tests + Playwright E2E</div>
-    <div class="metric-pill"><strong>Azure Terraform &amp; K8s</strong>Private VNet DB, Helm, <code>kubeconform</code></div>
+    <div class="metric-pill"><strong>Postgres 16 + ONNX RAG</strong><code>fastembed</code> + <code>pgvector</code> HNSW RRF</div>
+    <div class="metric-pill"><strong>6-Job DevSecOps CI</strong>149 tests + 4/4 Playwright E2E</div>
+    <div class="metric-pill"><strong>Validated Cloud IaC</strong>Azure Terraform, Helm, <code>kubeconform</code></div>
   </div>
 
-  <h2>Production Systems, Cloud Architecture &amp; Verification Gates</h2>
+  <h2>Production Systems, Validated Cloud IaC &amp; Verification Gates</h2>
 
   <div class="project project--lead">
     <div class="project__head">
-      <span class="project__title">1. Operations, Hybrid RAG &amp; Idempotent Webhook Hub (Primary Architecture)</span>
-      <a class="project__link" href="https://hub.smithaalbaek.dk/?lang=en">hub.smithaalbaek.dk · /api/docs</a>
+      <span class="project__title">1. Operations, Hybrid RAG &amp; Idempotent Webhook Hub</span>
+      <a class="project__link" href="https://hub.smithaalbaek.dk/?lang=en">hub.smithaalbaek.dk/?lang=en · /api/docs</a>
     </div>
     <p>Bilingual (DA/EN) SPA in <strong>strict TypeScript + React 19</strong> (<code>noUncheckedIndexedAccess</code>, zero inline scripts/styles) backed by <strong>FastAPI</strong>, <strong>PostgreSQL 16</strong>, <code>pgvector</code>, SQLAlchemy 2.0 (<code>Mapped[]</code>), and <strong>Alembic</strong> migrations.</p>
     <ul>
-      <li><strong>Hybrid RAG &amp; Automated CI Eval Harness:</strong> Fuses PostgreSQL <code>tsvector</code> GIN lexical search (with Danish compound/inflection normalization) and <code>pgvector</code> dense cosine similarity via <strong>Reciprocal Rank Fusion (<code>k=60</code>)</strong>. Enforces deterministic prompt-injection blocking, verbatim citation grounding (<code>extractive-grounded</code> default, ~3 ms), and an automated Precision@3 / MRR benchmark suite.</li>
-      <li><strong>Concurrency-Safe Webhooks &amp; DLQ Replay:</strong> Raw-byte constant-time <code>hmac.compare_digest</code> SHA-256 verification (<code>401</code> on tamper), race-tested PostgreSQL <code>UNIQUE(idempotency_key)</code> deduplication under parallel threads, persistent <code>JSONB</code> Dead-Letter Queue (<code>202</code>) with idempotent 1-click replay (<code>409</code> double-replay guard), and sliding-window per-IP <code>429</code> rate limiting.</li>
+      <li><strong>Hybrid Neural RAG &amp; Deterministic CI Eval Harness:</strong> Fuses PostgreSQL <code>tsvector</code> GIN lexical search and multilingual neural ONNX embeddings (<code>fastembed</code> pre-cached for <code>read_only: true</code> containers, indexed in <code>pgvector</code> HNSW) via <strong>Reciprocal Rank Fusion (<code>k=60</code>)</strong>, enforcing prompt-injection defense, verbatim citation grounding, and Precision@3 / MRR CI gates.</li>
+      <li><strong>Concurrency-Safe Webhooks &amp; DLQ Replay:</strong> Raw-byte constant-time <code>hmac.compare_digest</code> SHA-256 verification (<code>401</code> on tamper), race-tested PostgreSQL <code>UNIQUE(idempotency_key)</code> deduplication under parallel threads, persistent <code>JSONB</code> Dead-Letter Queue (<code>202</code>) with idempotent 1-click replay (<code>409</code> guard), and per-IP <code>429</code> rate limiting.</li>
       <li><strong>Observability &amp; Same-Origin Security:</strong> Internal-only Prometheus <code>/metrics</code> (blocked <code>403</code> at Caddy edge), OpenTelemetry spans + <code>X-Request-ID</code> JSON logs, and same-origin Caddy reverse-proxy routing eliminating CORS wildcard exposure.</li>
     </ul>
   </div>
 
   <div class="project project--lead">
     <div class="project__head">
-      <span class="project__title">2. Cloud IaC (Azure Terraform &amp; K8s/Helm), Hardening &amp; 6-Job CI</span>
+      <span class="project__title">2. Production Runtime Hardening, Validated Cloud IaC &amp; 6-Job CI</span>
       <a class="project__link" href="https://github.com/Xemios/smithaalbaek-platform">github.com/Xemios/smithaalbaek-platform</a>
     </div>
-    <p>Production Ubuntu 24.04 runtime plus schema-validated cloud deployment manifests and Architectural Decision Records (<code>docs/ADR-001-architecture-tradeoffs.md</code>).</p>
+    <p>Production Ubuntu 24.04 VPS runtime plus schema-validated cloud deployment manifests and Architectural Decision Records (<code>docs/ADR-001-architecture-tradeoffs.md</code>).</p>
     <ul>
-      <li><strong>Azure Terraform &amp; Kubernetes 1.30 / Helm:</strong> Modular <code>azurerm</code> Container Apps, PostgreSQL 16 Flexible Server (<code>public_network_access_enabled = false</code>, delegated VNet subnet + Private DNS), Key Vault RBAC + Managed Identity; Helm chart validated with <code>kubeconform</code> enforcing Pod Security <code>restricted</code>, default-deny <code>NetworkPolicy</code>, HPA, PDB, and 6 <code>promtool</code> SLO alerts.</li>
-      <li><strong>Container, Host &amp; Backup Hygiene:</strong> Non-root UIDs, <code>read_only: true</code> rootfs, <code>cap_drop: [ALL]</code>, <code>no-new-privileges</code>, <code>pids_limit: 128</code>, loopback-only host bindings (<code>127.0.0.1</code>), Caddy HSTS + strict CSP, and verified nightly encrypted Restic + <code>pg_dump</code> off-site backups.</li>
-      <li><strong>6-Job GitHub Actions CI:</strong> Runs live Postgres 16 + <code>pgvector</code> Alembic migrations, <code>pytest</code>, <code>Vitest</code> + Testing Library, <code>tsc --noEmit</code>, <code>ruff</code>, <code>bandit -ll</code> SAST, Terraform/Helm/PromQL validation, and 4-surface headless Chromium <strong>Playwright E2E</strong> (asserting zero console/HTTP errors and zero <code>320px</code> mobile overflow).</li>
+      <li><strong>Container, Host &amp; Backup Hygiene (Production):</strong> Non-root UIDs, <code>read_only: true</code> rootfs, <code>cap_drop: [ALL]</code>, <code>no-new-privileges</code>, <code>pids_limit: 128</code>, loopback-only host bindings (<code>127.0.0.1</code>), Caddy HTTP/3 + HSTS + strict CSP, and verified nightly encrypted Restic + <code>pg_dump</code> off-site backups.</li>
+      <li><strong>Validated Azure Terraform &amp; Kubernetes 1.30 / Helm IaC:</strong> Schema-validated modular <code>azurerm</code> Container Apps, private VNet PostgreSQL 16 Flexible Server, Key Vault RBAC + Managed Identity; Helm chart validated via <code>kubeconform</code> (Pod Security <code>restricted</code>, default-deny <code>NetworkPolicy</code>, HPA, PDB, and 6 <code>promtool</code> SLO alerts).</li>
+      <li><strong>6-Job GitHub Actions CI:</strong> Runs live Postgres 16 + <code>pgvector</code> Alembic migrations, <code>pytest</code>, <code>Vitest</code>, <code>tsc --noEmit</code>, <code>ruff</code>, <code>bandit -ll</code> SAST, Terraform/Helm/PromQL validation, and 4-surface headless Chromium <strong>Playwright E2E</strong> (asserting zero console/HTTP errors and zero <code>320px</code> mobile overflow).</li>
     </ul>
   </div>
 
   <div class="project">
     <div class="project__head">
-      <span class="project__title">3. Domain Microservices — OIOUBL/Peppol Auditor &amp; Order Parser</span>
-      <a class="project__link" href="https://faktura.smithaalbaek.dk">faktura. · ordre.smithaalbaek.dk</a>
+      <span class="project__title">3. Domain Services — OIOUBL/Peppol/Factur-X Auditor &amp; Order Parser</span>
+      <span class="project__link"><a href="https://faktura.smithaalbaek.dk/?lang=en">faktura.</a> · <a href="https://ordre.smithaalbaek.dk/?lang=en">ordre.smithaalbaek.dk</a></span>
     </div>
-    <p>Two stateless FastAPI services using per-thread in-memory SQLite locked via <code>PRAGMA query_only = ON</code>: <strong>faktura-auditor</strong> parses OIOUBL 2.02 &amp; Peppol BIS 3.0 XML via XXE-safe <code>defusedxml</code> with exact <code>Decimal</code> 25% VAT/discount auditing; <strong>ordre-parser</strong> extracts messy B2B emails into ERP JSON drafts with deterministic QA exception flags and Power Automate / Make / n8n blueprints.</p>
+    <p>Two stateless FastAPI services using per-thread in-memory SQLite (<code>PRAGMA query_only = ON</code>): <strong>faktura-auditor</strong> (<code>DA / EN / FR</code>) audits OIOUBL 2.02, Peppol BIS 3.0 &amp; French <strong>Factur-X (CII XML &amp; PDF/A-3)</strong> via XXE-safe <code>defusedxml</code> + exact <code>Decimal</code> math; <strong>ordre-parser</strong> extracts messy DA/EN/FR B2B emails into draft ERP JSON schemas (<code>e-conomic</code>, <code>Business Central</code>, <code>Uniconta</code>) with QA flags.</p>
   </div>
 
   <div class="two-col">
     <div class="col">
       <h2>Engineering Strengths</h2>
       <div class="offer-item">
-        <strong>Backend, Data &amp; Grounded AI:</strong> Type-safe Python/FastAPI &amp; TS/React, SQL modeling, Postgres MVCC concurrency, and measurable Hybrid RAG retrieval.
+        <strong>Backend, Data &amp; Grounded AI:</strong> Type-safe Python/FastAPI &amp; TS/React, SQL modeling, Postgres MVCC concurrency, and measurable neural + lexical Hybrid RAG.
       </div>
       <div class="offer-item">
         <strong>Platform, DevSecOps &amp; SDET QA:</strong> IaC validation, container least-privilege, observability pipelines, and deterministic E2E test harnesses that catch regressions early.
@@ -243,12 +272,12 @@
     </div>
 
     <div class="col">
-      <h2>Core Technical Stack &amp; Target Roles</h2>
+      <h2>Core Technical Stack &amp; Engagement Options</h2>
       <div class="stack-block">
-        <span class="stack-label">Languages &amp; Data:</span> Python 3.12 (FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic), TypeScript (strict, React 19, Vite, Tailwind), SQL (PostgreSQL 16, <code>pgvector</code>, SQLite).
+        <span class="stack-label">Languages &amp; Data:</span> Python 3.12 (FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic), TypeScript (strict, React 19, Vite, Tailwind), SQL (PostgreSQL 16, <code>pgvector</code>, SQLite), ONNX (<code>fastembed</code>).
       </div>
       <div class="stack-block">
-        <span class="stack-label">Infra &amp; QA:</span> Docker, Linux, Caddy, Azure Terraform, K8s/Helm, Prometheus, OTel, Grafana, Restic, GitHub Actions, pytest, Vitest, Playwright · <strong>Open to Backend, AI/RAG, DevOps &amp; QA/SDET roles</strong>.
+        <span class="stack-label">Infra, QA &amp; Roles:</span> Docker, Linux, Caddy (prod), validated Azure Terraform &amp; K8s/Helm, Prometheus/OTel, pytest, Vitest, Playwright · <strong>Full-Time, Paid Part-Time (15–25h/wk), or Paid 1–2wk Trial Sprint</strong>.
       </div>
     </div>
   </div>

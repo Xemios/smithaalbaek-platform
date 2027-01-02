@@ -1,7 +1,7 @@
 # ADR-001: Architectural Trade-Offs Across Storage, Hybrid RAG, Deterministic Finance & Edge Hardening
 
-- **Status:** Accepted
-- **Date:** 2026-12-31
+- **Status:** Accepted (Updated 2027-01-02 for multilingual CPU ONNX dense embeddings)
+- **Date:** 2026-12-31 (rev. 2027-01-02)
 - **Author:** Calvin Smith Aalbaek
 - **Scope:** `smithaalbaek-platform` (`ops-hub-api`, `ops-hub-ui`, `faktura-auditor`, `ordre-parser`, Caddy edge proxy, Docker Compose & Kubernetes/Azure manifests)
 
@@ -28,7 +28,7 @@ We intentionally use **two different relational engines** matched to workload mu
 | Dimension | `faktura-auditor` & `ordre-parser` (`SQLite :memory:`) | `ops-hub-api` (`PostgreSQL 16 + pgvector`) |
 | --- | --- | --- |
 | **Workload profile** | Stateless single-request validation against version-controlled reference catalogs (wholesale discount agreements & B2B SKU catalogs) | Stateful concurrent writes (`webhook_deliveries`, `automation_runs`) and indexed hybrid retrieval (`knowledge_chunks`) |
-| **Concurrency & isolation** | Per-thread in-memory connection seeded from `sql/schema.sql` + `sql/seed.sql` and locked via `PRAGMA query_only = ON` | Full MVCC via SQLAlchemy 2.0 + `psycopg3` connection pooling and Alembic migrations (`0001_initial`) |
+| **Concurrency & isolation** | Per-thread in-memory connection seeded from `sql/schema.sql` + `sql/seed.sql` and locked via `PRAGMA query_only = ON` | Full MVCC via SQLAlchemy 2.0 + `psycopg3` connection pooling and Alembic migrations (`0001_initial` → `0002_embedding_dim_768`) |
 | **Why chosen** | Zero network hop (<0.2 ms parameterized `JOIN` lookups), impossible for public users to mutate reference catalogs, works seamlessly inside `read_only: true` containers | Enforces atomic `UNIQUE(idempotency_key)` deduplication under concurrent webhook retries, supports `JSONB` DLQ payloads, `TSVECTOR` GIN indexes, and `pgvector` cosine distance |
 | **Trade-off accepted** | Reference catalogs update via Git/container deploy rather than live runtime CRUD | Requires dedicated internal network isolation, connection pooling, row-cap pruning (`MAX_ROWS_PER_TABLE`), and nightly `pg_dump` + Restic verification |
 
@@ -36,18 +36,24 @@ We intentionally use **two different relational engines** matched to workload mu
 
 ---
 
-### 2. Hybrid `tsvector` + `pgvector` Reciprocal Rank Fusion (`RRF`, `k=60`) & Danish Normalization
+### 2. Hybrid `tsvector` + `pgvector` (`vector(768)` Multilingual CPU ONNX) Reciprocal Rank Fusion (`RRF`, `k=60`)
 
-Pure dense vector search and pure lexical search each fail on common Danish B2B and ERP queries:
+Pure dense vector search and pure lexical search each fail on common Danish/European B2B and ERP queries:
 - **Why pure vector search fails:** Operational users query exact identifiers (`konto 1390`, `VVS-309210`, `OIOUBL 2.02`, `X-Hub-Signature-256`, `409 Conflict`). Dense embeddings smear exact alphanumeric codes across nearby concepts.
 - **Why naive `to_tsvector('simple', ...)` fails in Danish:** Danish compounds and inflected nouns (`momssats` vs. `moms`, `fakturaer`/`fakturaen` vs. `faktura`, `rabataftaler` vs. `rabataftale`, `ordremails` vs. `ordremail`) do not match exact whitespace tokens under `'simple'` alone.
 
-**Decision:**
-- Combine **lexical full-text search** (PostgreSQL `TSVECTOR` GIN index weighted `A` on `section`/`keywords` and `B` on `content`, augmented with Danish compound/inflection normalization and prefix/stem matching) with **dense vector similarity** (`pgvector` cosine distance).
-- Fuse both ranked lists using **Reciprocal Rank Fusion (`RRF`)** with smoothing constant `k = 60`:
-  $$\text{RRF}(d) = \sum_{m \in \{\text{lexical}, \text{vector}\}} \frac{1}{60 + \text{rank}_m(d)}$$
+**Decision — Dual Embedding Provider (`onnx` production default + `deterministic` offline/CI fallback):**
+- **Production dense embeddings (`EMBEDDING_PROVIDER=onnx`, default):** Lightweight **INT8 quantized CPU ONNX** multilingual neural embeddings via `fastembed` (`sentence-transformers/distiluse-base-multilingual-cased-v2`, `768` dimensions, supporting 50+ languages including **Danish, English, and French** natively — zero PyTorch, zero CUDA). Stored in PostgreSQL `pgvector` `vector(768)` (migrated cleanly via Alembic `0002_embedding_dim_768`) with an HNSW index (`vector_cosine_ops`, `m = 16`, `ef_construction = 64`).
+- **Empirical memory-budget trade-off (`mem_limit: 512m`):** We benchmarked XLM-RoBERTa ONNX models (`paraphrase-multilingual-MiniLM-L12-v2` and `multilingual-e5-small`) alongside DistilUSE Multilingual v2 inside the container's `512m` memory cap. XLM-R's 250,002-token Unigram vocabulary allocates a ~350 MB trie in Rust `tokenizers`, pushing steady process RSS to 550–710 MB (triggering OOM kills under `mem_limit: 512m`). By contrast, `distiluse-base-multilingual-cased-v2` uses a compact 119k WordPiece tokenizer (2.8 MB) and a 129 MB INT8 ONNX graph, running at **~271 MB steady RSS (~305 MB peak)** with **~5 ms per query** on CPU — leaving ~165–200 MB headroom inside the hardened container.
+- **Air-gapped `read_only: true` Docker build cache:** `Dockerfile` runs `prefetch_onnx_model("/opt/fastembed_cache")` at image build time to download and flatten the INT8 snapshot into `/opt/fastembed_cache/model` (owned `root:root`, mode `a+rX`) and sets `HF_HUB_OFFLINE=1`. At runtime, `fastembed` loads directly via `specific_model_path` with **zero runtime HuggingFace downloads and zero filesystem writes outside `/tmp`**.
+- **Deterministic CI/offline baseline (`EMBEDDING_PROVIDER=deterministic`):** Pure-Python L2-normalised 768-dim vectors (40-dim multilingual domain-concept block + 728-dim signed BLAKE2b character-trigram hashing) share the exact same `vector(768)` schema and HNSW index, keeping offline unit tests instantaneous without external network dependencies while CI also executes full ONNX retrieval and evaluation tests.
+- **Hybrid lexical + vector fusion (`RRF`, `k = 60`):**
+  - Lexical full-text search: PostgreSQL `TSVECTOR` GIN index weighted `A` on `section`/`keywords` and `B` on `content` (`simple` + `danish` Snowball stemmer, augmented with Danish compound/inflection normalization).
+  - Semantic dense search: `pgvector` `vector(768)` cosine distance (`<=>`) over the HNSW index.
+  - Both ranked lists are fused with **Reciprocal Rank Fusion (`RRF`)**, `k = 60`:
+    $$\text{RRF}(d) = \sum_{m \in \{\text{lexical}, \text{vector}\}} \frac{1}{60 + \text{rank}_m(d)}$$
 - **Why `k = 60` over weighted linear score combination:** PostgreSQL `ts_rank_cd` scores are unbounded and sensitive to document length, whereas cosine similarities lie in $[-1, 1]$. Linear score blending requires fragile min-max calibration whenever chunks change; rank-based RRF (`k = 60`, Cormack et al.) is scale-invariant and rewards consensus across lexical and semantic signals without letting one outlier score dominate.
-- **Verification gate:** Every retrieval change is gated in CI against `apps/ops-hub-api/evals/benchmark.py` (`Precision@3`, `MRR`, citation grounding, and 100% prompt-injection block rate), explicitly covering bilingual UI preset queries such as Danish VAT (`Moms (DA)` → `moms-25-procent-beregning`).
+- **Verification gate:** Every retrieval change is gated in CI against `apps/ops-hub-api/evals/benchmark.py` (`28/28` cases: `Precision@3`, `MRR`, `100%` citation grounding, and `100%` prompt-injection block rate), verified under both `EMBEDDING_PROVIDER=onnx` (including DA/EN/FR cross-lingual vector retrieval) and `EMBEDDING_PROVIDER=deterministic`.
 
 ---
 
@@ -59,9 +65,9 @@ We draw a hard architectural boundary between **deterministic financial computat
    - Electronic invoices are parsed exclusively with XXE-hardened `defusedxml` (rejecting `DOCTYPE`, external entities, and payloads >512 KB).
    - Line extensions, wholesale discount percentages, unagreed surcharges, and 25% Danish VAT (`moms`) are computed strictly with Python `decimal.Decimal` (`ROUND_HALF_UP` to `0.01 DKK`) — eliminating both IEEE-754 binary floating-point drift (`0.1 + 0.2 != 0.3`) and probabilistic LLM arithmetic errors.
    - All downstream ERP outputs are strictly **draft-first** (never auto-posting directly to general ledger accounts without human approval on flagged anomalies).
-2. **Default `extractive-grounded` RAG synthesis (`ops-hub-api`):**
-   - The public sandbox defaults to deterministic extractive synthesis (`provider: "extractive-grounded"`), assembling answers directly from top-ranked verified chunks with explicit `[chunk-id]` citations in ~3 ms.
-   - **Trade-off accepted:** Output prose is concise and extractive rather than conversational free-form text, in exchange for **zero hallucinated policies/VAT rates, zero external LLM API latency or quota exhaustion on a public demo, and 100% reproducible CI assertions**. An explicit provider interface (`LLM_PROVIDER`) isolates optional generative LLM synthesis behind post-generation citation verification.
+2. **Default `extractive-grounded` RAG synthesis & post-generation citation verification (`ops-hub-api`):**
+   - The public sandbox defaults to deterministic extractive synthesis (`provider: "extractive-grounded"`), assembling answers directly from top-ranked verified chunks with explicit `[chunk-id]` citations in ~5–10 ms total (including CPU ONNX query embedding).
+   - **Trade-off accepted:** Output prose is concise and extractive rather than conversational free-form text, in exchange for **zero hallucinated policies/VAT rates, zero external LLM API latency or quota exhaustion on a public demo, and 100% reproducible CI assertions**. An explicit provider interface (`LLM_PROVIDER`) isolates optional hosted generative LLM synthesis (`gemini` / `openai`) behind strict post-generation citation verification (`validate_citations`): any generated response missing citations or referencing a non-retrieved chunk id is automatically rejected and replaced by `extractive-grounded`.
 
 ---
 

@@ -31,7 +31,7 @@ KNOWLEDGE_CHUNKS: list[dict] = [
     {
         "id": "oioubl-202-dansk-faktura",
         "source": "runbooks/e-invoicing/oioubl-2.02-dansk-faktura.md",
-        "section": "OIOUBL 2.02: krav til elektronisk faktura, rabataftaler og moms",
+        "section": "OIOUBL 2.02: krav til elektronisk faktura, rabataftaler og 25 % moms",
         "lang": "da",
         "tags": ["oioubl", "xml", "nemhandel", "rabat"],
         "keywords": "OIOUBL 2.02 UBL XML elektronisk faktura NemHandel EndpointID InvoiceLine AllowanceCharge ChargeIndicator rabataftale rabataftaler rabat 25 moms LegalMonetaryTotal PayableAmount",
@@ -306,15 +306,17 @@ KNOWLEDGE_CHUNKS: list[dict] = [
         "section": "Hybrid RAG in PostgreSQL: tsvector + pgvector fused with RRF",
         "lang": "en",
         "tags": ["rag", "pgvector", "tsvector", "rrf", "embeddings"],
-        "keywords": "pgvector vector(64) cosine distance <=> HNSW vector_cosine_ops tsvector GIN ts_rank_cd simple Reciprocal Rank Fusion RRF k=60 hybrid retrieval",
+        "keywords": "pgvector vector(768) fastembed ONNX multilingual cosine distance <=> HNSW vector_cosine_ops tsvector GIN ts_rank_cd simple Reciprocal Rank Fusion RRF k=60 hybrid retrieval",
         "content": (
             "Hybrid retrieval runs two rankers inside PostgreSQL. Lexical: a generated tsvector column using the "
             "'simple' text search configuration (no stemming, so Danish and English tokens and codes such as "
-            "BR-CO-15 or 1390 match exactly), indexed with GIN and ranked by ts_rank_cd. Semantic: a pgvector "
-            "vector(64) embedding column searched with the cosine distance operator <=> and an HNSW index using "
-            "vector_cosine_ops. The two ranked lists are fused with Reciprocal Rank Fusion: score(d) = sum over "
-            "rankers of 1 / (k + rank), with k = 60, which needs no score normalisation. Exact identifiers win "
-            "through the lexical ranker, paraphrases and cross-lingual questions through the vector ranker. "
+            "BR-CO-15 or 1390 match exactly) plus Danish Snowball stemming, indexed with GIN and ranked by "
+            "ts_rank_cd. Semantic: a pgvector vector(768) embedding column populated by a quantized multilingual "
+            "CPU ONNX model via fastembed (supporting Danish, English and French natively, with a deterministic "
+            "768-dim fallback for offline tests), searched with the cosine distance operator <=> and an HNSW index "
+            "using vector_cosine_ops. The two ranked lists are fused with Reciprocal Rank Fusion: score(d) = sum "
+            "over rankers of 1 / (k + rank), with k = 60, which needs no score normalisation. Exact identifiers "
+            "win through the lexical ranker, paraphrases and cross-lingual questions through the vector ranker. "
             "Answers must cite chunk ids, and an automated eval harness tracks Precision@3 and MRR."
         ),
     },
@@ -361,5 +363,5 @@ if len(KNOWLEDGE_CHUNKS) != EXPECTED_CHUNK_COUNT or len({c["id"] for c in KNOWLE
 
 
 def chunk_embedding_text(chunk: dict) -> str:
-    """Text used for the dense embedding: section + keywords + tags + content."""
-    return " ".join([chunk["section"], chunk["keywords"], " ".join(chunk["tags"]), chunk["content"]])
+    """Natural-language text used for the dense neural embedding (section + content)."""
+    return f"{chunk['section']}. {chunk['content']}"

@@ -7,6 +7,7 @@ sandbox HMAC key used by the public, synthetic-data demo at hub.smithaalbaek.dk.
 from __future__ import annotations
 
 import os
+import tempfile
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -63,6 +64,9 @@ class Settings:
     ordre_public_url: str
     hub_public_url: str
     llm_provider: str
+    embedding_provider: str
+    embedding_model: str
+    fastembed_cache_path: str
     gemini_api_key: str | None
     gemini_model: str
     openai_api_key: str | None
@@ -99,6 +103,9 @@ def get_settings() -> Settings:
         ordre_public_url=_env("ORDRE_PUBLIC_URL", "https://ordre.smithaalbaek.dk"),
         hub_public_url=_env("HUB_PUBLIC_URL", "https://hub.smithaalbaek.dk"),
         llm_provider=_env("LLM_PROVIDER", "deterministic").lower(),
+        embedding_provider=_env("EMBEDDING_PROVIDER", "onnx").lower(),
+        embedding_model=_env("EMBEDDING_MODEL", "sentence-transformers/distiluse-base-multilingual-cased-v2"),
+        fastembed_cache_path=_env("FASTEMBED_CACHE_PATH") or os.path.join(tempfile.gettempdir(), "fastembed_cache"),
         gemini_api_key=_env("GEMINI_API_KEY") or None,
         gemini_model=_env("GEMINI_MODEL", "gemini-2.0-flash"),
         openai_api_key=_env("OPENAI_API_KEY") or None,
