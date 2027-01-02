@@ -11,6 +11,7 @@ from .models import AgreementItem, DiscountAgreement
 
 SQL_DIR = Path(__file__).parent / "sql"
 DEFAULT_AGREEMENT_ID = "AFT-2027-NORD-01"
+FRENCH_AGREEMENT_ID = "AFT-2027-FR-PA-01"
 _thread_local = threading.local()
 
 
@@ -107,6 +108,14 @@ def fetch_agreement(agreement_id: str = DEFAULT_AGREEMENT_ID) -> DiscountAgreeme
         allow_unagreed_charges=bool(header["allow_unagreed_charges"]),
         items=[_row_to_agreement_item(row) for row in item_rows],
     )
+
+
+def fetch_all_agreements() -> dict[str, DiscountAgreement]:
+    """Load all seeded read-only discount agreements keyed by agreement_id."""
+    conn = get_connection()
+    with closing(conn.execute("SELECT agreement_id FROM agreements ORDER BY agreement_id")) as cur:
+        ids = [row["agreement_id"] for row in cur.fetchall()]
+    return {aid: fetch_agreement(aid) for aid in ids}
 
 
 def find_agreement_item(

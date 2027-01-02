@@ -1,12 +1,27 @@
 from __future__ import annotations
 
-from .db import fetch_agreement
+from .db import (
+    DEFAULT_AGREEMENT_ID,
+    FRENCH_AGREEMENT_ID,
+    fetch_agreement,
+    fetch_all_agreements,
+)
 from .models import DiscountAgreement
 
 
 def get_default_agreement() -> DiscountAgreement:
     """100% syntetisk dansk VVS/El-grossist rabataftale til demoformål (fra read-only SQLite)."""
-    return fetch_agreement()
+    return fetch_agreement(DEFAULT_AGREEMENT_ID)
+
+
+def get_french_agreement() -> DiscountAgreement:
+    """100% syntetisk fransk Factur-X B2B-rabataftale i EUR med 20 % TVA (fra read-only SQLite)."""
+    return fetch_agreement(FRENCH_AGREEMENT_ID)
+
+
+def get_agreement_map() -> dict[str, DiscountAgreement]:
+    """Returner alle seedede rabataftaler indekseret på agreement_id."""
+    return fetch_all_agreements()
 
 
 SAMPLE_OIOUBL_OVERCHARGE = """<?xml version="1.0" encoding="UTF-8"?>
@@ -522,45 +537,277 @@ SAMPLE_PEPPOL_CREDIT_NOTE = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
+SAMPLE_FACTURX_FR = """<?xml version="1.0" encoding="UTF-8"?>
+<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
+                          xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"
+                          xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100"
+                          xmlns:qdt="urn:un:unece:uncefact:data:standard:QualifiedDataType:100">
+  <rsm:ExchangedDocumentContext>
+    <ram:BusinessProcessSpecifiedDocumentContextParameter>
+      <ram:ID>A1</ram:ID>
+    </ram:BusinessProcessSpecifiedDocumentContextParameter>
+    <ram:GuidelineSpecifiedDocumentContextParameter>
+      <ram:ID>urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:en16931</ram:ID>
+    </ram:GuidelineSpecifiedDocumentContextParameter>
+  </rsm:ExchangedDocumentContext>
+  <rsm:ExchangedDocument>
+    <ram:ID>FX-2027-0842</ram:ID>
+    <ram:TypeCode>380</ram:TypeCode>
+    <ram:IssueDateTime>
+      <udt:DateTimeString format="102">20270109</udt:DateTimeString>
+    </ram:IssueDateTime>
+  </rsm:ExchangedDocument>
+  <rsm:SupplyChainTradeTransaction>
+    <ram:IncludedSupplyChainTradeLineItem>
+      <ram:AssociatedDocumentLineDocument>
+        <ram:LineID>1</ram:LineID>
+      </ram:AssociatedDocumentLineDocument>
+      <ram:SpecifiedTradeProduct>
+        <ram:SellerAssignedID>FR-CVC-4021</ram:SellerAssignedID>
+        <ram:Name>Tube PER multicouche isolé Ø16 mm (couronne 100 m)</ram:Name>
+      </ram:SpecifiedTradeProduct>
+      <ram:SpecifiedLineTradeAgreement>
+        <ram:NetPriceProductTradePrice>
+          <ram:ChargeAmount>119.00</ram:ChargeAmount>
+        </ram:NetPriceProductTradePrice>
+      </ram:SpecifiedLineTradeAgreement>
+      <ram:SpecifiedLineTradeDelivery>
+        <ram:BilledQuantity unitCode="C62">5</ram:BilledQuantity>
+      </ram:SpecifiedLineTradeDelivery>
+      <ram:SpecifiedLineTradeSettlement>
+        <ram:ApplicableTradeTax>
+          <ram:TypeCode>VAT</ram:TypeCode>
+          <ram:CategoryCode>S</ram:CategoryCode>
+          <ram:RateApplicablePercent>20.00</ram:RateApplicablePercent>
+        </ram:ApplicableTradeTax>
+        <ram:SpecifiedTradeSettlementLineMonetarySummation>
+          <ram:LineTotalAmount>595.00</ram:LineTotalAmount>
+        </ram:SpecifiedTradeSettlementLineMonetarySummation>
+      </ram:SpecifiedLineTradeSettlement>
+    </ram:IncludedSupplyChainTradeLineItem>
+    <ram:IncludedSupplyChainTradeLineItem>
+      <ram:AssociatedDocumentLineDocument>
+        <ram:LineID>2</ram:LineID>
+      </ram:AssociatedDocumentLineDocument>
+      <ram:SpecifiedTradeProduct>
+        <ram:SellerAssignedID>FR-CVC-7730</ram:SellerAssignedID>
+        <ram:Name>Circulateur chauffage classe A 25-40 180 mm</ram:Name>
+      </ram:SpecifiedTradeProduct>
+      <ram:SpecifiedLineTradeAgreement>
+        <ram:NetPriceProductTradePrice>
+          <ram:ChargeAmount>390.00</ram:ChargeAmount>
+        </ram:NetPriceProductTradePrice>
+      </ram:SpecifiedLineTradeAgreement>
+      <ram:SpecifiedLineTradeDelivery>
+        <ram:BilledQuantity unitCode="C62">3</ram:BilledQuantity>
+      </ram:SpecifiedLineTradeDelivery>
+      <ram:SpecifiedLineTradeSettlement>
+        <ram:ApplicableTradeTax>
+          <ram:TypeCode>VAT</ram:TypeCode>
+          <ram:CategoryCode>S</ram:CategoryCode>
+          <ram:RateApplicablePercent>20.00</ram:RateApplicablePercent>
+        </ram:ApplicableTradeTax>
+        <ram:SpecifiedTradeAllowanceCharge>
+          <ram:ChargeIndicator>
+            <udt:Indicator>false</udt:Indicator>
+          </ram:ChargeIndicator>
+          <ram:ActualAmount>175.50</ram:ActualAmount>
+          <ram:Reason>Remise commerciale partielle 15 % (au lieu de 35 % contractuels)</ram:Reason>
+        </ram:SpecifiedTradeAllowanceCharge>
+        <ram:SpecifiedTradeSettlementLineMonetarySummation>
+          <ram:LineTotalAmount>994.50</ram:LineTotalAmount>
+        </ram:SpecifiedTradeSettlementLineMonetarySummation>
+      </ram:SpecifiedLineTradeSettlement>
+    </ram:IncludedSupplyChainTradeLineItem>
+    <ram:IncludedSupplyChainTradeLineItem>
+      <ram:AssociatedDocumentLineDocument>
+        <ram:LineID>3</ram:LineID>
+      </ram:AssociatedDocumentLineDocument>
+      <ram:SpecifiedTradeProduct>
+        <ram:SellerAssignedID>FR-ELE-3059</ram:SellerAssignedID>
+        <ram:Name>Disjoncteur tétrapolaire 16A courbe C 4,5/6 kA</ram:Name>
+      </ram:SpecifiedTradeProduct>
+      <ram:SpecifiedLineTradeAgreement>
+        <ram:NetPriceProductTradePrice>
+          <ram:ChargeAmount>51.00</ram:ChargeAmount>
+        </ram:NetPriceProductTradePrice>
+      </ram:SpecifiedLineTradeAgreement>
+      <ram:SpecifiedLineTradeDelivery>
+        <ram:BilledQuantity unitCode="C62">10</ram:BilledQuantity>
+      </ram:SpecifiedLineTradeDelivery>
+      <ram:SpecifiedLineTradeSettlement>
+        <ram:ApplicableTradeTax>
+          <ram:TypeCode>VAT</ram:TypeCode>
+          <ram:CategoryCode>S</ram:CategoryCode>
+          <ram:RateApplicablePercent>20.00</ram:RateApplicablePercent>
+        </ram:ApplicableTradeTax>
+        <ram:SpecifiedTradeSettlementLineMonetarySummation>
+          <ram:LineTotalAmount>510.00</ram:LineTotalAmount>
+        </ram:SpecifiedTradeSettlementLineMonetarySummation>
+      </ram:SpecifiedLineTradeSettlement>
+    </ram:IncludedSupplyChainTradeLineItem>
+    <ram:IncludedSupplyChainTradeLineItem>
+      <ram:AssociatedDocumentLineDocument>
+        <ram:LineID>4</ram:LineID>
+      </ram:AssociatedDocumentLineDocument>
+      <ram:SpecifiedTradeProduct>
+        <ram:SellerAssignedID>FR-CVC-1184</ram:SellerAssignedID>
+        <ram:Name>Raccord à sertir laiton Ø22 mm coude 90° (lot de 10)</ram:Name>
+      </ram:SpecifiedTradeProduct>
+      <ram:SpecifiedLineTradeAgreement>
+        <ram:NetPriceProductTradePrice>
+          <ram:ChargeAmount>29.40</ram:ChargeAmount>
+        </ram:NetPriceProductTradePrice>
+      </ram:SpecifiedLineTradeAgreement>
+      <ram:SpecifiedLineTradeDelivery>
+        <ram:BilledQuantity unitCode="C62">10</ram:BilledQuantity>
+      </ram:SpecifiedLineTradeDelivery>
+      <ram:SpecifiedLineTradeSettlement>
+        <ram:ApplicableTradeTax>
+          <ram:TypeCode>VAT</ram:TypeCode>
+          <ram:CategoryCode>S</ram:CategoryCode>
+          <ram:RateApplicablePercent>20.00</ram:RateApplicablePercent>
+        </ram:ApplicableTradeTax>
+        <ram:SpecifiedTradeSettlementLineMonetarySummation>
+          <ram:LineTotalAmount>294.00</ram:LineTotalAmount>
+        </ram:SpecifiedTradeSettlementLineMonetarySummation>
+      </ram:SpecifiedLineTradeSettlement>
+    </ram:IncludedSupplyChainTradeLineItem>
+    <ram:ApplicableHeaderTradeAgreement>
+      <ram:BuyerReference>CMD-FR-2027-318</ram:BuyerReference>
+      <ram:SellerTradeParty>
+        <ram:Name>Hexagone Génie Climatique SAS (Fictif)</ram:Name>
+        <ram:SpecifiedLegalOrganization>
+          <ram:ID schemeID="0002">900000112</ram:ID>
+        </ram:SpecifiedLegalOrganization>
+        <ram:SpecifiedTaxRegistration>
+          <ram:ID schemeID="VA">FR12900000112</ram:ID>
+        </ram:SpecifiedTaxRegistration>
+      </ram:SellerTradeParty>
+      <ram:BuyerTradeParty>
+        <ram:Name>Ateliers Thermiques de Lyon SARL (Fictif)</ram:Name>
+        <ram:SpecifiedLegalOrganization>
+          <ram:ID schemeID="0002">900000889</ram:ID>
+        </ram:SpecifiedLegalOrganization>
+        <ram:SpecifiedTaxRegistration>
+          <ram:ID schemeID="VA">FR88900000889</ram:ID>
+        </ram:SpecifiedTaxRegistration>
+      </ram:BuyerTradeParty>
+      <ram:BuyerOrderReferencedDocument>
+        <ram:IssuerAssignedID>CMD-FR-2027-318</ram:IssuerAssignedID>
+      </ram:BuyerOrderReferencedDocument>
+    </ram:ApplicableHeaderTradeAgreement>
+    <ram:ApplicableHeaderTradeDelivery/>
+    <ram:ApplicableHeaderTradeSettlement>
+      <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
+      <ram:ApplicableTradeTax>
+        <ram:CalculatedAmount>487.70</ram:CalculatedAmount>
+        <ram:TypeCode>VAT</ram:TypeCode>
+        <ram:BasisAmount>2438.50</ram:BasisAmount>
+        <ram:CategoryCode>S</ram:CategoryCode>
+        <ram:RateApplicablePercent>20.00</ram:RateApplicablePercent>
+      </ram:ApplicableTradeTax>
+      <ram:SpecifiedTradeAllowanceCharge>
+        <ram:ChargeIndicator>
+          <udt:Indicator>true</udt:Indicator>
+        </ram:ChargeIndicator>
+        <ram:ActualAmount>45.00</ram:ActualAmount>
+        <ram:Reason>Frais de dossier Plateforme Agréée &amp; éco-contribution (non contractuels)</ram:Reason>
+        <ram:CategoryTradeTax>
+          <ram:TypeCode>VAT</ram:TypeCode>
+          <ram:CategoryCode>S</ram:CategoryCode>
+          <ram:RateApplicablePercent>20.00</ram:RateApplicablePercent>
+        </ram:CategoryTradeTax>
+      </ram:SpecifiedTradeAllowanceCharge>
+      <ram:SpecifiedTradePaymentTerms>
+        <ram:DueDateDateTime>
+          <udt:DateTimeString format="102">20270208</udt:DateTimeString>
+        </ram:DueDateDateTime>
+      </ram:SpecifiedTradePaymentTerms>
+      <ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+        <ram:LineTotalAmount>2393.50</ram:LineTotalAmount>
+        <ram:ChargeTotalAmount>45.00</ram:ChargeTotalAmount>
+        <ram:AllowanceTotalAmount>0.00</ram:AllowanceTotalAmount>
+        <ram:TaxBasisTotalAmount>2438.50</ram:TaxBasisTotalAmount>
+        <ram:TaxTotalAmount currencyID="EUR">487.70</ram:TaxTotalAmount>
+        <ram:GrandTotalAmount>2926.20</ram:GrandTotalAmount>
+        <ram:DuePayableAmount>2926.20</ram:DuePayableAmount>
+      </ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+    </ram:ApplicableHeaderTradeSettlement>
+  </rsm:SupplyChainTradeTransaction>
+</rsm:CrossIndustryInvoice>
+"""
+
+
 SAMPLE_INVOICES = [
     {
         "id": "oioubl-vvs-overcharge",
+        "agreement_id": DEFAULT_AGREEMENT_ID,
         "label": "VVS-faktura m. overfakturering & gebyr (OIOUBL 2.02)",
         "label_en": "Plumbing invoice w/ overbilling & unagreed fee (OIOUBL 2.02)",
+        "label_fr": "Facture CVC — surfacturation & frais (OIOUBL 2.02)",
         "badge": "Afvigelse",
         "badge_en": "Discrepancy",
+        "badge_fr": "Écart détecté",
         "description": "5 varelinjer fra fiktiv VVS-grossist: 2 linjer faktureret over rabataftalen + 145 kr. uaftalt miljøgebyr.",
         "description_en": "5 lines from synthetic plumbing wholesaler: 2 lines billed above discount agreement + 145 DKK unagreed environmental fee.",
+        "description_fr": "5 lignes d'un grossiste CVC danois fictif : 2 lignes surfacturées + 145 DKK de frais non contractuels.",
         "xml": SAMPLE_OIOUBL_OVERCHARGE,
     },
     {
         "id": "peppol-el-vat-mismatch",
+        "agreement_id": DEFAULT_AGREEMENT_ID,
         "label": "El-faktura m. momsafvigelse & ukendt vare (Peppol 3.0)",
         "label_en": "Electrical invoice w/ VAT mismatch & unknown SKU (Peppol 3.0)",
+        "label_fr": "Facture électrique — erreur TVA & réf. inconnue (Peppol 3.0)",
         "badge": "Momsfejl",
         "badge_en": "VAT Error",
+        "badge_fr": "Erreur TVA",
         "description": "4 varelinjer fra fiktiv el-grossist: forkert 0 % moms på dansk varelinje, prisafvigelse og ukendt skaffevare-SKU.",
         "description_en": "4 lines from synthetic electrical wholesaler: wrong 0% VAT on Danish line, price overcharge, and unknown special-order SKU.",
+        "description_fr": "4 lignes d'un grossiste électrique fictif : TVA erronée à 0 %, écart de prix et référence hors contrat.",
         "xml": SAMPLE_PEPPOL_VAT_MISMATCH,
     },
     {
         "id": "oioubl-clean-approved",
+        "agreement_id": DEFAULT_AGREEMENT_ID,
         "label": "Godkendt VVS-faktura — 0 afvigelser (OIOUBL 2.02)",
         "label_en": "Approved invoice — 0 discrepancies (OIOUBL 2.02)",
+        "label_fr": "Facture conforme — 0 écart (OIOUBL 2.02)",
         "badge": "Godkendt",
         "badge_en": "Approved",
+        "badge_fr": "Conforme",
         "description": "4 varelinjer der matcher rabataftalen 100 % — klar til automatisk e-conomic leverandørkladde.",
         "description_en": "4 lines matching net agreement prices & 25% VAT 100% — ready for automated e-conomic supplier draft.",
+        "description_fr": "4 lignes 100 % conformes au contrat-cadre et à la TVA 25 % — prêtes pour l'export comptable.",
         "xml": SAMPLE_OIOUBL_CLEAN,
     },
     {
         "id": "peppol-creditnote-allowance",
+        "agreement_id": DEFAULT_AGREEMENT_ID,
         "label": "Kreditnota m. linjerabat — Peppol BIS 3.0 <CreditNote>",
         "label_en": "Credit note w/ line allowance — Peppol BIS 3.0 <CreditNote>",
+        "label_fr": "Avoir avec remise ligne — Peppol BIS 3.0 <CreditNote>",
         "badge": "Godkendt",
         "badge_en": "Approved",
+        "badge_fr": "Conforme",
         "description": "Peppol <CreditNote> (ref. FAK-2027-4812) med listepris + linjeniveau AllowanceCharge (52 % rabat) og afbalanceret modpostering.",
         "description_en": "Peppol <CreditNote> (ref. FAK-2027-4812) using list price + line-level AllowanceCharge (52% discount) and balanced credit reversal.",
+        "description_fr": "Avoir Peppol (réf. FAK-2027-4812) avec remise ligne AllowanceCharge (52 %) et écriture inversée équilibrée.",
         "xml": SAMPLE_PEPPOL_CREDIT_NOTE,
+    },
+    {
+        "id": "facturx-fr-pa-audit",
+        "agreement_id": FRENCH_AGREEMENT_ID,
+        "label": "Fransk Factur-X CII (20 % TVA, EUR) — overfakturering & gebyr",
+        "label_en": "French Factur-X CII (20% TVA, EUR) — overcharge & PA fee",
+        "label_fr": "Factur-X CII France (TVA 20 %, EUR) — écart prix, remise & frais PA",
+        "badge": "Factur-X",
+        "badge_en": "Factur-X",
+        "badge_fr": "Factur-X · Écart",
+        "description": "4 varelinjer i UN/CEFACT CII (EN 16931, EUR, 20 % fransk TVA): overpris, manglende aftalt rabat (15 % vs. 35 %) + 45 EUR uaftalt PA-gebyr.",
+        "description_en": "4 lines in UN/CEFACT CII (EN 16931, EUR, 20% French TVA): unit-price overcharge, missing contract discount (15% vs 35%), and 45 EUR unagreed PA fee.",
+        "description_fr": "4 lignes Factur-X CII (EN 16931, EUR, TVA 20 %) : surfacturation unitaire, remise contractuelle partielle (15 % vs 35 %) + 45 € de frais Plateforme Agréée non contractuels.",
+        "xml": SAMPLE_FACTURX_FR,
     },
 ]

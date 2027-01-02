@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Faktura- &amp; Rabataftale-Revisor — OIOUBL / Peppol XML | Calvin Smith Aalbaek</title>
-  <meta name="description" content="Interaktiv dansk demo: kontroller OIOUBL 2.02 og Peppol BIS 3.0 XML-fakturaer og kreditnotaer mod grossist-rabataftaler og eksportér til e-conomic og n8n.">
+  <title>Faktura- &amp; Rabataftale-Revisor — OIOUBL / Peppol / Factur-X | Calvin Smith Aalbaek</title>
+  <meta name="description" content="Interaktiv demo: kontroller OIOUBL 2.02, Peppol BIS 3.0 og fransk Factur-X EN 16931 (CII XML + hybrid PDF/A-3) mod grossist-rabataftaler og eksportér til e-conomic og n8n.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Calvin Smith Aalbaek">
   <meta property="og:locale" content="da_DK">
   <meta property="og:url" content="https://faktura.smithaalbaek.dk/">
-  <meta property="og:title" content="Faktura- &amp; Rabataftale-Revisor — OIOUBL / Peppol XML">
-  <meta property="og:description" content="Interaktiv demo: fang overfakturering, rabatafvigelser og momsfejl i OIOUBL / Peppol XML (Invoice &amp; CreditNote) og eksportér til e-conomic &amp; n8n.">
+  <meta property="og:title" content="Faktura- &amp; Rabataftale-Revisor — OIOUBL / Peppol / Factur-X">
+  <meta property="og:description" content="Interaktiv demo: fang overfakturering, rabatafvigelser og moms-/TVA-fejl i OIOUBL, Peppol BIS 3.0 og Factur-X (CII XML + PDF/A-3) og eksportér til e-conomic &amp; n8n.">
   <meta property="og:image" content="https://smithaalbaek.dk/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -38,6 +38,7 @@
         <div class="lang-switch" role="group" aria-label="Language">
           <button type="button" class="lang-btn" id="lang-da-btn" lang="da" aria-pressed="true">DA</button>
           <button type="button" class="lang-btn" id="lang-en-btn" lang="en" aria-pressed="false">EN</button>
+          <button type="button" class="lang-btn" id="lang-fr-btn" lang="fr" aria-pressed="false">FR</button>
         </div>
       </nav>
     </div>
@@ -46,16 +47,16 @@
   <header class="site-header">
     <div class="container header-grid">
       <div>
-        <p class="eyebrow">OIOUBL 2.02 · Peppol BIS 3.0 (Invoice &amp; CreditNote) · e-conomic &amp; n8n</p>
+        <p class="eyebrow" data-i18n="heroEyebrow">OIOUBL 2.02 · Peppol BIS 3.0 · Factur-X EN 16931 (CII / PDF/A-3) · e-conomic &amp; n8n</p>
         <h1 data-i18n="heroTitle">Dansk Faktura- &amp; Rabataftale-Revisor</h1>
         <p class="lead" data-i18n="heroLead">
-          Kontrollerer elektroniske grossistfakturaer og kreditnotaer mod aftalte nettopriser, linjerabatter (AllowanceCharge), uaftalte gebyrer og 25 % dansk moms — og genererer klar e-conomic leverandørkladde samt n8n webhook-payload.
+          Kontrollerer elektroniske grossistfakturaer og kreditnotaer (OIOUBL, Peppol BIS 3.0 &amp; fransk Factur-X CII / PDF/A-3) mod aftalte nettopriser, linjerabatter (AllowanceCharge), uaftalte gebyrer og moms/TVA — og genererer klar e-conomic leverandørkladde samt n8n webhook-payload.
         </p>
       </div>
       <div class="header-meta" aria-label="Understøttede kontroller">
-        <div class="meta-chip" data-i18n="chip1">Pris-, rabat- &amp; CreditNote-kontrol</div>
-        <div class="meta-chip" data-i18n="chip2">25 % moms- &amp; Decimal-regnekontrol</div>
-        <div class="meta-chip" data-i18n="chip3">XXE-sikret XML-parser (defusedxml)</div>
+        <div class="meta-chip" data-i18n="chip1">OIOUBL · Peppol · Factur-X PDF/A-3</div>
+        <div class="meta-chip" data-i18n="chip2">25 % moms / 20 % TVA &amp; Decimal-kontrol</div>
+        <div class="meta-chip" data-i18n="chip3">XXE-sikret parser (defusedxml + pypdf)</div>
       </div>
     </div>
   </header>
@@ -64,8 +65,8 @@
     <section class="card" aria-labelledby="input-heading">
       <div class="card__header">
         <div>
-          <h2 id="input-heading" data-i18n="sec1Title">1. Vælg prøvefaktura eller indlæs egen XML</h2>
-          <p class="muted" data-i18n="sec1Sub">1-klik syntetiske OIOUBL / Peppol XML-eksempler (inkl. CreditNote &amp; AllowanceCharge) — eller upload din egen XML-fil.</p>
+          <h2 id="input-heading" data-i18n="sec1Title">1. Vælg prøvefaktura eller indlæs egen XML / Factur-X PDF</h2>
+          <p class="muted" data-i18n="sec1Sub">1-klik syntetiske OIOUBL, Peppol og fransk Factur-X CII-eksempler — eller upload din egen XML- eller hybrid Factur-X PDF/A-3-fil.</p>
         </div>
         <button type="button" id="toggle-agreement-btn" class="btn btn--secondary" aria-expanded="false" aria-controls="agreement-panel">
           Vis aktiv rabataftale (9 varer)
@@ -78,7 +79,7 @@
         <div class="agreement-panel__head">
           <div>
             <h3 id="agreement-title">Aktiv grossist-rabataftale (fiktiv)</h3>
-            <p class="muted small" data-i18n="agreementNote">Pristolerance: 0,50 kr. eller 0,5 % · Forventet moms: 25 % · Uaftalte gebyrer afvises.</p>
+            <p class="muted small" id="agreement-note">Pristolerance: 0,50 kr. eller 0,5 % · Forventet moms: 25 % · Uaftalte gebyrer afvises.</p>
           </div>
         </div>
         <div class="table-wrap">
@@ -102,8 +103,8 @@
       <form id="audit-form" class="audit-form" novalidate>
         <div class="form-row">
           <div class="form-field">
-            <label for="xml-file-input" data-i18n="lblUpload">Upload XML-fil (valgfrit, maks. 512 KB)</label>
-            <input id="xml-file-input" type="file" accept=".xml,application/xml,text/xml">
+            <label for="xml-file-input" data-i18n="lblUpload">Upload XML eller Factur-X PDF/A-3 (maks. 512 KB)</label>
+            <input id="xml-file-input" type="file" accept=".xml,.pdf,application/xml,text/xml,application/pdf">
           </div>
           <div class="form-field form-field--narrow">
             <label for="journal-input" data-i18n="lblJournal">e-conomic kladdenr.</label>
@@ -117,7 +118,7 @@
 
         <div class="form-field">
           <div class="label-row">
-            <label for="xml-textarea" data-i18n="lblXml">OIOUBL / Peppol XML-indhold</label>
+            <label for="xml-textarea" data-i18n="lblXml">OIOUBL / Peppol / Factur-X CII XML-indhold</label>
             <span id="xml-size-hint" class="muted small"></span>
           </div>
           <textarea id="xml-textarea" rows="6" spellcheck="false" aria-describedby="xml-size-hint"></textarea>
