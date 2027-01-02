@@ -22,7 +22,7 @@
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Calvin Smith Aalbaek — AI/RAG, Automation &amp; ERP/Cloud Engineering: 3 Live Production Apps, Postgres/pgvector · React/TS, 130 Tests · 6-Job CI">
+  <meta property="og:image:alt" content="Calvin Smith Aalbaek — AI/RAG, Automation &amp; ERP/Cloud Engineering: 3 Live Production Apps, Postgres/pgvector · React/TS, 135 Tests · 6-Job CI">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Calvin Smith Aalbaek — AI/RAG, Automation &amp; ERP/Cloud Engineering">
   <meta name="twitter:description" content="Three deployed microservices in Python/FastAPI, strict TypeScript/React, PostgreSQL 16 (pgvector), and Power Automate / Make / n8n with Azure Terraform, K8s/Helm, and 6-job CI.">
@@ -114,15 +114,15 @@
             <h3>XML Invoice &amp; Discount Agreement Auditor</h3>
             <p class="demo-card__url">faktura.smithaalbaek.dk</p>
             <p>
-              Parses electronic B2B supplier XML invoices with XXE-safe <code>defusedxml</code> and validates every line against supplier discount agreements using exact <code>Decimal</code> arithmetic.
+              Parses electronic B2B supplier XML invoices &amp; credit notes (<code>&lt;Invoice&gt;</code> &amp; <code>&lt;CreditNote&gt;</code>) with XXE-safe <code>defusedxml</code> and validates every line and <code>AllowanceCharge</code> against supplier discount agreements using exact <code>Decimal</code> arithmetic.
             </p>
             <ul class="check-list">
-              <li>Catches unit-price overbilling, missing discount %, unagreed fees, and 25% VAT mismatches</li>
-              <li>Zero floating-point drift or blind LLM math on financial amounts</li>
+              <li>Catches unit-price overbilling, line-level allowances/surcharges, unagreed fees, and 25% VAT mismatches</li>
+              <li>Zero floating-point drift or blind LLM math on financial amounts (incl. balanced credit reversals)</li>
               <li>Exports e-conomic draft JSON, n8n routing payloads, and dispute draft emails</li>
             </ul>
             <div class="demo-card__actions">
-              <a class="btn btn--primary" href="https://faktura.smithaalbaek.dk">Try live demo →</a>
+              <a class="btn btn--primary" href="https://faktura.smithaalbaek.dk/?lang=en">Try live demo (EN) →</a>
               <a class="btn btn--ghost" href="https://faktura.smithaalbaek.dk/api/docs">OpenAPI</a>
             </div>
           </article>
@@ -135,15 +135,15 @@
             <h3>Messy Order-Email → Structured ERP Draft</h3>
             <p class="demo-card__url">ordre.smithaalbaek.dk</p>
             <p>
-              Extracts unstructured B2B customer order emails into structured SKU, quantity, delivery-date, and address ERP drafts with transparent human-in-the-loop QA flags.
+              Extracts unstructured B2B customer order emails (DA / EN / FR) into structured SKU / EAN-13, quantity, delivery-date, and address ERP drafts with transparent human-in-the-loop QA flags.
             </p>
             <ul class="check-list">
-              <li>Parses SKUs, aliases, pack multipliers (<em>"2 cases of 10"</em>), PO references, and week dates</li>
+              <li>Parses SKUs, EAN-13 codes, pack multipliers (<em>"2 cases of 10"</em> / <em>"2 cartons de 10"</em>), PO references, and dates</li>
               <li>Explicitly flags unknown items, unit mismatches, missing POs, rush orders, and discounts</li>
               <li>Switches cleanly between e-conomic, Business Central / Uniconta, and n8n JSON schemas</li>
             </ul>
             <div class="demo-card__actions">
-              <a class="btn btn--primary" href="https://ordre.smithaalbaek.dk">Try live demo →</a>
+              <a class="btn btn--primary" href="https://ordre.smithaalbaek.dk/?lang=en">Try live demo (EN) →</a>
               <a class="btn btn--ghost" href="https://ordre.smithaalbaek.dk/api/docs">OpenAPI</a>
             </div>
           </article>
@@ -298,8 +298,8 @@
       <p>
         <a href="https://cal.com/smithaalbaek">cal.com/smithaalbaek</a> ·
         <a href="https://hub.smithaalbaek.dk/?lang=en">hub.smithaalbaek.dk</a> ·
-        <a href="https://faktura.smithaalbaek.dk">faktura.smithaalbaek.dk</a> ·
-        <a href="https://ordre.smithaalbaek.dk">ordre.smithaalbaek.dk</a> ·
+        <a href="https://faktura.smithaalbaek.dk/?lang=en">faktura.smithaalbaek.dk</a> ·
+        <a href="https://ordre.smithaalbaek.dk/?lang=en">ordre.smithaalbaek.dk</a> ·
         <a href="https://github.com/Xemios">github.com/Xemios</a>
       </p>
     </div>

@@ -66,9 +66,28 @@ body {
   padding-bottom: 0.55rem;
 }
 .demo-banner__text { margin: 0; font-weight: 500; }
-.demo-banner__nav { display: flex; gap: 1rem; flex-wrap: wrap; }
+.demo-banner__nav { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
 .demo-banner__nav a { color: #cbd5e1; text-decoration: none; font-weight: 500; }
 .demo-banner__nav a:hover { color: #ffffff; text-decoration: underline; }
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-left: 0.25rem;
+}
+.lang-btn {
+  background: transparent;
+  color: #cbd5e1;
+  border: 0;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 28px;
+}
+.lang-btn:hover { background: #1e293b; color: #ffffff; }
+.lang-btn[aria-pressed="true"] { background: #ffffff; color: #0f172a; }
 
 .site-header {
   background: var(--surface);

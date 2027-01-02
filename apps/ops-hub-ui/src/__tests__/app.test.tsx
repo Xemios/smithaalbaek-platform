@@ -84,6 +84,8 @@ describe('App shell, i18n and accessibility', () => {
 
     expect(screen.getByRole('tab', { name: 'Telemetry' })).toBeInTheDocument();
     expect(screen.getByText('Interactive demo (synthetic data) — Calvin Smith Aalbaek')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Invoice auditor' })).toHaveAttribute('href', 'https://faktura.smithaalbaek.dk/?lang=en');
+    expect(screen.getByRole('link', { name: 'Order parser' })).toHaveAttribute('href', 'https://ordre.smithaalbaek.dk/?lang=en');
     expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
     expect(document.documentElement.lang).toBe('en');
     expect(window.localStorage.getItem('ops-hub-lang')).toBe('en');

@@ -70,7 +70,7 @@ export default function App() {
         </div>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
           <a
-            href="https://smithaalbaek.dk"
+            href={lang === 'en' ? 'https://smithaalbaek.dk/en/' : 'https://smithaalbaek.dk'}
             aria-label={t('app.home')}
             className="flex min-h-[44px] min-w-0 flex-col justify-center rounded-md"
           >
@@ -79,10 +79,16 @@ export default function App() {
           </a>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <nav aria-label={t('app.quickLinks')} className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
-              <a href="https://faktura.smithaalbaek.dk" className={linkClass}>
+              <a
+                href={lang === 'en' ? 'https://faktura.smithaalbaek.dk/?lang=en' : 'https://faktura.smithaalbaek.dk'}
+                className={linkClass}
+              >
                 {t('app.linkFaktura')}
               </a>
-              <a href="https://ordre.smithaalbaek.dk" className={linkClass}>
+              <a
+                href={lang === 'en' ? 'https://ordre.smithaalbaek.dk/?lang=en' : 'https://ordre.smithaalbaek.dk'}
+                className={linkClass}
+              >
                 {t('app.linkOrdre')}
               </a>
               <a href="/api/docs" className={linkClass}>
